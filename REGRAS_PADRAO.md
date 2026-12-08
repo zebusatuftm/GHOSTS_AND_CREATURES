@@ -1,0 +1,30 @@
+# REGRAS PADRÃO — GHOSTS AND CREATURES
+
+## Trabalho
+- O usuário não programa: todo o trabalho técnico é do Claude. Explicações curtas e simples, em português.
+- Uma tarefa (prompt) por vez; ao terminar, mostrar o resultado e esperar "pode seguir".
+- Commit + push antes e depois de cada etapa. `STATUS.md` atualizado ao fim de cada tarefa.
+- Honestidade nos resultados: dizer o que não deu para testar aqui (FPS real, som, controle físico).
+
+## Autocrítica visual (toda tarefa de cenário ou de personagem)
+1. Capturar o jogo com a câmera no mesmo enquadramento da imagem de referência (`referencias/`).
+2. Montar a comparação **lado a lado** (referência × jogo) em `docs/capturas/`.
+3. Escrever a autocrítica, item por item: **composição** (o que está onde), **luz** (cor, direção, contraste,
+   escuridão), **cor/paleta**, **materiais e texturas**, **objetos que faltam ou sobram**, **clima** (neblina,
+   partículas) e **sensação** (dá medo? parece o lugar?). Dar uma nota de 0 a 10 de semelhança.
+4. Corrigir o que for possível dentro do orçamento de desempenho e repetir a captura. Mostrar ao usuário a última
+   comparação + a autocrítica + o que ficou de fora e por quê.
+
+## Tempo limite
+Todo teste, captura e medição: **10 minutos** (`tools/limite.sh`). Estourou: encerrar, investigar e informar.
+
+## Testes
+- `tools/run_tests.sh <suíte> [pasta_capturas]` — suítes automáticas (renderização por software, 640×360;
+  `GC_RES=1280x720` para capturas).
+- Teste rápido e medição de desempenho por fase: criados no Bloco 0 (ver `PROMPTS_BLOCOS.md`).
+
+## Desempenho (notebook i5-1334U + Iris Xe)
+- 30 FPS com sincronia vertical (F4 → 60); preset Médio com FSR; FPS mínimo em menus (20) e fora de foco (5).
+- Sem iluminação global em tempo real; sombras só na luz principal; FXAA; neblina e escuridão escondem distância.
+- Personagens reduzidos: heróis ~30 mil triângulos, criaturas 15–30 mil, chefes até ~50 mil, NPCs 10–15 mil.
+- Este servidor não tem placa de vídeo: aqui valem as contagens (chamadas de desenho e primitivas), não o FPS.

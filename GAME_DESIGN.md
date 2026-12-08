@@ -1,4 +1,4 @@
-# GHOSTS AND CREATURES — idealização (rascunho, ainda não aprovado para começar)
+# GHOSTS AND CREATURES — Game Design (aprovado para começar em 2026-12-08)
 
 Jogo 3D de terror em Godot 4.3, feito com as lições do ENERGIA ZERO
 (ver `LICOES_PARA_NOVO_JOGO.md` no repositório `zebusatuftm/ENERGIA_ZERO`).
