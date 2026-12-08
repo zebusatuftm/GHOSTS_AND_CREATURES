@@ -68,14 +68,15 @@ e liberta a maldição, que se espalha pela cabana, pela floresta e chega ao vil
 | **gigante imbatível (fugir)** | `minotauro_3` |
 | rainha das fadas corrompida (aliada do Druida) | `fada_2` |
 | **chefe** | `druida` |
-| *aliada:* fada guia (luz no escuro) | `fada` (melhor que `fada_4`, que lembra personagem famosa) |
+| *aliada:* fada guia (luz no escuro) | `fada` |
 
 **Fase 4 — Vilarejo** (poucos inimigos, muitos NPCs)
 | Papel | Modelo |
 |---|---|
 | moradores zumbificados | `zumbi_3` |
 | guarda comum | `cavaleiro_negro_2` |
-| guarda-costas do Feiticeiro (mini-chefe) | `cavaleiro_negro` ou `monstro_guerreiro` (escolher 1; o outro vira chefe de área) |
+| guarda-costas do Feiticeiro (mini-chefe) | `cavaleiro_negro` |
+| general / chefe de uma área do vilarejo | `monstro_guerreiro` |
 | carrasco | `monstro_13` |
 | lutador do Feiticeiro | `monstro_11` |
 | carcereiro (prisão do `apartano`) | `monstro_3` |
@@ -88,18 +89,17 @@ e liberta a maldição, que se espalha pela cabana, pela floresta e chega ao vil
 | **gigante imbatível antes do chefe** | `titan` (gigante de lava) |
 | **chefe final** | `feiticeiro_sem_cabeca` |
 
-Sem uso por enquanto / reserva: `fada_4` (lembra personagem famosa), `templario` (cara de mocinho → NPC paladino
-da igreja ou 9º herói), `elfa` (volta a ser reserva).
+Retirado: `fada_4` (lembrava personagem famosa). Reserva: `elfa`.
 
-## Heróis jogáveis (tela de escolha; só o escolhido é carregado no jogo)
+## Heróis jogáveis (9 na tela de escolha; só o escolhido é carregado no jogo)
 | Estilo | Herói (arquivo) |
 |---|---|
-| Corpo a corpo | Cavaleiro (`guerreiro_6`), Assassina da katana (`guerreira`), Espartano (`sparta`) |
+| Corpo a corpo | Cavaleiro (`guerreiro_6`), Assassina da katana (`guerreira`), Espartano (`sparta`), Templário (`templario`) |
 | À distância | Elfa arqueira (`elfa_4`), Caçador com arco (`guerreiro_3`), Ágil das facas (`guerreira_2`) |
 | Magia | Mago de fogo (`Elfo`), Paladino da luz (`Guerreiro`) |
 
 Mesma base de animação (Mixamo: andar, correr, pular); muda o ataque e um poder especial por herói.
-Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 5 depois que o jogo estiver jogável.
+Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 6 depois que o jogo estiver jogável.
 
 ## NPCs — todos no vilarejo (Fase 4)
 NPCs **só no vilarejo**: pirâmide, cabana e floresta ficam só com o herói e as criaturas (mais solidão, mais medo).
