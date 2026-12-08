@@ -115,19 +115,15 @@ No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir
 | `GUERREIRO_2` | guarda do vilarejo (portões, explica a maldição) |
 | `apartano` | prisioneiro amaldiçoado nas celas (resgate, missão extra) |
 | `cavaleiro_8` | capitão da guarda (chefe dos guardas; defende o portão com o herói) |
-| `cavaleiro_r` | cavaleiro andarilho que chegou atrás da maldição; dá missões de caça |
 | `cavaleiro` | guarda do portão (leve, braços abertos) |
-| `guarda` | guarda com alabarda (vigia a praça/prisão) |
+| `cavaleiro_r` + `guarda` | **casal** de guardas: patrulham a praça e a prisão juntos; dão missões de caça |
 | `npc_monge` | monge da igreja: conta a história do Feiticeiro e protege os moradores dentro da igreja |
 | `npc_13` + `npc_10` | **casal**: ela é dona da taverna (comida que cura, boatos); ele é o coveiro (chave do cemitério; "meu marido foi ao cemitério e não voltou" → missão) |
 | `npc_12` + `npc_11` | **casal** da fazenda na saída do vilarejo: um cuida da fazenda, o outro é o mensageiro |
 | `npc_1` | moleiro (do moinho no morro), senhor mais velho |
-| `npc_4` | padeira / vendedora da feira |
-| `npc_3` | filha da padeira; some durante a maldição (missão de encontrá-la) |
-| `npc_6` | viúva de luto, perto do cemitério / da igreja |
-| `npc_7` | rapaz órfão, ajudante da taverna; corre com recados |
-| `npc_5` | morador comum (anda pelas ruas) |
-| `npc_2` | camponês jovem (anda pelas ruas); bem leve |
+| `npc_7` + `npc_4` | **casal** da padaria / barraca da feira |
+| `npc_2` + `npc_3` | **casal** jovem: ela some durante a maldição e ele pede ao herói para encontrá-la (missão) |
+| `npc_5` + `npc_6` | **casal** que mora perto do cemitério e da igreja; viram a maldição chegar primeiro |
 
 Os NPCs ficam leves (10–15 mil triângulos); só os que andam ganham esqueleto, os outros ficam numa pose.
 Vários vieram de braços abertos (npc_1–6, 11–13, cavaleiro, cavaleiro_8): pose ideal para pôr esqueleto.
