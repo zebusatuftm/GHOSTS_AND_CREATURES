@@ -8,49 +8,43 @@ Jogo 3D de terror em Godot 4.3, feito com as lições do ENERGIA ZERO
 fugir. Clima de terror: escuridão, neblina, sustos, silêncio. Notebook fraco (Iris Xe): 30 FPS, preset Médio.
 
 ## História (ideia)
-Um feiticeiro que buscava a imortalidade foi decapitado e selado dentro de uma pirâmide. Uma expedição abre o túmulo
-e liberta a maldição, que se espalha pela cabana, pela floresta e chega ao vilarejo, onde acontece o confronto final.
+Há séculos, **Anúbis** foi selado no fundo de uma pirâmide além da floresta. Um feiticeiro que buscava a
+imortalidade foi decapitado e, em troca de uma nova vida, virou servo de Anúbis: o **FEITICEIRO SEM CABEÇA**.
+Quando uma expedição (liderada por `guerreiro_bonito`) abriu o túmulo por engano, o Feiticeiro foi libertado e
+começou a espalhar a maldição para juntar o poder que vai despertar seu mestre: corrompeu o Druida da floresta,
+aliou-se à Bruxa da cabana e cercou a pirâmide com seu exército.
 
-**Vilão principal:** FEITICEIRO SEM CABEÇA (chefe final, Fase 4).
+O herói chega a um **vilarejo** ainda tranquilo, ouve as histórias dos moradores e recebe as missões. A cada missão
+cumprida ele volta ao vilarejo — que está **cada vez mais escuro e amaldiçoado** — até a viagem final à pirâmide.
+
+**Vilão principal:** ANÚBIS (chefe final). **Servo/vilão secundário:** Feiticeiro sem Cabeça (penúltima luta).
 
 ## Fases
 | Fase | Cenário | Medo | Chefe |
 |---|---|---|---|
-| 1 | Dentro da Pirâmide | claustrofobia, corredores, armadilhas | Anúbis (`anubis`) |
-| 2 | Cabana abandonada | silêncio, sustos | Bruxa (`bruxa`) |
-| 3 | Floresta amaldiçoada | lugar aberto, neblina, se perder | Druida Corrompido (`druida`) |
-| 4 | Vilarejo amaldiçoado | clímax; muitos NPCs e poucos inimigos | Feiticeiro sem Cabeça (`feiticeiro_sem_cabeca`) |
+| 1 | **Vilarejo** (base: histórias, NPCs, missões) | calmo no início, depois a maldição chega | — (luta de treino com os bandidos) |
+| 2 | Floresta amaldiçoada | lugar aberto, neblina, se perder | Druida Corrompido (`druida`) |
+| 3 | Cabana abandonada | silêncio, sustos | Bruxa (`bruxa`) |
+| 4 | Pirâmide (por fora: acampamento do Feiticeiro; por dentro: túmulo) | claustrofobia, corredores, armadilhas | Feiticeiro sem Cabeça (`feiticeiro_sem_cabeca`) e, no trono, **Anúbis** (`anubis`) |
 
-## Criaturas por fase (58 modelos analisados — sugestão, ainda a aprovar)
-**Fase 1 — Pirâmide**
-| Papel | Modelo |
-|---|---|
-| múmia comum (a mais frequente) | `mumia_2` |
-| múmia de elite (faraó listrado) | `mumia_3` |
-| Faraó guardião (mini-chefe dourado) | `mumia` |
-| sacerdote de Anúbis (ressuscita múmias) | `monstro_12` |
-| guardião esqueleto (cavaleiro) | `esqueleto_templario` |
-| esqueletos de espada / arqueiros | `esqueleto_espada`, `esqueleto_arqueiro`, `esqueleto_arqueiro_2` |
-| comedor de cadáveres das tumbas | `zumbi` |
-| **chefe** | `anubis` |
+**O vilarejo escurece a cada volta:**
+| Visita | Clima | O que acontece |
+|---|---|---|
+| Início | dia (como a imagem de referência) | histórias, apresentação dos NPCs, treino com os bandidos, missão da floresta |
+| Volta da floresta | entardecer, primeira neblina | moradores com medo; a filha `npc_3` some; missão da cabana |
+| Volta da cabana | noite | zumbis rondam o cemitério, o padre amaldiçoado surge na igreja; missão da pirâmide |
+| (final) | noite de maldição / amanhecer | depois de vencer Anúbis, o vilarejo volta a ter sol (cena final) |
 
-**Fase 2 — Cabana**
-| Papel | Modelo |
-|---|---|
-| fantasma principal (some e aparece) | `fantasma_4` |
-| Dama de Branco (flutua) | `fantasma_3` (substitui a `elfa`) |
-| fantasma do poço/banheiro (susto forte) | `fantasma` |
-| fantasma comum (atravessa paredes) | `fantasma_2` |
-| capa flutuante | `capa_flutuante` |
-| antigo dono da cabana (zumbi lento) | `zumbi_velho` |
-| zumbi mulher (engatinha) | `zumbi_mulher` |
-| goblin palhaço | `goblin_palhaco` |
-| fada má (pequena, voa) | `fada_ma` |
-| espectro que apaga a lanterna (nome próprio, não "Dementador") | `phantom` |
-| forma final da Bruxa / espectro do porão | `monstro_7` |
-| **chefe** | `bruxa` |
+## Criaturas por fase (58 modelos — sugestão, ainda a aprovar)
+**Fase 1 — Vilarejo** (pouquíssimos inimigos; aparecem conforme escurece)
+| Papel | Modelo | Quando |
+|---|---|---|
+| dupla de saqueadores (luta de treino) | `bandido`, `bandida` | início, de dia |
+| moradores zumbificados | `zumbi_3` | voltas à noite |
+| padre amaldiçoado da igreja | `monstro_10` | volta da cabana |
+| nobre vampiro (espião do Feiticeiro, mini-chefe) | `vampiro` | volta da cabana |
 
-**Fase 3 — Floresta**
+**Fase 2 — Floresta**
 | Papel | Modelo |
 |---|---|
 | duendes em bando / líder do bando | `duende` / `duende_2` |
@@ -68,26 +62,50 @@ e liberta a maldição, que se espalha pela cabana, pela floresta e chega ao vil
 | **gigante imbatível (fugir)** | `minotauro_3` |
 | rainha das fadas corrompida (aliada do Druida) | `fada_2` |
 | **chefe** | `druida` |
-| *aliada:* fada guia (luz no escuro) | `fada` |
+| *aliada:* fada guia (luz no escuro) — acompanha o herói daqui em diante | `fada` |
 
-**Fase 4 — Vilarejo** (poucos inimigos, muitos NPCs)
+**Fase 3 — Cabana**
 | Papel | Modelo |
 |---|---|
-| moradores zumbificados | `zumbi_3` |
-| guarda comum | `cavaleiro_negro_2` |
-| guarda-costas do Feiticeiro (mini-chefe) | `cavaleiro_negro` |
-| general / chefe de uma área do vilarejo | `monstro_guerreiro` |
+| fantasma principal (some e aparece) | `fantasma_4` |
+| Dama de Branco (flutua) | `fantasma_3` |
+| fantasma do poço/banheiro (susto forte) | `fantasma` |
+| fantasma comum (atravessa paredes) | `fantasma_2` |
+| capa flutuante | `capa_flutuante` |
+| antigo dono da cabana (zumbi lento) | `zumbi_velho` |
+| zumbi mulher (engatinha) | `zumbi_mulher` |
+| goblin palhaço | `goblin_palhaco` |
+| fada má (pequena, voa) | `fada_ma` |
+| espectro que apaga a lanterna (nome próprio, não "Dementador") | `phantom` |
+| forma final da Bruxa / espectro do porão | `monstro_7` |
+| **chefe** | `bruxa` |
+
+**Fase 4 — Pirâmide** (a maior fase, em duas partes)
+*Parte A — por fora: acampamento do exército do Feiticeiro*
+| Papel | Modelo |
+|---|---|
+| guardas comuns | `cavaleiro_negro_2` |
 | carrasco | `monstro_13` |
-| lutador do Feiticeiro | `monstro_11` |
-| carcereiro (prisão do `apartano`) | `monstro_3` |
-| padre amaldiçoado da igreja | `monstro_10` |
-| nobre vampiro (chefe secundário) | `vampiro` |
-| dupla de saqueadores | `bandido`, `bandida` |
-| cão de três cabeças (portão) | `monstro_3_cabecas` |
+| lutador | `monstro_11` |
+| carcereiro (jaula de prisioneiros da expedição) | `monstro_3` |
+| general (chefe de área) | `monstro_guerreiro` |
 | touro infernal (investidas) | `minotauro` (é um touro) |
-| demônio invocado na luta final | `monstro_2` |
-| **gigante imbatível antes do chefe** | `titan` (gigante de lava) |
-| **chefe final** | `feiticeiro_sem_cabeca` |
+| **gigante imbatível (fugir)** | `titan` (gigante de lava) |
+
+*Parte B — por dentro: o túmulo*
+| Papel | Modelo |
+|---|---|
+| múmia comum (a mais frequente) | `mumia_2` |
+| múmia de elite (faraó listrado) | `mumia_3` |
+| Faraó guardião (mini-chefe dourado) | `mumia` |
+| sacerdote de Anúbis (ressuscita múmias) | `monstro_12` |
+| guardião esqueleto (cavaleiro) | `esqueleto_templario` |
+| esqueletos de espada / arqueiros | `esqueleto_espada`, `esqueleto_arqueiro`, `esqueleto_arqueiro_2` |
+| comedor de cadáveres das tumbas | `zumbi` |
+| cão de três cabeças (guarda a porta do trono) | `monstro_3_cabecas` |
+| guarda-costas do Feiticeiro (mini-chefe) | `cavaleiro_negro` |
+| **penúltimo chefe** | `feiticeiro_sem_cabeca` (invoca o demônio `monstro_2`) |
+| **chefe final** (sala do trono, como na referência) | `anubis` |
 
 Retirado: `fada_4` (lembrava personagem famosa). Reserva: `elfa`.
 
@@ -101,10 +119,10 @@ Retirado: `fada_4` (lembrava personagem famosa). Reserva: `elfa`.
 Mesma base de animação (Mixamo: andar, correr, pular); muda o ataque e um poder especial por herói.
 Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 6 depois que o jogo estiver jogável.
 
-## NPCs — todos no vilarejo (Fase 4)
+## NPCs — todos no vilarejo (Fase 1, a base)
 NPCs **só no vilarejo**: pirâmide, cabana e floresta ficam só com o herói e as criaturas (mais solidão, mais medo).
-No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir ajuda); por isso a Fase 4 tem
-**poucos inimigos** — o perigo vem do chefe final e de alguns zumbis/cavaleiros negros que surgem aos poucos.
+No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir ajuda); por isso o vilarejo tem
+**pouquíssimos inimigos** — só os bandidos do treino e, conforme escurece, zumbis, o padre amaldiçoado e o vampiro.
 
 | NPC (arquivo) | Papel no vilarejo |
 |---|---|
@@ -128,7 +146,8 @@ No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir
 Os NPCs ficam leves (10–15 mil triângulos); só os que andam ganham esqueleto, os outros ficam numa pose.
 Vários vieram de braços abertos (npc_1–6, 11–13, cavaleiro, cavaleiro_8): pose ideal para pôr esqueleto.
 Total: 22 NPCs (6 heróis reserva + 16 NPCs próprios).
-Na história, a expedição é contada por lembranças/diários na pirâmide (sem personagens lá dentro).
+A expedição: `guerreiro_bonito` e `viking` contam no vilarejo o que aconteceu; na pirâmide há diários e a jaula com
+outros membros da expedição (resgate).
 
 ## Observações técnicas (16 heróis + 58 criaturas analisados)
 - Todos sem esqueleto; quase todos pesados (0,4–5 milhões de triângulos) → reduzir para ~30 mil (heróis) e
