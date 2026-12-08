@@ -114,9 +114,24 @@ No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir
 | `guerreiro_5` | ferreiro (melhora as armas do herói) |
 | `GUERREIRO_2` | guarda do vilarejo (portões, explica a maldição) |
 | `apartano` | prisioneiro amaldiçoado nas celas (resgate, missão extra) |
-| `NPC 1–13`, `npc monge`, `guarda` (ainda a analisar) | moradores, monge (conta a história do feiticeiro), guardas |
+| `cavaleiro_8` | capitão da guarda (chefe dos guardas; defende o portão com o herói) |
+| `cavaleiro_r` | cavaleiro andarilho que chegou atrás da maldição; dá missões de caça |
+| `cavaleiro` | guarda do portão (leve, braços abertos) |
+| `guarda` | guarda com alabarda (vigia a praça/prisão) |
+| `npc_monge` | monge da igreja: conta a história do Feiticeiro e protege os moradores dentro da igreja |
+| `npc_13` + `npc_10` | **casal**: ela é dona da taverna (comida que cura, boatos); ele é o coveiro (chave do cemitério; "meu marido foi ao cemitério e não voltou" → missão) |
+| `npc_12` + `npc_11` | **casal** da fazenda na saída do vilarejo: um cuida da fazenda, o outro é o mensageiro |
+| `npc_1` | moleiro (do moinho no morro), senhor mais velho |
+| `npc_4` | padeira / vendedora da feira |
+| `npc_3` | filha da padeira; some durante a maldição (missão de encontrá-la) |
+| `npc_6` | viúva de luto, perto do cemitério / da igreja |
+| `npc_7` | rapaz órfão, ajudante da taverna; corre com recados |
+| `npc_5` | morador comum (anda pelas ruas) |
+| `npc_2` | camponês jovem (anda pelas ruas); bem leve |
 
 Os NPCs ficam leves (10–15 mil triângulos); só os que andam ganham esqueleto, os outros ficam numa pose.
+Vários vieram de braços abertos (npc_1–6, 11–13, cavaleiro, cavaleiro_8): pose ideal para pôr esqueleto.
+Total: 22 NPCs (6 heróis reserva + 16 NPCs próprios).
 Na história, a expedição é contada por lembranças/diários na pirâmide (sem personagens lá dentro).
 
 ## Observações técnicas (16 heróis + 58 criaturas analisados)
