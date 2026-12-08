@@ -19,7 +19,7 @@ e liberta a maldição, que se espalha pela cabana, pela floresta e chega ao vil
 | 1 | Dentro da Pirâmide | claustrofobia, corredores, armadilhas | múmias, esqueletos (espada, arqueiro, templário) | Anúbis |
 | 2 | Cabana abandonada | silêncio, sustos | fantasmas, capa flutuante, zumbi mulher, goblin palhaço, fada má | Bruxa (+ "Dama de Branco": fantasma, modelo `elfa`) |
 | 3 | Floresta amaldiçoada | lugar aberto, neblina, se perder | duendes, goblin templário, monstro aranha, ogro, monstros | Druida Corrompido (modelo `druida`) |
-| 4 | Vilarejo amaldiçoado | clímax | zumbis, vampiro, cavaleiros negros, bandidos | Feiticeiro sem Cabeça (gigante antes: titã/khali) |
+| 4 | Vilarejo amaldiçoado | clímax; muitos moradores (NPCs) e poucos inimigos | alguns zumbis, vampiro, cavaleiros negros | Feiticeiro sem Cabeça (gigante antes: titã/khali) |
 
 Aliados: fadas (luzes que guiam no escuro). Monstros "monstro 1–14": ver as imagens antes de decidir.
 
@@ -33,15 +33,23 @@ Aliados: fadas (luzes que guiam no escuro). Monstros "monstro 1–14": ver as im
 Mesma base de animação (Mixamo: andar, correr, pular); muda o ataque e um poder especial por herói.
 Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 5 depois que o jogo estiver jogável.
 
-## NPCs (modelos da reserva)
-| NPC (arquivo) | Papel | Onde |
-|---|---|---|
-| `guerreiro_bonito` | líder da expedição que liberta a maldição | Fase 1 / abertura |
-| `viking` | mercenário sobrevivente, assustado, dá dicas | Fase 2 |
-| `viking_2` | lenhador gigante que protege uma área | Fase 3 |
-| `guerreiro_5` | ferreiro (melhora armas) | Fase 4 |
-| `GUERREIRO_2` | guarda do vilarejo (portões, explica a maldição) | Fase 4 |
-| `apartano` | prisioneiro amaldiçoado (resgate, missão extra) | Fase 4 |
+## NPCs — todos no vilarejo (Fase 4)
+NPCs **só no vilarejo**: pirâmide, cabana e floresta ficam só com o herói e as criaturas (mais solidão, mais medo).
+No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir ajuda); por isso a Fase 4 tem
+**poucos inimigos** — o perigo vem do chefe final e de alguns zumbis/cavaleiros negros que surgem aos poucos.
+
+| NPC (arquivo) | Papel no vilarejo |
+|---|---|
+| `guerreiro_bonito` | líder da expedição que abriu o túmulo e trouxe a maldição; voltou arrependido |
+| `viking` | mercenário sobrevivente da expedição, assustado; dá dicas |
+| `viking_2` | lenhador grandalhão; ajuda a bloquear uma rua |
+| `guerreiro_5` | ferreiro (melhora as armas do herói) |
+| `GUERREIRO_2` | guarda do vilarejo (portões, explica a maldição) |
+| `apartano` | prisioneiro amaldiçoado nas celas (resgate, missão extra) |
+| `NPC 1–13`, `npc monge`, `guarda` (ainda a analisar) | moradores, monge (conta a história do feiticeiro), guardas |
+
+Os NPCs ficam leves (10–15 mil triângulos); só os que andam ganham esqueleto, os outros ficam numa pose.
+Na história, a expedição é contada por lembranças/diários na pirâmide (sem personagens lá dentro).
 
 ## Observações técnicas (dos 16 modelos de heróis analisados)
 - Todos sem esqueleto; quase todos pesados (0,4–5 milhões de triângulos) → reduzir para ~30 mil (heróis) e
