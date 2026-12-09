@@ -7,7 +7,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **0.1** Projeto Godot, ferramentas de teste com limite de 10 min, documentos (CLAUDE, REGRAS, GAME_DESIGN, STATUS). ✅
 - **0.2** Configurações herdadas do ENERGIA ZERO: 30 FPS/F4, presets Baixo/Médio/Alto com FSR, volumes,
   controle de PS5 e teclado; menu principal provisório (Novo jogo, Continuar, Configurações, Sair).
-- **0.3** Preparar os modelos: reduzir TODOS os 100+ modelos enviados (heróis ~30 mil, criaturas 15–30 mil, NPCs
+- **0.3** Preparar os modelos: reduzir TODOS os 100+ modelos enviados (heróis ~30 mil, criaturas 15–30 mil, NPCs ✅
   10–15 mil, texturas 1024) e guardar no repositório — os originais só existem neste servidor temporário.
 
 ## Bloco 1 — Primeiro herói jogável

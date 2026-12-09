@@ -7,9 +7,14 @@
   (3/3 OK), ferramentas `limite.sh` e `run_tests.sh`, documentos `CLAUDE.md`, `REGRAS_PADRAO.md` (com autocrítica
   visual), `GAME_DESIGN.md`, `PROMPTS_BLOCOS.md`.
 
+- 2026-12-09 — **Prompt 0.3**: 88 modelos reduzidos e guardados em `assets/modelos/` (`tools/modelos/reduzir.py`):
+  heróis 9 × 30 mil, NPCs 23 × 12 mil, criaturas 50 × 25 mil, chefes 6 × 50 mil (minotauro_3 40 mil); texturas
+  1024 JPEG; 108 MB no total (antes ~1,8 GB). Teste `modelos` no Godot: 88 carregam, todos dentro do limite (4/4 OK).
+  Comparação antes × depois em `docs/capturas/modelos/` (aparência preservada). Fichas em `docs/fichas/`.
+
 ## PENDENTE
-- Os modelos originais (100+ arquivos .glb, ~2 GB) estão só neste servidor temporário: reduzir e guardar (0.3).
+- Nenhum modelo tem esqueleto ainda (feito por personagem nos blocos 1–6).
 
 ## PRÓXIMOS PASSOS
 1. Prompt 0.2 — configurações (FPS, presets, volumes, controle) e menu principal provisório.
-2. Prompt 0.3 — reduzir e guardar todos os modelos.
+2. Prompt 1.1 — esqueleto do Cavaleiro (`guerreiro_6`).
