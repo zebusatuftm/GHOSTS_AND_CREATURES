@@ -109,15 +109,15 @@ cumprida ele volta ao vilarejo — que está **cada vez mais escuro e amaldiçoa
 
 Retirado: `fada_4` (lembrava personagem famosa). Reserva: `elfa`.
 
-## Heróis jogáveis (9 na tela de escolha; só o escolhido é carregado no jogo)
+## Heróis jogáveis (10 na tela de escolha; só o escolhido é carregado no jogo)
 | Estilo | Herói (arquivo) |
 |---|---|
-| Corpo a corpo | Cavaleiro (`guerreiro_6`), Assassina da katana (`guerreira`), Espartano (`sparta`), Templário (`templario`) |
+| Corpo a corpo | Cavaleiro (`guerreiro_6`), Assassina da katana (`guerreira`), Gladiador (`apartano`), Templário (`templario`), Viking (`viking_2`) |
 | À distância | Elfa arqueira (`elfa_4`), Caçador com arco (`guerreiro_3`), Ágil das facas (`guerreira_2`) |
 | Magia | Mago de fogo (`Elfo`), Paladino da luz (`Guerreiro`) |
 
 Mesma base de animação (Mixamo: andar, correr, pular); muda o ataque e um poder especial por herói.
-Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 6 depois que o jogo estiver jogável.
+Ordem de montagem: guerreiro_6 → elfa_4 → Elfo (um de cada estilo); os outros 7 depois que o jogo estiver jogável.
 
 ## NPCs — todos no vilarejo (Fase 1, a base)
 NPCs **só no vilarejo**: pirâmide, cabana e floresta ficam só com o herói e as criaturas (mais solidão, mais medo).
@@ -128,10 +128,9 @@ No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir
 |---|---|
 | `guerreiro_bonito` | líder da expedição que abriu o túmulo e trouxe a maldição; voltou arrependido |
 | `viking` | mercenário sobrevivente da expedição, assustado; dá dicas |
-| `viking_2` | lenhador grandalhão; ajuda a bloquear uma rua |
 | `guerreiro_5` | ferreiro (melhora as armas do herói) |
 | `GUERREIRO_2` | guarda do vilarejo (portões, explica a maldição) |
-| `apartano` | prisioneiro amaldiçoado nas celas (resgate, missão extra) |
+| `sparta` | prisioneiro amaldiçoado nas celas (resgate, missão extra) |
 | `cavaleiro_8` | capitão da guarda (chefe dos guardas; defende o portão com o herói) |
 | `cavaleiro` | guarda do portão (leve, braços abertos) |
 | `cavaleiro_r` + `guarda` | **casal** de guardas: patrulham a praça e a prisão juntos; dão missões de caça |
@@ -145,7 +144,8 @@ No vilarejo eles dão volume e vida (moradores assustados, conversas, quem pedir
 
 Os NPCs ficam leves (10–15 mil triângulos); só os que andam ganham esqueleto, os outros ficam numa pose.
 Vários vieram de braços abertos (npc_1–6, 11–13, cavaleiro, cavaleiro_8): pose ideal para pôr esqueleto.
-Total: 22 NPCs (6 heróis reserva + 16 NPCs próprios).
+Total: 21 NPCs (5 heróis reserva + 16 NPCs próprios). Em 2026-12-09: `sparta` virou NPC (no lugar do `apartano`, que virou
+herói) e o `viking_2` passou a ser herói.
 A expedição: `guerreiro_bonito` e `viking` contam no vilarejo o que aconteceu; na pirâmide há diários e a jaula com
 outros membros da expedição (resgate).
 

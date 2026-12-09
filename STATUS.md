@@ -11,6 +11,7 @@
   heróis 9 × 30 mil, NPCs 23 × 12 mil, criaturas 50 × 25 mil, chefes 6 × 50 mil (minotauro_3 40 mil); texturas
   1024 JPEG; 108 MB no total (antes ~1,8 GB). Teste `modelos` no Godot: 88 carregam, todos dentro do limite (4/4 OK).
   Comparação antes × depois em `docs/capturas/modelos/` (aparência preservada). Fichas em `docs/fichas/`.
+- 2026-12-09 — Heróis: `apartano` (Gladiador) no lugar do `sparta` (que virou o prisioneiro do vilarejo) e `viking_2` virou o 10º herói.
 - 2026-12-09 — **Prompt 0.2**: configurações herdadas do ENERGIA ZERO (`settings.gd`): 30 FPS com F4 → 60, menus a
   20 FPS e fora de foco a 5; presets Baixo/Médio/Alto com FSR (59/67/77%), FXAA, sombras e névoa por preset; volumes
   (geral, música, efeitos, vozes, ambiente) com a música baixando nas falas; teclas editáveis; controle PS5/PS4/Xbox
