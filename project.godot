@@ -12,6 +12,8 @@ config/version="0.1"
 [autoload]
 
 Events="*res://scripts/systems/events.gd"
+Settings="*res://scripts/systems/settings.gd"
+Audio="*res://scripts/systems/audio_manager.gd"
 
 [display]
 

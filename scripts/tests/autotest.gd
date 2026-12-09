@@ -33,6 +33,7 @@ func _run() -> void:
 	match suite:
 		"base": await _base()
 		"modelos": await _modelos()
+		"menu": await _menu()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -40,13 +41,12 @@ func _run() -> void:
 func _base() -> void:
 	await get_tree().process_frame
 	check(get_parent().name == "Main", "cena principal carregou")
-	check(Engine.has_singleton("Events") or get_node_or_null("/root/Events") != null, "Events (autoload) presente")
-	check(Engine.max_fps == 30, "limite de 30 FPS ativo")
+	for n in ["Events", "Settings", "Audio"]: check(get_node_or_null("/root/" + n) != null, n + " (autoload) presente")
 	await shot("base_titulo")
 
 ## Carrega todos os modelos reduzidos, confere triângulos e desenha cada pasta numa grade (captura por pasta).
 func _modelos() -> void:
-	get_parent().get_node("Titulo").visible = false
+	get_parent().menus.visible = false
 	var limites := {"herois": 31000, "npcs": 12500, "criaturas": 26000, "chefes": 51000}
 	var total := 0
 	for pasta in ["herois", "npcs", "criaturas", "chefes"]:
@@ -84,3 +84,58 @@ func _modelos() -> void:
 		await shot("modelos_" + pasta)
 		cena.queue_free(); await get_tree().process_frame
 	print("  total de modelos: ", total)
+
+## Menu e configurações: botões, FPS (30/60, menu 20), presets, volumes, troca de tecla, controle e salvar/carregar.
+func _menu() -> void:
+	var m: Control = get_parent().menus
+	await get_tree().process_frame
+	for b in ["Novo jogo", "Continuar", "Configurações", "Sair"]: check(m.principal.get_node_or_null(b) != null, "botão " + b)
+	await shot("menu_principal")
+	check(m.size.x > 1000 and m.get_node("Fundo").size.x > 1000, "menu ocupa a tela inteira (%s)" % m.size)
+	# FPS: com o limite forçado (como no jogo de verdade) o menu fica a 20; jogando, 30; F4 → 60
+	Settings.forcar_limite = true
+	await get_tree().process_frame; await get_tree().process_frame
+	check(Engine.max_fps == Settings.FPS_MENU, "menu a %d FPS (agora: %d)" % [Settings.FPS_MENU, Engine.max_fps])
+	get_parent().modo = get_parent().Modo.JOGANDO
+	await get_tree().process_frame; await get_tree().process_frame
+	check(Engine.max_fps == 30, "jogando a 30 FPS (agora: %d)" % Engine.max_fps)
+	var f4 := InputEventKey.new(); f4.physical_keycode = KEY_F4; f4.pressed = true; Input.parse_input_event(f4)
+	await get_tree().process_frame; await get_tree().process_frame
+	check(Settings.fps_limit == 60 and Engine.max_fps == 60, "F4 troca para 60 FPS")
+	Settings.toggle_fps(); await get_tree().process_frame
+	check(Settings.fps_limit == 30, "F4 de novo volta a 30")
+	get_parent().modo = get_parent().Modo.MENU; Settings.forcar_limite = false
+	# configurações
+	m.mostrar_config(); await get_tree().process_frame; await get_tree().process_frame
+	var r: Rect2 = m.config.get_global_rect()
+	check(get_viewport().get_visible_rect().encloses(r), "configurações dentro da tela (%s)" % r)
+	check(m.config.visible and m.abas.get_tab_count() == 4, "configurações com 4 abas (Vídeo, Áudio, Controles, Jogo)")
+	await shot("config_video")
+	for i in [1, 2, 3]:
+		m.abas.current_tab = i; await get_tree().process_frame; await shot("config_" + ["video", "audio", "controles", "jogo"][i])
+	var q: OptionButton = m.abas.get_node("Vídeo").find_child("Qualidade", true, false)
+	q.select(0); q.item_selected.emit(0); await get_tree().process_frame
+	check(Settings.quality == "baixo" and is_equal_approx(get_viewport().scaling_3d_scale, 0.59), "preset Baixo: 3D a 59%% (agora %.2f)" % get_viewport().scaling_3d_scale)
+	q.select(1); q.item_selected.emit(1); await get_tree().process_frame
+	check(Settings.quality == "medio" and is_equal_approx(get_viewport().scaling_3d_scale, 0.67), "preset Médio: 3D a 67%")
+	var sl: HSlider = m.abas.get_node("Áudio").find_child("music", true, false)
+	sl.value = 0.3
+	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.3)) < 0.5, "volume da música muda o canal Música")
+	# trocar tecla pelo menu: clicar e apertar J
+	m.abas.current_tab = 2; await get_tree().process_frame
+	var bt: Button = m._botoes_teclas["move_forward"]
+	check(r.encloses(bt.get_global_rect()), "botões das teclas cabem no painel")
+	m._botoes_teclas["heal"].pressed.emit()
+	var j := InputEventKey.new(); j.physical_keycode = KEY_J; j.pressed = true; Input.parse_input_event(j)
+	await get_tree().process_frame; await get_tree().process_frame
+	check(Settings.binds.heal == "key:J" and Input.is_action_pressed("heal") == false and InputMap.action_has_event("heal", j), "trocar a tecla de Usar cura para J")
+	# controle PS5: R2 ataca, ✕ pula
+	var r2 := InputEventJoypadMotion.new(); r2.axis = JOY_AXIS_TRIGGER_RIGHT; r2.axis_value = 1.0
+	var x := InputEventJoypadButton.new(); x.button_index = JOY_BUTTON_A; x.pressed = true
+	check(InputMap.event_is_action(r2, "attack") and InputMap.event_is_action(x, "jump"), "controle: R2 = atacar, ✕ = pular")
+	# salvar e recarregar
+	Settings.save_settings(); Settings.binds.heal = "key:R"; Settings.music = 0.9
+	Settings.load_settings()
+	check(Settings.binds.heal == "key:J" and is_equal_approx(Settings.music, 0.3), "configurações salvas e recarregadas")
+	Settings.reset_binds(); Settings.music = 0.6; Settings.save_settings()
+	m.mostrar_principal()
