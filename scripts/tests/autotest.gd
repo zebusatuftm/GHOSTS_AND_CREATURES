@@ -45,6 +45,7 @@ func _run() -> void:
 		"criaturas_rig": await _npcs_rig(CRIATURAS_RIG)
 		"floresta": await _floresta()
 		"floresta_inimigos": await _floresta_inimigos()
+		"floresta_especiais": await _floresta_especiais()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -202,7 +203,7 @@ func _poses() -> void:
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
 	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
-const CRIATURAS_RIG := ["duende_2", "goblin_templario", "monstro_aranha", "monstro_8", "ogro_3"]
+const CRIATURAS_RIG := ["duende_2", "goblin_templario", "minotauro_3", "colo", "ogro_3"]
 func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	get_parent().menus.visible = false
 	var cena := Node3D.new(); get_parent().add_child(cena)
@@ -472,7 +473,7 @@ func _vilarejo() -> void:
 	main.voltar_menu()
 
 ## Moradores, conversas e quadro de missões (Prompt 2.2).
-func _conversar_ate_fim(v: Vilarejo) -> int:
+func _conversar_ate_fim(v: Node) -> int:   # Vilarejo ou Floresta (têm .conversa)
 	var n := 0
 	while (v.conversa.caixa.visible or v.conversa.quadro.visible) and n < 40:
 		await _apertar("interact"); await _fisica(0.1); n += 1
@@ -632,6 +633,7 @@ func _floresta() -> void:
 	h.spawn(Vector3(6.5, 1.0, -86), 0.0); await _fisica(0.3)
 	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward")
 	check(h.global_position.z > Floresta.RIO_Z + 5.0 or absf(h.global_position.x - Floresta.PONTE.x) <= 1.05, "longe da ponte não se atravessa o riacho")
+	for c in f.criaturas: if c.tipo == "troll": c.receber_dano(9999.0)   # o troll (Prompt 3.3) bloquearia a ponte
 	h.spawn(Vector3(1.0, 1.0, -87), 0.0); await _fisica(0.3)
 	Input.action_press("move_forward"); await _fisica(4.0); Input.action_release("move_forward")
 	check(h.global_position.z < Floresta.RIO_Z - 4.0 and h.global_position.y > -0.8, "atravessar pela ponte (z %.0f, y %.1f)" % [h.global_position.z, h.global_position.y])
@@ -663,7 +665,7 @@ func _floresta_inimigos() -> void:
 	var h: Heroi = f.heroi
 	var tipos := {}
 	for c in f.criaturas: tipos[(c as Criatura).tipo] = true
-	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 5 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
+	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 8 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
 		"%d inimigos de %d tipos, dormindo e no chão" % [f.criaturas.size(), tipos.size()])
 	var trilha: Array = f.criaturas.filter(func(c): return c.bando == "trilha")
 	# chegar perto acorda; eles vêm e batem (herói parado)
@@ -708,7 +710,7 @@ func _floresta_inimigos() -> void:
 	# ponto de volta: depois da ponte, cair volta para lá (e não para a entrada)
 	h.spawn(Vector3(1, 0.6, -105.5), 0.0); await _fisica(0.4)
 	h.receber_dano(999.0); await _fisica(3.6)
-	check(not h.morto and h.global_position.distance_to(Vector3(1, 0, -106)) < 2.0, "ao cair, volta no último ponto seguro (depois da ponte)")
+	check(not h.morto and h.global_position.distance_to(Vector3(1, 0, -103)) < 2.0, "ao cair, volta no último ponto seguro (depois da ponte)")
 	# retratos de cada tipo na floresta (câmera fixa, sem interface)
 	f.hud.visible = false; f.conversa.visible = false; h.visible = false
 	h.spawn(Vector3(0, 0.6, 9), 0.0); await _fisica(0.3)
@@ -728,4 +730,92 @@ func _floresta_inimigos() -> void:
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	var pior := Vector2i(maxi(m_luta.x, m_bando.x), maxi(m_luta.y, m_bando.y))
 	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho na luta (%s): %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	main.voltar_menu()
+
+## Luta de verdade (trava e ataca) até todos da lista caírem; cura o herói para o teste não depender de sorte.
+func _lutar(h: Heroi, lista: Array, limite := 30.0) -> float:
+	var t0 := Time.get_ticks_msec()
+	while lista.any(func(c): return c.estado != "morto") and Time.get_ticks_msec() - t0 < limite * 1000.0:
+		h.vida = h.vida_max; h.estamina = h.estamina_max
+		var vivos: Array = lista.filter(func(c): return c.estado != "morto")
+		vivos.sort_custom(func(a, b): return a.global_position.distance_to(h.global_position) < b.global_position.distance_to(h.global_position))
+		h.alvo_travado = vivos[0]
+		var d: Vector3 = vivos[0].global_position - h.global_position
+		if Vector2(d.x, d.z).length() > 1.6 + vivos[0].dados.raio:
+			Input.action_press("move_forward"); await _fisica(0.2); Input.action_release("move_forward")
+		else:
+			await _apertar("attack"); await _fisica(0.25)
+	h.alvo_travado = null
+	return (Time.get_ticks_msec() - t0) / 1000.0
+
+## Prompt 3.3: fada guia, troll da ponte, gigante de quem fugir, rainha-aranha.
+func _floresta_especiais() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var f: Floresta = main.iniciar_floresta("guerreiro_6")
+	await _fisica(0.8)
+	var h: Heroi = f.heroi
+	var de_tipo := func(tp): return f.criaturas.filter(func(c): return c.tipo == tp)
+	# fada: acompanha, mostra o caminho com o herói parado, dá dica no E
+	var fa: Fada = f.fada
+	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward")
+	check(fa.global_position.distance_to(h.global_position) < 2.5, "a fada acompanha o herói (%.1f m)" % fa.global_position.distance_to(h.global_position))
+	await shot("especial_fada_acompanha")
+	var z_h := h.global_position.z
+	await _fisica(7.0)
+	check(fa.global_position.z < z_h - 4.0, "parado, a fada voa à frente para mostrar o caminho (%.0f m adiante)" % (z_h - fa.global_position.z))
+	await shot("especial_fada_mostra")
+	await _fisica(4.0)
+	check(f._perto == fa, "perto e parado, dá para falar com a fada")
+	await _apertar("interact"); await _fisica(0.3)
+	check(f.conversa.caixa.visible, "[E] a fada dá uma dica")
+	await _conversar_ate_fim(f)
+	# troll da ponte: bloqueia a passagem até ser vencido
+	var troll: Criatura = de_tipo.call("troll")[0]
+	h.spawn(Vector3(1, 0.6, -84), 0.0); await _fisica(0.3)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward")
+	check(troll.estado == "luta" and h.global_position.z > Floresta.RIO_Z + 1.0, "o troll acorda e bloqueia a ponte (herói em z %.0f)" % h.global_position.z)
+	await shot("especial_troll")
+	var m_troll := await _medir("luta com o troll")
+	var tt := await _lutar(h, [troll], 60.0)
+	check(troll.estado == "morto", "o herói vence o troll (%.0f s)" % tt)
+	await _fisica(7.5)
+	h.spawn(Vector3(1, 0.6, -88), 0.0); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(4.0); Input.action_release("move_forward")
+	check(h.global_position.z < Floresta.RIO_Z - 5.0, "com o troll vencido, a ponte fica livre")
+	# gigante: não leva dano, persegue, bate forte, desiste quando o herói foge
+	var gig: Criatura = de_tipo.call("gigante")[0]
+	h.spawn(gig.global_position + Vector3(0, 0.5, 10), 0.0); await _fisica(0.5)
+	check(gig.estado == "luta", "o gigante vê o herói e vem atrás")
+	gig.receber_dano(80.0, h.global_position)
+	check(gig.vida == gig.dados.vida, "golpes não fazem nada no gigante")
+	var v0 := h.vida
+	await _fisica(4.0)
+	check(h.vida < v0 or h.morto, "o gigante alcança e bate forte (vida %.0f → %.0f)" % [v0, h.vida])
+	await shot("especial_gigante")
+	h.vida = h.vida_max
+	h.spawn(gig.global_position + Vector3(0, 0.5, 30), 0.0); await _fisica(1.0)
+	check(gig.estado != "luta", "longe o bastante, o gigante desiste")
+	# rainha-aranha: chama duas filhas com metade da vida; cai
+	var rainha: Criatura = de_tipo.call("rainha")[0]
+	var antes := f.criaturas.size()
+	h.spawn(Vector3(33, 0.6, -124), 0.0); await _fisica(0.6)
+	check(rainha.estado == "luta", "a rainha-aranha acorda no ninho (com as aranhas)")
+	await _fisica(1.5)
+	var m_ninho := await _medir("luta no ninho")
+	await shot("especial_ninho")
+	rainha.receber_dano(150.0, h.global_position); await _fisica(0.3)
+	check(f.criaturas.size() == antes + 2, "com metade da vida, a rainha chama duas aranhas")
+	rainha.receber_dano(200.0, h.global_position); await _fisica(0.3)
+	check(rainha.estado == "morto", "a rainha-aranha cai")
+	# retrato da fada
+	f.hud.visible = false; f.conversa.visible = false
+	var cam := Camera3D.new(); cam.fov = 40; f.add_child(cam); cam.current = true
+	h.spawn(Vector3(0, 0.6, -10), 0.0); await _fisica(1.5)
+	cam.global_position = fa.global_position + Vector3(0.2, 0.15, -1.3); cam.look_at(fa.global_position)
+	await _fisica(0.1); await shot("especial_fada_retrato")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	var pior := Vector2i(maxi(m_troll.x, m_ninho.x), maxi(m_troll.y, m_ninho.y))
+	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho (%s): %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
 	main.voltar_menu()

@@ -28,11 +28,13 @@ const SPAWN := Vector3(0, 0.6, 9)
 const CRIATURAS := [["duende", Vector2(3, -44), "trilha"], ["duende", Vector2(6.5, -46), "trilha"],
 	["duende", Vector2(-9, -66), "clareira"], ["duende", Vector2(-1, -67), "clareira"], ["duende", Vector2(-8, -74), "clareira"],
 	["duende", Vector2(-1.5, -74), "clareira"], ["goblin", Vector2(-5, -71), "clareira"],
-	["cacador", Vector2(-38, -62), ""], ["cacador", Vector2(6, -117), ""],
+	["cacador", Vector2(-38, -62), ""], ["cacador", Vector2(20, -118), ""],
 	["aranha", Vector2(39, -128), "ninho"], ["aranha", Vector2(45, -134), "ninho"], ["aranha", Vector2(38, -136), "ninho"],
-	["ogro", Vector2(0, -152), ""]]
+	["ogro", Vector2(21, -43), ""],
+	# Prompt 3.3: troll no meio da ponte, gigante (não dá para vencer: fugir) na ronda antes do Druida, rainha no ninho
+	["troll", Vector2(1, -95), ""], ["gigante", Vector2(4, -128), ""], ["rainha", Vector2(43, -133), "ninho"]]
 ## Pontos de volta quando o herói cai (o mais adiantado já alcançado): z para alcançar, posição.
-const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -106)], [-140.0, Vector3(4, 0.6, -138)]]
+const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -103)], [-158.0, Vector3(0, 0.6, -158)]]
 
 var heroi: Heroi
 var hud: Control
@@ -46,6 +48,7 @@ var _cenas := {}
 var _perto: Node3D
 var criaturas: Array = []
 var volta := SPAWN
+var fada: Fada
 
 func _init(nome_heroi := "guerreiro_6") -> void:
 	name = "Floresta"
@@ -65,11 +68,12 @@ func _ready() -> void:
 	heroi.spawn(SPAWN, 0.0)
 	heroi.morreu.connect(_heroi_caiu)
 	_criaturas()
+	fada = Fada.new(); fada.heroi = heroi; fada.caminho = ponto_adiante; add_child(fada)
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	placa_volta = _placa(Vector3(2.2, 0, 11.5), 200.0, "Voltar ao vilarejo")
-	Events.toast.emit("A floresta amaldiçoada. Acenda a lanterna.", "aviso")
+	Events.toast.emit("A floresta amaldiçoada. Uma luz verde vem ao seu encontro: Lira, a fada.", "aviso")
 
 # ------------------------------------------------------------------ TRILHA
 ## Ponto mais perto da rede de trilhas e clareiras: [ponto, raio andável ali].
@@ -362,7 +366,8 @@ func _neblina() -> void:
 func _criaturas() -> void:
 	for c in CRIATURAS:
 		var v: Vector2 = c[1]
-		var cr := Criatura.new(c[0], Vector3(v.x, altura(v.x, v.y) + 0.1, v.y), randf() * TAU, c[2])
+		var y := altura(v.x, v.y) + 0.1 if c[0] != "troll" else 0.5      # o troll fica em cima da ponte
+		var cr := Criatura.new(c[0], Vector3(v.x, y, v.y), randf() * TAU if c[0] != "troll" else 0.0, c[2])
 		cr.heroi = heroi; add_child(cr); criaturas.append(cr)
 
 ## Herói caiu: volta ao último ponto seguro; os inimigos vivos se curam e voltam para casa (os mortos continuam mortos).
@@ -372,6 +377,34 @@ func _heroi_caiu() -> void:
 		if not is_instance_valid(heroi): return
 		for cr in criaturas: (cr as Criatura).reiniciar()
 		heroi.spawn(volta, 0.0))
+
+## Um ponto ~9 m adiante na trilha principal (a fada mostra o caminho).
+func ponto_adiante(pos: Vector3) -> Vector3:
+	var t: Array = TRILHAS[0]
+	var p := Vector2(pos.x, pos.z)
+	var bi := 0; var bd := INF
+	for i in t.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, t[i], t[i + 1])
+		if q.distance_to(p) < bd: bd = q.distance_to(p); bi = i
+	var cur: Vector2 = Geometry2D.get_closest_point_to_segment(p, t[bi], t[bi + 1])
+	var resta := 9.0; var i := bi
+	while i < t.size() - 1:
+		var prox: Vector2 = t[i + 1]
+		var seg := cur.distance_to(prox)
+		if seg >= resta: cur = cur + (prox - cur).normalized() * resta; break
+		resta -= seg; cur = prox; i += 1
+	return Vector3(cur.x, altura(cur.x, cur.y), cur.y)
+
+## O que a fada diz em cada parte da floresta.
+func dica(pos: Vector3) -> Array:
+	var z := pos.z
+	if z > -30.0: return ["Sou Lira. A floresta é perigosa à noite... fique na trilha, eu ilumino o caminho.",
+		"Se você parar e ficar perdido, eu voo na frente e mostro por onde seguir."]
+	if z > -82.0: return ["Duendes! Andam em bando: se acordar um, acorda todos.", "Lute com as costas livres e esquive quando eles erguerem a arma."]
+	if z > -104.0: return ["O troll guarda a ponte. É forte e lento: espere o golpe passar e ataque depois.", "Não dá para atravessar o riacho de outro jeito."]
+	if z > -160.0: return ["Cuidado com o gigante que ronda aqui. Ele não pode ser vencido!", "Se ele vir você, corra para o norte até ele desistir.",
+		"O ninho das aranhas fica a leste. A rainha chama as filhas quando se machuca."]
+	return ["O Druida está logo à frente. Sinto a magia escura dele daqui..."]
 
 # ------------------------------------------------------------------ JOGO
 func _physics_process(_dt: float) -> void:
@@ -392,9 +425,16 @@ func _physics_process(_dt: float) -> void:
 	if conversa.ocupada(): conversa.mostrar_dica(""); return
 	var perto: Node3D = null
 	for n2 in get_tree().get_nodes_in_group("interagiveis"):
+		if n2 == fada: continue
 		if (n2 as Node3D).global_position.distance_to(heroi.global_position) < 2.4: perto = n2
+	# a fada só oferece conversa com o herói parado (senão a dica ficaria sempre na tela)
+	var em_luta := criaturas.any(func(c): return (c as Criatura).estado == "luta")
+	if perto == null and fada and not em_luta and Vector2(heroi.velocity.x, heroi.velocity.z).length() < 0.2 and fada.global_position.distance_to(heroi.global_position) < 3.0:
+		perto = fada
 	_perto = perto
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
+	if perto == fada and Input.is_action_just_pressed("interact"):
+		conversa.falar("Lira, a fada", dica(heroi.global_position)); return
 	if perto == placa_volta and Input.is_action_just_pressed("interact"):
 		var main := get_parent()
 		if main and main.has_method("iniciar_vilarejo"): main.iniciar_vilarejo.call_deferred(heroi.nome_heroi, Missoes.clima_vilarejo(), "norte")

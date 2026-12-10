@@ -78,6 +78,13 @@
   (depois da clareira, da ponte e do ninho) e os inimigos vivos se curam. `duende` e `monstro_5` ficaram de fora
   (curvados demais para o esqueleto humano). Árvore de fundo mais leve (960 → 336 triângulos). Teste
   `floresta_inimigos` 9/9 (luta: Médio 847 mil, Baixo 616 mil primitivas; inimigos sem sombra no Baixo); demais OK.
+- 2026-12-10 — **Prompt 3.3**: Lira, a fada guia (`scripts/npcs/fada.gd`): flutua ao lado do herói com luz
+  verde, voa à frente para mostrar a trilha quando ele fica parado e dá dicas de cada trecho no [E] (fora de luta).
+  Troll da ponte (`colo`, 320 de vida, bloqueia a ponte até ser vencido), gigante (`minotauro_3`, invencível: ronda
+  antes do Druida, persegue, bate 35 e desiste quando o herói foge) e rainha-aranha (`khali`, no ninho, chama duas
+  aranhas com metade da vida). Os três usam o novo `AnimShader` + `shaders/corpo_animado.gdshader` (anda, golpeia e
+  cai deformando a malha inteira; o esqueleto rasgava as armas e as 8 patas). Ogro foi para o desvio sem saída.
+  Teste `floresta_especiais` 15/15 (Médio 839 mil, Baixo 547 mil primitivas); demais OK.
 
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
@@ -92,4 +99,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 3 (Floresta), a seguir: 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.
+1. Bloco 3 (Floresta), a seguir: 3.4 chefe Druida Corrompido (fecha o bloco).
