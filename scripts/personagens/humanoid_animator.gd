@@ -95,6 +95,12 @@ func update(dt: float, speed := 0.0) -> void:
 		"defeat":
 			T.hips = Vector3(-1.45, 0, 0); hip_y = 0.18; T.shoulderL = Vector3(-0.3, 0, 1.3); T.shoulderR = Vector3(-0.2, 0, -1.1)
 			T.head = Vector3(0.3, 0.4, 0); T.thighL = Vector3(0.15, 0, 0); T.kneeL = Vector3(0.3, 0, 0); k = 4.0
+		"rendido":   # ajoelhado, mãos para o alto (inimigo que se rende — treino com os saqueadores)
+			var b3 := sin(t * 3.0) * 0.05
+			hip_y = 0.5; T.thighL = Vector3(-0.15, 0, 0.08); T.thighR = Vector3(-0.15, 0, -0.08)
+			T.kneeL = Vector3(1.6, 0, 0); T.kneeR = Vector3(1.6, 0, 0); T.spine = Vector3(0.12, 0, 0)
+			T.shoulderL = Vector3(-2.3 + b3, 0, 0.7); T.shoulderR = Vector3(-2.3 - b3, 0, -0.7)
+			T.elbowL = Vector3(-1.3, 0, 0); T.elbowR = Vector3(-1.3, 0, 0); T.head = Vector3(0.35, 0, 0); k = 6.0
 		"victory":
 			var b2 := sin(t * 5.0) * 0.1
 			T.shoulderR = Vector3(-2.9 + b2, 0, -0.2); T.elbowR = Vector3(-0.2, 0, 0); T.shoulderL = Vector3(0, 0, 0.5); T.elbowL = Vector3(-1.6, 0, 0)

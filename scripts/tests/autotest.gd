@@ -41,6 +41,7 @@ func _run() -> void:
 		"escolha": await _escolha()
 		"vilarejo": await _vilarejo()
 		"moradores": await _moradores()
+		"treino": await _treino()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -197,7 +198,7 @@ func _poses() -> void:
 
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
-	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito"]
+	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
 func _npcs_rig() -> void:
 	get_parent().menus.visible = false
 	var cena := Node3D.new(); get_parent().add_child(cena)
@@ -209,16 +210,16 @@ func _npcs_rig() -> void:
 	var ps := []
 	for i in NPCS_RIG.size():
 		var p := Personagem.criar(NPCS_RIG[i]); cena.add_child(p.root)
-		p.root.position = Vector3((i - 6) * 1.25, 0, 0); ps.append(p)
+		p.root.position = Vector3((i - 7) * 1.2, 0, 0); ps.append(p)
 	check(ps.size() == NPCS_RIG.size(), "%d moradores com esqueleto carregados" % ps.size())
 	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
-	for estado in [["parado", "idle", 0.0], ["andar", "walk", 1.5]]:
+	for estado in [["parado", "idle", 0.0], ["andar", "walk", 1.5], ["rendido", "rendido", 0.0]]:
 		for p in ps: (p.anim as HumanoidAnimator).set_state(estado[1])
 		for f in 36:
 			for p in ps: p.anim.update(1.0 / 30.0, estado[2] / 5.2); p.rig._process(1.0 / 30.0)
 			await get_tree().process_frame
 		for terco in 3:
-			cam.position = Vector3((terco - 1) * 5.0, 1.0, 5.6); cam.look_at(Vector3((terco - 1) * 5.0, 0.95, 0))
+			cam.position = Vector3((terco - 1) * 5.8, 1.0, 6.4); cam.look_at(Vector3((terco - 1) * 5.8, 0.95, 0))
 			await get_tree().process_frame
 			await shot("npcs_%s_%d" % [estado[0], terco])
 	cena.queue_free()
@@ -524,4 +525,58 @@ func _moradores() -> void:
 	await shot("moradores_praca")
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	check(m0.x <= lim.x and m0.y <= lim.y and m1.x <= lim.x and m1.y <= lim.y, "desempenho (%s): %d/%d chamadas, %d/%d mil primitivas" % [Settings.quality, m0.x, m1.x, m0.y / 1000, m1.y / 1000])
+	main.voltar_menu()
+
+## Luta de treino com os saqueadores (Prompt 2.3).
+func _treino() -> void:
+	var main := get_parent()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6")
+	Missoes.reiniciar()
+	await _fisica(0.5)
+	var h := v.heroi
+	check(v.saqueadores.size() == 2 and not v.saqueadores[0].is_in_group("alvos"), "dois saqueadores presos no campo (ainda não são alvo)")
+	var entrada := Vilarejo.CAMPO_TREINO + Vector3(-4.8, 0.1, 0)
+	h.spawn(Vilarejo.CAMPO_TREINO + Vector3(-1.5, 0.1, 0), -PI / 2); await _fisica(0.6)
+	check(not v.luta_treino, "sem a missão, a luta não começa")
+	h.spawn(entrada, -PI / 2); await _fisica(0.3)
+	await shot("treino_campo")
+	Missoes.aceitar("treino")
+	Input.action_press("move_forward"); await _fisica(1.0); Input.action_release("move_forward")
+	check(v.luta_treino and v.saqueadores[0].vivo() and v.saqueadores[1].vivo(), "entrar no campo com a missão solta os saqueadores")
+	await _fisica(5.0)
+	check(h.vida < h.vida_max, "saqueadores atacam o herói (vida %.0f)" % h.vida)
+	await shot("treino_luta")
+	# luta automática: trava no mais perto e ataca (vida do herói reposta para o teste não depender de sorte)
+	var t := 0.0
+	var golpes := 0
+	while t < 60.0 and v.luta_treino:
+		h.vida = h.vida_max; h.estamina = h.estamina_max
+		if h.alvo_travado == null or not h.alvo_travado.vivo():
+			h.alvo_travado = null
+			var melhor: Node3D = null
+			for s in v.saqueadores:
+				if s.vivo() and (melhor == null or s.global_position.distance_to(h.global_position) < melhor.global_position.distance_to(h.global_position)): melhor = s
+			h.alvo_travado = melhor
+		if h.alvo_travado:
+			var d: Vector3 = h.alvo_travado.global_position - h.global_position; d.y = 0
+			h.cam_yaw = atan2(-d.x, -d.z)
+			if d.length() > 2.0: Input.action_press("move_forward")
+			else: Input.action_release("move_forward"); await _apertar("attack"); golpes += 1
+		await _fisica(0.2); t += 0.25
+	Input.action_release("move_forward")
+	if golpes > 0 and t > 1.0 and v.saqueadores.any(func(s): return s.estado == "rendido"): await shot("treino_rendidos")
+	check(v.saqueadores.all(func(s): return s.estado == "rendido"), "os dois se renderam, ninguém morreu (%.0f s, %d golpes)" % [t, golpes])
+	check(Missoes.de("treino") == "concluida" and Missoes.de("floresta") == "disponivel", "missão do treino concluída; floresta liberada")
+	await _fisica(0.5)
+	v.hud.set_meta("mostrar", false); h.visible = false
+	var cam := Camera3D.new(); cam.fov = 50; v.add_child(cam); cam.current = true
+	cam.global_position = Vilarejo.CAMPO_TREINO + Vector3(-7.5, 2.6, 5.0); cam.look_at(Vilarejo.CAMPO_TREINO + Vector3(1.5, 0.8, 0))
+	var m := await _medir("campo de treino")
+	await shot("treino_fim")
+	# morrer na luta reinicia o treino
+	h.spawn(Vector3(0.5, 0.1, 22), 0.0); h.visible = true
+	Missoes.estado["treino"] = "ativa"; v._reiniciar_treino(); await _fisica(0.3)
+	check(v.saqueadores.all(func(s): return s.estado == "parado" and s.vida == s.vida_max) and not v.luta_treino, "treino reinicia (se o herói cair)")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m.x <= lim.x and m.y <= lim.y, "desempenho no campo: %d chamadas, %d mil primitivas" % [m.x, m.y / 1000])
 	main.voltar_menu()

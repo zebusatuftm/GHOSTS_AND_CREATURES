@@ -48,8 +48,16 @@
   do treino), ferro antigo (ferreiro), prisioneiro (depois da floresta). Quadro de avisos ao lado do poço lista as
   missões e aceita. Moradores longe não fazem sombra (economia). Teste `moradores` 13/13 OK (Médio e Baixo);
   vilarejo com moradores: 616 chamadas / 607 mil primitivas no Baixo. Capturas em `docs/capturas/moradores/`.
+- 2026-12-10 — **Prompt 2.3**: luta de treino com os saqueadores (`scripts/inimigos/saqueador.gd`). Campo de treino
+  cercado a sudeste (depois da taverna), sem árvores dentro. `bandido` e `bandida` com esqueleto (juntas dos braços
+  medidas à mão; foices presas às mãos; casaco longo segue o quadril — novas opções `_braco_raio`, `_braco_x_todo`,
+  `_saia_raio` no `esqueleto.py`). Com a missão do Capitão, entrar no campo solta os dois: chegam perto, rodeiam,
+  um ataca por vez com aviso (10 de dano, golpe lento dá para esquivar), cambaleiam ao levar golpe; com a vida zerada
+  ajoelham e se rendem (pose nova "rendido"), ninguém morre. Os dois rendidos → missão concluída e floresta liberada;
+  se o herói cair, o treino recomeça. Teste `treino` 8/8 OK; demais testes OK.
 
 ## PENDENTE
+- Saqueadores: sem sons de golpe; a bandida ajoelhada mostra as foices um pouco tortas.
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
@@ -59,4 +67,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Resto do Bloco 2: 2.3 bandidos, 2.4 climas.
+1. Resto do Bloco 2: 2.4 climas (entardecer, noite, maldição) + autocrítica.

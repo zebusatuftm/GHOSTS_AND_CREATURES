@@ -59,13 +59,13 @@ braco = np.zeros(len(V), bool); lado = np.zeros(len(V), int)
 for L, sg in (('L', 1), ('R', -1)):
 	ks = [names.index(q + L) for q in ('shoulder', 'elbow', 'hand')]
 	dl = D[:, ks].min(1); xo = J['shoulder' + L][0][0] * sg
-	sem = list(np.where((D[:, ks[1]] < 0.05) & (x * sg > xo + 0.08))[0])
+	sem = list(np.where((D[:, ks[1]] < cfg.get('_braco_raio', 0.085) * 0.6) & (x * sg > xo + 0.08))[0])
 	vis = set(sem); fila = list(sem)
 	while fila:
 		v = bm.verts[fila.pop()]
 		for e in v.link_edges:
 			b = e.other_vert(v).index
-			if b not in vis and dl[b] < 0.085 and x[b] * sg > xo * 0.75: vis.add(b); fila.append(b)
+			if b not in vis and dl[b] < cfg.get('_braco_raio', 0.085) and x[b] * sg > xo * 0.75: vis.add(b); fila.append(b)
 	braco[list(vis)] = True; lado[list(vis)] = sg
 	# tudo o que fica além da largura do tronco, abaixo das ombreiras, também é braço (pontas dos dedos, cotoveleira)
 	xm = cfg.get('_braco_x_min')
@@ -123,6 +123,19 @@ for i in np.where(meio)[0]:
 	pernas = W[i, tl] + W[i, tr]
 	if pernas > 0: W[i, tl] *= 1 - f; W[i, tr] *= 1 - f; W[i, hi] += pernas * f
 W /= W.sum(1, keepdims=True)
+# casaco/capa longa: o que fica longe do osso da perna (aba de trás, fraldas) segue o quadril, não a perna
+sr = cfg.get('_saia_raio')
+if sr:
+	for L in 'LR':
+		ks = [names.index(q + L) for q in ('thigh', 'knee', 'foot')]
+		dperna = D[:, ks[:2]].min(1)
+		f = np.clip((dperna - sr) / 0.08, 0, 1) * 0.9
+		f[braco | (z > zq + 0.1)] = 0
+		pernas = W[:, ks].sum(1)
+		mov = pernas * f
+		for k in ks: W[:, k] *= (1 - f)
+		W[:, hi] += mov
+	W /= W.sum(1, keepdims=True)
 # suaviza os pesos em volta do ombro (sem isso, triângulos entre ombreira e braço viram "farpas" esticadas)
 viz = [[] for _ in range(len(V))]
 for e in me.edges:

@@ -20,6 +20,10 @@ var conversa: Conversa
 var moradores := {}                      # id -> Morador
 var quadro: StaticBody3D                 # quadro de avisos (missões)
 var _perto: Node3D                       # com quem dá para interagir agora
+const CAMPO_TREINO := Vector3(17, 0, 27)   # campo de treino (a sudeste, depois da taverna)
+const CAMPO_RAIO := 6.0
+var saqueadores: Array = []
+var luta_treino := false
 
 func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia") -> void:
 	name = "Vilarejo"
@@ -43,6 +47,7 @@ func _ready() -> void:
 	add_child(heroi)
 	heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)
 	heroi.morreu.connect(func():
+		if luta_treino: get_tree().create_timer(2.5, false).timeout.connect(_reiniciar_treino)
 		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
 		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
@@ -50,6 +55,7 @@ func _ready() -> void:
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	_moradores()
 	_quadro_avisos(Vector3(6.55, 0, 4.6), -90)
+	_campo_treino()
 	aplicar_clima(clima)
 
 # ------------------------------------------------------------------ PEÇAS
@@ -149,6 +155,7 @@ func _arvores() -> void:
 		var a := rng.randf_range(-PI, PI); var r := rng.randf_range(44, 120)
 		var p := Vector3(sin(a) * r, 0, cos(a) * r - 20)
 		if p.z > 30 and abs(p.x) < 40: continue   # deixa livre a estrada do sul
+		if Vector2(p.x - CAMPO_TREINO.x, p.z - CAMPO_TREINO.z).length() < CAMPO_RAIO + 3.0: continue   # campo de treino livre
 		p.y = altura_morro(p.x, p.z) - 0.3
 		pos.append(p)
 	mm.instance_count = pos.size()
@@ -334,12 +341,50 @@ func _quadro_avisos(pos: Vector3, rot: float) -> void:
 	var forma := CollisionShape3D.new(); var cx := BoxShape3D.new(); cx.size = Vector3(2.0, 2.1, 0.35)
 	forma.shape = cx; forma.position.y = 1.05; quadro.add_child(forma)
 
+## Campo de treino (Prompt 2.3): cerca em roda com entrada a oeste, caixotes, e os dois saqueadores presos.
+## Com a missão "treino" ativa, entrar na roda solta os dois: vencer (eles se rendem) conclui a missão.
+func _campo_treino() -> void:
+	var n := 14
+	for i in n:
+		var a := i * TAU / n
+		if absf(wrapf(rad_to_deg(a) - 180.0, -180.0, 180.0)) < 20.0: continue   # entrada (oeste)
+		var pos := CAMPO_TREINO + Vector3(cos(a), 0, sin(a)) * CAMPO_RAIO
+		colocar("cerca" if i % 2 == 0 else "cerca_b", pos, -(rad_to_deg(a) + 90.0), "caixa")
+	for item in [["wooden_crate_01", Vector3(4.2, 0, -2.6), 20], ["wooden_crate_02", Vector3(4.6, 0, -1.6), -15],
+			["wine_barrel_01", Vector3(3.8, 0, 3.0), 0], ["wooden_stool_01", Vector3(-3.6, 0, 3.8), 30]]:
+		colocar(item[0], CAMPO_TREINO + item[1], item[2], "caixa", 1.0, true)
+	for d in [["bandido", "Saqueador Brutus", Vector3(1.8, 0, -1.2)], ["bandida", "Saqueadora Vespa", Vector3(2.2, 0, 1.4)]]:
+		var s := Saqueador.new(d[0], d[1]); s.heroi = heroi
+		s.casa = CAMPO_TREINO + d[2]; s.casa_yaw = deg_to_rad(-90)   # olhando para a entrada
+		add_child(s); saqueadores.append(s)
+		s.rendeu.connect(_saqueador_rendeu)
+
+func _checar_treino() -> void:
+	if luta_treino or Missoes.de("treino") != "ativa" or heroi.morto: return
+	var d := heroi.global_position - CAMPO_TREINO; d.y = 0
+	if d.length() < CAMPO_RAIO - 1.0:
+		luta_treino = true
+		for s in saqueadores: s.lutar()
+		Events.toast.emit("Os saqueadores foram soltos! Vença sem matar.", "aviso")
+
+func _saqueador_rendeu() -> void:
+	for s in saqueadores:
+		if s.estado != "rendido": return
+	luta_treino = false
+	Missoes.concluir("treino")
+
+func _reiniciar_treino() -> void:
+	if Missoes.de("treino") != "ativa": return
+	luta_treino = false
+	for s in saqueadores: s.reiniciar()
+
 func _titulo(no: Node3D) -> String:
 	return (no as Morador).titulo_interacao() if no is Morador else String(no.get_meta("titulo", ""))
 
 func _physics_process(_dt: float) -> void:
 	if conversa == null or heroi == null: return
 	hud.visible = not (conversa.caixa.visible or conversa.quadro.visible) and hud.get_meta("mostrar", true)
+	_checar_treino()
 	if conversa.ocupada() or heroi.morto: _perto = null; conversa.mostrar_dica(""); return
 	var melhor: Node3D = null; var md := 2.4
 	for n in get_tree().get_nodes_in_group("interagiveis"):

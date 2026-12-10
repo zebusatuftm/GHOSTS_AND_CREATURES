@@ -4,7 +4,7 @@ class_name Missoes
 
 const DADOS := {
 	"treino": {"titulo": "Treino com os saqueadores", "quem": "Capitão Rodrigo",
-		"texto": "Vencer os dois saqueadores presos no campo de treino, a leste da praça (sem matá-los)."},
+		"texto": "Vencer os dois saqueadores presos no campo de treino, depois da taverna, a sudeste (sem matá-los)."},
 	"floresta": {"titulo": "A floresta amaldiçoada", "quem": "Irmão Bento", "requer": "treino",
 		"texto": "Entrar na floresta e libertá-la do Druida Corrompido."},
 	"ferreiro": {"titulo": "Ferro antigo", "quem": "Mestre Ferro",

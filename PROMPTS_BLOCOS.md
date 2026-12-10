@@ -20,7 +20,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 ## Bloco 2 — Fase 1: Vilarejo (base)
 - **2.1** Cenário do vilarejo pela referência (casas de enxaimel, igreja, poço, feira, moinho) + **autocrítica**. ✅
 - **2.2** NPCs no vilarejo (os de braços abertos andam; os outros em pose), conversas e quadro de missões. ✅
-- **2.3** Luta de treino com os bandidos (combate básico, inimigo simples).
+- **2.3** Luta de treino com os bandidos (combate básico, inimigo simples). ✅
 - **2.4** Clima por visita: dia → entardecer → noite → noite de maldição (+ autocrítica de cada clima).
 
 ## Bloco 3 — Fase 2: Floresta
