@@ -62,13 +62,14 @@ braco = np.zeros(len(V), bool); lado = np.zeros(len(V), int)
 for L, sg in (('L', 1), ('R', -1)):
 	ks = [names.index(q + L) for q in ('shoulder', 'elbow', 'hand')]
 	dl = D[:, ks].min(1); xo = J['shoulder' + L][0][0] * sg
-	sem = list(np.where((D[:, ks[1]] < cfg.get('_braco_raio', 0.085) * 0.6) & (x * sg > xo + cfg.get('_braco_semente_dx', 0.08)))[0])
+	# _braco_cruza: braço que passa na frente do corpo (mão do outro lado do meio) — sem o limite de x
+	sem = list(np.where((D[:, ks[1]] < cfg.get('_braco_raio', 0.085) * 0.6) & ((L in cfg.get('_braco_cruza', '')) | (x * sg > xo + cfg.get('_braco_semente_dx', 0.08))))[0])
 	vis = set(sem); fila = list(sem)
 	while fila:
 		v = bm.verts[fila.pop()]
 		for e in v.link_edges:
 			b = e.other_vert(v).index
-			if b not in vis and dl[b] < cfg.get('_braco_raio', 0.085) and x[b] * sg > xo * 0.75: vis.add(b); fila.append(b)
+			if b not in vis and dl[b] < cfg.get('_braco_raio', 0.085) and (L in cfg.get('_braco_cruza', '') or x[b] * sg > xo * 0.75): vis.add(b); fila.append(b)
 	braco[list(vis)] = True; lado[list(vis)] = sg
 	# tudo o que fica além da largura do tronco, abaixo das ombreiras, também é braço (pontas dos dedos, cotoveleira)
 	xm = cfg.get('_braco_x_min')

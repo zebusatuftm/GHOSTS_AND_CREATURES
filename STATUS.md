@@ -182,6 +182,19 @@
   `herois_poses` (cada herói de perto em 6 poses). Teste `herois` 74/74 no Médio e no Baixo; escolha, controle,
   treino, menu e herois_rig OK. Capturas: `docs/capturas/herois/antes_depois_esqueletos_6.2.jpg`.
 
+- 2026-12-10 — **Revisão 1 a 1 dos 10 heróis** (pedido: "nada desfigurado, sem pedaço faltando, sem 3 braços").
+  Cada herói foi testado no Blender (ossos desenhados por cima, braços erguidos, braços à frente, joelho alto) e no
+  jogo (10 poses), com autocrítica e nota:
+  Cavaleiro 8,5 (abas sob o braço erguido removidas; sobra um pedacinho da ombreira na axila) ·
+  Assassina 9 (coluna, pernas e braço esquerdo estavam fora do corpo — re-medidos; aba sob o braço, lado da cintura
+  preso ao braço e ponta do cabo da katana solta corrigidos) · Gladiador 9 · Templário 8,5 (túnica estica um pouco com o
+  joelho alto) · Viking 9 · Elfa 9 (enfeite do quadril "voava" no peito ao erguer o braço) · Caçador 8,5, Ágil das Facas
+  8,5 e Paladino 8,5 (o **braço direito não se mexia** em nenhum golpe: o osso estava 10–15 cm à frente do braço;
+  polegar da Ágil solto) · Mago 8 (mão esquerda cruza o peito e não era achada; dedos e manga presos ao braço).
+  `esqueleto.py` ganhou `_braco_caixas`, `_braco_cruza` e `_braco_semente_dx`. Teste `herois` 82/82 no Médio (até
+  362 chamadas / 379 mil) e no Baixo; herois_rig, escolha, controle, treino e menu OK.
+  Captura: `docs/capturas/herois/revisao_1a1_herois.jpg` (antes × depois).
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
@@ -197,7 +210,8 @@
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
 - Heróis 6.2: armas novas feitas de caixas (lança, machado, faca); a bolha do Escudo é simples; o Cavaleiro ainda não
   tem poder. Esqueletos: o Mago fica na pose de magia (braços erguidos, como no modelo); o braço do escudo do Templário
-  não se mexe; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
+  não se mexe; o Caçador segura uma pecinha de pele na mão (é do modelo); capas e túnicas longas esticam um pouco com o
+  joelho alto; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
