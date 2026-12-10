@@ -24,7 +24,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **2.4** Clima por visita: dia → entardecer → noite → noite de maldição (+ autocrítica de cada clima). ✅
 
 ## Bloco 3 — Fase 2: Floresta
-- **3.1** Cenário pela referência + autocrítica. ✅ **3.2** Inimigos comuns (duendes, aranhas, monstros).
+- **3.1** Cenário pela referência + autocrítica. ✅ **3.2** Inimigos comuns (duendes, aranhas, monstros). ✅
 - **3.3** Fada guia (companheira), gigante de quem fugir (`minotauro_3`), troll da ponte, rainha-aranha.
 - **3.4** Chefe: Druida Corrompido.
 

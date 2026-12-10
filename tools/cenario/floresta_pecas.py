@@ -14,8 +14,12 @@ for m, esc in (('CascaMorta', 1.4), ('Rocha', 2.2), ('Trapo', 1.2), ('Osso', 0.4
 vp.SAIDA = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'assets/cenario/floresta'
 
 
+LEVE = False   # versão leve (árvores do fundo): menos lados e sem raízes
+
+
 def ramo(p, mat, a, b, r1, r2, lados=6):
     """Cilindro afunilado de a até b (qualquer direção)."""
+    if LEVE: lados = max(3, lados - 3)
     a, b = Vector(a), Vector(b)
     z = (b - a).normalized()
     ref = Vector((0, 0, 1)) if abs(z.z) < 0.9 else Vector((1, 0, 0))
@@ -55,10 +59,12 @@ def raizes(p, raio, rnd, n=5):
         ramo(p, 'CascaMorta', p1, p2, raio * 0.35, raio * 0.08, 5)
 
 
-def arvore_morta(nome, semente, altura=10.0, raio=0.45, niveis=3, inclina=0.15):
+def arvore_morta(nome, semente, altura=10.0, raio=0.45, niveis=3, inclina=0.15, leve=False):
+    global LEVE
+    LEVE = leve
     rnd = random.Random(semente)
     p = Peca(nome)
-    raizes(p, raio, rnd)
+    if not leve: raizes(p, raio, rnd)
     # tronco torto, um pouco inclinado
     pos = Vector((0, 0, -0.3)); d = Vector((rnd.uniform(-inclina, inclina), rnd.uniform(-inclina, inclina), 1)).normalized()
     r = raio; segs = 5
@@ -74,6 +80,7 @@ def arvore_morta(nome, semente, altura=10.0, raio=0.45, niveis=3, inclina=0.15):
         pos = nxt; r *= 0.86
     galho(p, pos, d, altura * 0.35, r, niveis - 1, rnd)
     p.salvar()
+    LEVE = False
 
 
 def arvore_entalhada():
@@ -201,8 +208,8 @@ if __name__ == '__main__':
     arvore_morta('arvore_morta_b', 2, 9.0, 0.6, inclina=0.3)
     arvore_morta('arvore_morta_c', 3, 13.0, 0.9)
     arvore_morta('arvore_morta_fina', 4, 8.0, 0.32, niveis=2)
-    arvore_morta('arvore_longe', 11, 11.0, 0.7, niveis=1)      # versões leves para o fundo (MultiMesh)
-    arvore_morta('arvore_longe_b', 12, 13.0, 0.85, niveis=1, inclina=0.25)
+    arvore_morta('arvore_longe', 11, 11.0, 0.7, niveis=1, leve=True)      # versões leves para o fundo (MultiMesh)
+    arvore_morta('arvore_longe_b', 12, 13.0, 0.85, niveis=1, inclina=0.25, leve=True)
     arvore_entalhada()
     cruz_trapos()
     rocha('rocha', 1, sub=3); rocha('rocha_b', 2, (2.4, 1.8, 1.3), 3); rocha('rocha_c', 3, (0.8, 0.7, 0.5), 2)

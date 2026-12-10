@@ -69,6 +69,15 @@
   (ajuste pedido pelo usuário). Entra pela placa "Trilha da floresta" ao norte do vilarejo (com a missão) e volta
   pela placa da entrada. Autocrítica 6,5/10 em `docs/capturas/floresta/AUTOCRITICA_3.1.md`. Teste `floresta` 10/10
   (Médio 945 mil primitivas no pior ponto; Baixo 651 mil); demais testes OK.
+- 2026-12-10 — **Prompt 3.2**: inimigos comuns da floresta (`scripts/inimigos/criatura.gd`, classe `Criatura`): duendes
+  (`duende_2` pequeno), goblin templário (líder do bando), aranha guerreira (`monstro_aranha`), caçador da escuridão
+  (`monstro_8`) e ogro (`ogro_3`), com esqueleto automático. 13 no mapa: 2 duendes na trilha, bando de 4 duendes +
+  goblin na clareira, caçador no desvio da cruz e depois da ponte, 3 aranhas no ninho, ogro antes do Druida.
+  Dormem até o herói chegar perto; o bando acorda junto; avisam antes do golpe e um ataca por vez; morrem, caem e
+  somem; se o herói foge para longe, voltam para casa e se curam. Ao cair, o herói volta no último ponto seguro
+  (depois da clareira, da ponte e do ninho) e os inimigos vivos se curam. `duende` e `monstro_5` ficaram de fora
+  (curvados demais para o esqueleto humano). Árvore de fundo mais leve (960 → 336 triângulos). Teste
+  `floresta_inimigos` 9/9 (luta: Médio 847 mil, Baixo 616 mil primitivas; inimigos sem sombra no Baixo); demais OK.
 
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
@@ -83,4 +92,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 3 (Floresta), a seguir: 3.2 inimigos comuns, 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.
+1. Bloco 3 (Floresta), a seguir: 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.

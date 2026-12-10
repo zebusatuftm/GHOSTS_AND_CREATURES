@@ -24,6 +24,15 @@ const PONTE := Vector3(1, 0, -95)
 const X0 := -60; const Z0 := -205; const LARG := 121; const PROF := 226   # grade do chão (1 m)
 const ANDAVEL := 8.5          # quanto se pode afastar do meio da trilha
 const SPAWN := Vector3(0, 0.6, 9)
+## Inimigos comuns (Prompt 3.2): tipo, posição (x, z), bando (acordam juntos).
+const CRIATURAS := [["duende", Vector2(3, -44), "trilha"], ["duende", Vector2(6.5, -46), "trilha"],
+	["duende", Vector2(-9, -66), "clareira"], ["duende", Vector2(-1, -67), "clareira"], ["duende", Vector2(-8, -74), "clareira"],
+	["duende", Vector2(-1.5, -74), "clareira"], ["goblin", Vector2(-5, -71), "clareira"],
+	["cacador", Vector2(-38, -62), ""], ["cacador", Vector2(6, -117), ""],
+	["aranha", Vector2(39, -128), "ninho"], ["aranha", Vector2(45, -134), "ninho"], ["aranha", Vector2(38, -136), "ninho"],
+	["ogro", Vector2(0, -152), ""]]
+## Pontos de volta quando o herói cai (o mais adiantado já alcançado): z para alcançar, posição.
+const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -106)], [-140.0, Vector3(4, 0.6, -138)]]
 
 var heroi: Heroi
 var hud: Control
@@ -35,6 +44,8 @@ var _alturas := PackedFloat32Array()
 var _ruido := FastNoiseLite.new()
 var _cenas := {}
 var _perto: Node3D
+var criaturas: Array = []
+var volta := SPAWN
 
 func _init(nome_heroi := "guerreiro_6") -> void:
 	name = "Floresta"
@@ -52,9 +63,8 @@ func _ready() -> void:
 	_neblina()
 	add_child(heroi)
 	heroi.spawn(SPAWN, 0.0)
-	heroi.morreu.connect(func():
-		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
-		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(SPAWN, 0.0)))
+	heroi.morreu.connect(_heroi_caiu)
+	_criaturas()
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
@@ -348,9 +358,26 @@ func _neblina() -> void:
 		g.process_material = pm; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(g)
 
+# ------------------------------------------------------------------ INIMIGOS (Prompt 3.2)
+func _criaturas() -> void:
+	for c in CRIATURAS:
+		var v: Vector2 = c[1]
+		var cr := Criatura.new(c[0], Vector3(v.x, altura(v.x, v.y) + 0.1, v.y), randf() * TAU, c[2])
+		cr.heroi = heroi; add_child(cr); criaturas.append(cr)
+
+## Herói caiu: volta ao último ponto seguro; os inimigos vivos se curam e voltam para casa (os mortos continuam mortos).
+func _heroi_caiu() -> void:
+	Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
+	get_tree().create_timer(3.0, false).timeout.connect(func():
+		if not is_instance_valid(heroi): return
+		for cr in criaturas: (cr as Criatura).reiniciar()
+		heroi.spawn(volta, 0.0))
+
 # ------------------------------------------------------------------ JOGO
 func _physics_process(_dt: float) -> void:
 	if heroi == null or heroi.morto: return
+	for pv in PONTOS_VOLTA:
+		if heroi.global_position.z < pv[0] and (pv[1] as Vector3).z < volta.z: volta = pv[1]
 	# não sai da rede de trilhas (a mata fechada e os barrancos seguram)
 	var p := Vector2(heroi.global_position.x, heroi.global_position.z)
 	var mp := mais_perto(p)

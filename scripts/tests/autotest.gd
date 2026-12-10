@@ -42,7 +42,9 @@ func _run() -> void:
 		"vilarejo": await _vilarejo()
 		"moradores": await _moradores()
 		"treino": await _treino()
+		"criaturas_rig": await _npcs_rig(CRIATURAS_RIG)
 		"floresta": await _floresta()
+		"floresta_inimigos": await _floresta_inimigos()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -200,7 +202,8 @@ func _poses() -> void:
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
 	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
-func _npcs_rig() -> void:
+const CRIATURAS_RIG := ["duende_2", "goblin_templario", "monstro_aranha", "monstro_8", "ogro_3"]
+func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	get_parent().menus.visible = false
 	var cena := Node3D.new(); get_parent().add_child(cena)
 	var sol := DirectionalLight3D.new(); sol.rotation_degrees = Vector3(-40, 20, 0); cena.add_child(sol)
@@ -209,18 +212,21 @@ func _npcs_rig() -> void:
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(0.6, 0.6, 0.65)
 	cena.add_child(env)
 	var ps := []
-	for i in NPCS_RIG.size():
-		var p := Personagem.criar(NPCS_RIG[i]); cena.add_child(p.root)
-		p.root.position = Vector3((i - 7) * 1.2, 0, 0); ps.append(p)
-	check(ps.size() == NPCS_RIG.size(), "%d moradores com esqueleto carregados" % ps.size())
+	for i in lista.size():
+		var p := Personagem.criar(lista[i]); cena.add_child(p.root)
+		p.root.position = Vector3((i - (lista.size() - 1) / 2.0) * (1.2 if lista.size() > 8 else 2.0), 0, 0); ps.append(p)
+	check(ps.size() == lista.size(), "%d moradores com esqueleto carregados" % ps.size())
 	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
-	for estado in [["parado", "idle", 0.0], ["andar", "walk", 1.5], ["rendido", "rendido", 0.0]]:
+	var estados := [["parado", "idle", 0.0], ["andar", "walk", 1.5], ["rendido", "rendido", 0.0]]
+	if lista != NPCS_RIG: estados[2] = ["correr", "run", 5.0]
+	for estado in estados:
 		for p in ps: (p.anim as HumanoidAnimator).set_state(estado[1])
 		for f in 36:
 			for p in ps: p.anim.update(1.0 / 30.0, estado[2] / 5.2); p.rig._process(1.0 / 30.0)
 			await get_tree().process_frame
 		for terco in 3:
-			cam.position = Vector3((terco - 1) * 5.8, 1.0, 6.4); cam.look_at(Vector3((terco - 1) * 5.8, 0.95, 0))
+			var lx := (terco - 1) * (5.8 if lista.size() > 8 else 3.6)
+			cam.position = Vector3(lx, 1.0, 6.4 if lista.size() > 8 else 4.6); cam.look_at(Vector3(lx, 0.95, 0))
 			await get_tree().process_frame
 			await shot("npcs_%s_%d" % [estado[0], terco])
 	cena.queue_free()
@@ -645,4 +651,81 @@ func _floresta() -> void:
 	h.spawn(f.placa_volta.global_position + Vector3(-0.8, 0.5, -1.2), 0.0); await _fisica(0.4)
 	await _apertar("interact"); await _fisica(0.6)
 	check(main.fase is Vilarejo and (main.fase as Vilarejo).chegada == "norte", "placa da entrada volta ao vilarejo (chegando pelo norte)")
+	main.voltar_menu()
+
+## Inimigos comuns da floresta (Prompt 3.2): acordam perto, atacam com aviso, morrem; bando acorda junto; desistem
+## e voltam para casa; ponto de volta quando o herói cai; desempenho na luta; retrato de cada tipo.
+func _floresta_inimigos() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var f: Floresta = main.iniciar_floresta("guerreiro_6")
+	await _fisica(0.8)
+	var h: Heroi = f.heroi
+	var tipos := {}
+	for c in f.criaturas: tipos[(c as Criatura).tipo] = true
+	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 5 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
+		"%d inimigos de %d tipos, dormindo e no chão" % [f.criaturas.size(), tipos.size()])
+	var trilha: Array = f.criaturas.filter(func(c): return c.bando == "trilha")
+	# chegar perto acorda; eles vêm e batem (herói parado)
+	h.spawn(Vector3(3, 0.6, -32), 0.0); await _fisica(0.4)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	check(trilha.all(func(c): return c.estado == "luta"), "chegar perto acorda os duendes da trilha")
+	var v0 := h.vida
+	await _fisica(4.0)
+	check(h.vida < v0, "os duendes chegam e atacam (vida %.0f → %.0f)" % [v0, h.vida])
+	await shot("inimigos_duendes_trilha")
+	var m_luta := await _medir("luta com 2 duendes")
+	# lutar de verdade: travar e atacar até os dois caírem
+	var t0 := Time.get_ticks_msec()
+	while trilha.any(func(c): return c.estado != "morto") and Time.get_ticks_msec() - t0 < 25000:
+		h.vida = h.vida_max
+		var vivos: Array = trilha.filter(func(c): return c.estado != "morto")
+		vivos.sort_custom(func(a, b): return a.global_position.distance_to(h.global_position) < b.global_position.distance_to(h.global_position))
+		h.alvo_travado = vivos[0]
+		var d: Vector3 = vivos[0].global_position - h.global_position
+		if Vector2(d.x, d.z).length() > 1.8:
+			Input.action_press("move_forward"); await _fisica(0.2); Input.action_release("move_forward")
+		else:
+			await _apertar("attack"); await _fisica(0.25)
+	check(trilha.all(func(c): return c.estado == "morto" and not c.is_in_group("alvos")), "o herói derrota os dois duendes no combate (%.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	await _fisica(7.5)
+	check(trilha.all(func(c): return not c.visible), "os corpos afundam e somem")
+	# bando: acordar um acorda todos
+	var clareira: Array = f.criaturas.filter(func(c): return c.bando == "clareira")
+	h.alvo_travado = null
+	h.spawn(Vector3(-3, 0.6, -50), 0.0); await _fisica(0.3)
+	clareira[0].receber_dano(1.0, h.global_position); await _fisica(0.2)
+	check(clareira.all(func(c): return c.estado == "luta"), "o bando da clareira (4 duendes + goblin) acorda junto")
+	Input.action_press("move_forward"); await _fisica(1.2); Input.action_release("move_forward")
+	await _fisica(1.5)
+	var m_bando := await _medir("luta com o bando da clareira")
+	await shot("inimigos_bando_clareira")
+	# fugir para longe: desistem, voltam para casa e se curam
+	h.spawn(Vector3(5, 0.6, -18), 0.0)
+	var t1 := Time.get_ticks_msec()
+	while clareira.any(func(c): return c.estado != "dormindo") and Time.get_ticks_msec() - t1 < 20000: await _fisica(0.5)
+	check(clareira.all(func(c): return c.estado == "dormindo" and c.vida == c.dados.vida and c.global_position.distance_to(c.casa) < 1.0), "longe de casa eles desistem, voltam e se curam")
+	# ponto de volta: depois da ponte, cair volta para lá (e não para a entrada)
+	h.spawn(Vector3(1, 0.6, -105.5), 0.0); await _fisica(0.4)
+	h.receber_dano(999.0); await _fisica(3.6)
+	check(not h.morto and h.global_position.distance_to(Vector3(1, 0, -106)) < 2.0, "ao cair, volta no último ponto seguro (depois da ponte)")
+	# retratos de cada tipo na floresta (câmera fixa, sem interface)
+	f.hud.visible = false; f.conversa.visible = false; h.visible = false
+	h.spawn(Vector3(0, 0.6, 9), 0.0); await _fisica(0.3)
+	var cam := Camera3D.new(); cam.fov = 50; f.add_child(cam); cam.current = true
+	var lanterna := OmniLight3D.new(); lanterna.light_color = Color(1.0, 0.75, 0.45); lanterna.light_energy = 1.6; lanterna.omni_range = 7.0; f.add_child(lanterna)
+	var feitos := {}
+	for c in f.criaturas:
+		if feitos.has(c.tipo) or c.estado == "morto": continue
+		feitos[c.tipo] = true
+		var frente := Vector3(sin(c.casa_yaw), 0, cos(c.casa_yaw))
+		var alt: float = 1.1 * c.dados.escala
+		cam.global_position = c.global_position + frente * (3.2 * c.dados.escala) + Vector3(0, alt + 0.3, 0)
+		cam.look_at(c.global_position + Vector3(0, alt * 0.85, 0))
+		lanterna.global_position = cam.global_position + Vector3(0.8, 0.2, 0)
+		await _fisica(0.3)
+		await shot("inimigo_%s" % c.tipo)
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	var pior := Vector2i(maxi(m_luta.x, m_bando.x), maxi(m_luta.y, m_bando.y))
+	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho na luta (%s): %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
 	main.voltar_menu()
