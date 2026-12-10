@@ -62,7 +62,7 @@ braco = np.zeros(len(V), bool); lado = np.zeros(len(V), int)
 for L, sg in (('L', 1), ('R', -1)):
 	ks = [names.index(q + L) for q in ('shoulder', 'elbow', 'hand')]
 	dl = D[:, ks].min(1); xo = J['shoulder' + L][0][0] * sg
-	sem = list(np.where((D[:, ks[1]] < cfg.get('_braco_raio', 0.085) * 0.6) & (x * sg > xo + 0.08))[0])
+	sem = list(np.where((D[:, ks[1]] < cfg.get('_braco_raio', 0.085) * 0.6) & (x * sg > xo + cfg.get('_braco_semente_dx', 0.08)))[0])
 	vis = set(sem); fila = list(sem)
 	while fila:
 		v = bm.verts[fila.pop()]
@@ -75,6 +75,17 @@ for L, sg in (('L', 1), ('R', -1)):
 	if xm:
 		fora = (x * sg > xm) & (z < J['shoulder' + L][0][2] - 0.12) & (z > J['hand' + L][1][2] - 0.08)
 		braco[fora] = True; lado[fora] = sg
+	# lado de dentro do braço colado ao tronco: superfície virada para o corpo (o tronco olha para fora) também é braço
+	# caixas marcadas à mão como braço (manga interna colada ao tronco): [[lado, min, max]]
+	for lc, c0, c1 in cfg.get('_braco_caixas', []):
+		if lc != L: continue
+		dentro = np.all((V >= c0) & (V <= c1), axis=1)
+		braco[dentro] = True; lado[dentro] = sg
+	bn = cfg.get('_braco_normal')   # [x_min, z_min, z_max, dist. máx. ao osso do braço]
+	if bn:
+		N = np.array([v.normal[:] for v in me.vertices])
+		dentro = (x * sg > bn[0]) & (z > bn[1]) & (z < bn[2]) & (N[:, 0] * -sg > 0.3) & (D[:, ks[:2]].min(1) < bn[3])
+		braco[dentro] = True; lado[dentro] = sg
 	# pose T: manga larga que pende abaixo do braço (longe do tronco, acima da cintura) também é braço
 	xt = cfg.get('_braco_x_todo')
 	if xt:
@@ -121,7 +132,7 @@ ci, hi = names.index('chest'), names.index('hips')
 for L, sg in (('L', 1), ('R', -1)):
 	ks = [names.index(q + L) for q in ('shoulder', 'elbow', 'hand')]
 	d_om = np.linalg.norm(V - J['shoulder' + L][0], axis=1)
-	perm = 0.5 * np.clip(1 - (d_om - 0.06) / 0.08, 0, 1); tot = W[:, ks].sum(1)
+	perm = cfg.get('_ombreira', 0.5) * np.clip(1 - (d_om - 0.06) / cfg.get('_ombreira_m', 0.08), 0, 1); tot = W[:, ks].sum(1)
 	for i in np.where(~braco & (tot > perm + 1e-4))[0]:
 		f = perm[i] / tot[i]; W[i, ci] += tot[i] - perm[i]; W[i, ks] *= f
 # saia/tabardo no meio, entre o joelho e o quadril: segue mais o quadril (não rasga ao andar)

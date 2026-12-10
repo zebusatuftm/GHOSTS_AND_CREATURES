@@ -259,12 +259,13 @@ func _heroi_poses(lista: Array) -> void:
 	cena.add_child(env)
 	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
 	cam.position = Vector3(0, 1.0, 4.2); cam.look_at(Vector3(0, 0.95, 0))
-	var estados := [["parado", "idle", 0.0], ["correr", "run", 5.0], ["golpe1", "golpe1", 0.0, 0.55],
-		["golpe3", "golpe3", 0.0, 0.8], ["rolar", "rolar", 0.0, 0.55], ["lado", "run", 5.0]]
+	var estados := [["parado", "idle", 0.0], ["andar", "walk", 1.5], ["correr", "run", 5.0], ["golpe1", "golpe1", 0.0, 0.55],
+		["golpe2", "golpe2", 0.0, 0.55], ["golpe3", "golpe3", 0.0, 0.8], ["rolar", "rolar", 0.0, 0.55], ["lado", "run", 5.0],
+		["costas", "walk", 1.5], ["hurt", "hurt", 0.0, 0.35]]
 	for id in lista:
 		var p := Personagem.criar(id); cena.add_child(p.root)
 		for estado in estados:
-			p.root.rotation.y = PI / 2 if estado[0] == "lado" else 0.0
+			p.root.rotation.y = {"lado": PI / 2, "costas": PI}.get(estado[0], 0.0)
 			(p.anim as HumanoidAnimator).set_state("idle" if estado.size() > 3 else estado[1])
 			if estado.size() > 3: p.anim.play(estado[1], estado[3])
 			for f in (int(estado[3] * 30.0 * 0.5) if estado.size() > 3 else 30):
