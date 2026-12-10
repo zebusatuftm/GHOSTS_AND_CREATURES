@@ -17,10 +17,17 @@
   (geral, música, efeitos, vozes, ambiente) com a música baixando nas falas; teclas editáveis; controle PS5/PS4/Xbox
   (mapa fixo: R2 ataca, ✕ pula, ○ esquiva, □ interage, △ cura, R1 poder, L1 lanterna, L2 trava no inimigo);
   dificuldade; menu principal provisório (fundo = referência da floresta). Teste `menu` 18/18 OK; `base` e `modelos` OK.
+- 2026-12-10 — **Prompt 1.1**: esqueleto de 17 ossos e pesos do Cavaleiro (`guerreiro_6`) com
+  `tools/modelos/esqueleto.py` (juntas em `tools/modelos/juntas/guerreiro_6.json`): braços baixados da pose em A,
+  ombreiras presas ao tronco, saia/tabardo seguindo o quadril, sem "espinhos". Andar e correr do Mixamo
+  (`assets/animacoes/andar_correr.glb`); `scripts/personagens/` (Personagem, SkinnedRig, HumanoidAnimator).
+  Teste `poses` 4/4 OK (10 poses capturadas em `docs/capturas/personagens/`); `base`, `menu`, `modelos` OK.
 
 ## PENDENTE
-- Nenhum modelo tem esqueleto ainda (feito por personagem nos blocos 1–6).
+- Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
+- Ataque, esquiva, pulo e vitória ainda são poses procedurais simples (melhoram no 1.2).
+- O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Prompt 1.1 — esqueleto e pesos do Cavaleiro (`guerreiro_6`), andar/correr do Mixamo, teste de poses.
-2. Prompt 1.2 — controle em 3ª pessoa, câmera, lanterna e ataque.
+1. Prompt 1.2 — controle em 3ª pessoa, câmera, lanterna e ataque.
+2. Prompt 1.3 — tela de escolha de herói (10 cartões).

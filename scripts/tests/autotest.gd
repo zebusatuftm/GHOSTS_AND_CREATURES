@@ -34,6 +34,7 @@ func _run() -> void:
 		"base": await _base()
 		"modelos": await _modelos()
 		"menu": await _menu()
+		"poses": await _poses()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -139,3 +140,47 @@ func _menu() -> void:
 	check(Settings.binds.heal == "key:J" and is_equal_approx(Settings.music, 0.3), "configurações salvas e recarregadas")
 	Settings.reset_binds(); Settings.music = 0.6; Settings.save_settings()
 	m.mostrar_principal()
+
+## Poses do personagem com esqueleto (Prompt 1.1): parado, andar, correr (Mixamo) e as poses do jogo, de frente e de
+## lado. Uso: GC_HEROI=guerreiro_6 tools/run_tests.sh poses <pasta>
+func _poses() -> void:
+	get_parent().menus.visible = false
+	var nome := OS.get_environment("GC_HEROI") if OS.has_environment("GC_HEROI") else "guerreiro_6"
+	var cena := Node3D.new(); get_parent().add_child(cena)
+	var chao := MeshInstance3D.new(); chao.mesh = PlaneMesh.new(); (chao.mesh as PlaneMesh).size = Vector2(60, 60)
+	var mc := StandardMaterial3D.new(); mc.albedo_color = Color(0.18, 0.17, 0.16); chao.material_override = mc; cena.add_child(chao)
+	var sol := DirectionalLight3D.new(); sol.rotation_degrees = Vector3(-45, 30, 0); sol.shadow_enabled = true; cena.add_child(sol)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color(0.08, 0.08, 0.1)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(0.55, 0.55, 0.6)
+	cena.add_child(env)
+	var p := Personagem.criar(nome)
+	check(p.rig.skel != null and p.rig.skel.get_bone_count() == 17, "%s: esqueleto com 17 ossos" % nome)
+	check(p.rig.joint_of.size() == 17, "todos os ossos ligados às articulações do jogo (%d)" % p.rig.joint_of.size())
+	check(p.rig.clips.has("Walking") and p.rig.clips.has("Running"), "andar e correr do Mixamo carregados")
+	var root: Node3D = p.root; cena.add_child(root)
+	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
+	var anim: HumanoidAnimator = p.anim
+	var lista := [["parado", "idle", "", 0.0], ["andar", "walk", "", 1.5], ["correr", "run", "", 5.0],
+		["atacar", "idle", "attack", 0.0], ["esquivar", "idle", "dodge", 0.0], ["pular", "jump", "", 0.0],
+		["cair", "fall", "", 0.0], ["dano", "idle", "hurt", 0.0], ["interagir", "interact", "", 0.0], ["vitoria", "victory", "", 0.0]]
+	var x := 0.0
+	for item in lista:
+		anim.set_state(item[1]); anim.one_shot = ""
+		var dur := 0.5
+		var tempo := 1.2
+		if item[2] != "": anim.play(item[2], dur); tempo = dur * 0.5
+		var t := 0.0
+		while t < tempo:
+			var dt := 1.0 / 30.0
+			x += item[3] * dt; root.position = Vector3(0, 0, x)   # anda para a frente (+Z = frente do modelo)
+			anim.update(dt, item[3] / 5.2)
+			p.rig._process(dt)
+			await get_tree().process_frame
+			t += dt
+		for vista in [["frente", Vector3(0, 1.05, 4.2)], ["lado", Vector3(4.2, 1.05, 0)]]:
+			cam.position = root.position + vista[1]; cam.look_at(root.position + Vector3(0, 0.95, 0))
+			await get_tree().process_frame
+			await shot("pose_%s_%s" % [item[0], vista[0]])
+	check(true, "%d poses capturadas" % lista.size())
+	cena.queue_free()
