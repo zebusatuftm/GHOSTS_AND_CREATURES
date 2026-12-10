@@ -53,6 +53,7 @@ func _run() -> void:
 		"piramide": await _piramide()
 		"piramide_tumulo": await _piramide_tumulo()
 		"piramide_feiticeiro": await _piramide_feiticeiro()
+		"piramide_anubis": await _piramide_anubis()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1392,4 +1393,76 @@ func _piramide_feiticeiro() -> void:
 	check(h.global_position.z < Piramide.INT.z - 101.0, "o caminho do trono fica aberto (z %.1f)" % (h.global_position.z - Piramide.INT.z))
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	check(m_luta.x <= lim.x and m_luta.y <= lim.y, "desempenho na luta (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m_luta.x, m_luta.y / 1000])
+	main.voltar_menu()
+
+## Anúbis e final (Prompt 5.4): espera de pé no trono, acorda com fala, magia dourada com aviso, chama múmias com
+## metade da vida e fica mais rápido; vencido, missão concluída, saída da pirâmide e vilarejo ao amanhecer com o final.
+func _piramide_anubis() -> void:
+	var main := get_parent()
+	Missoes.reiniciar(); Missoes.estado["piramide"] = "ativa"
+	var p: Piramide = main.iniciar_piramide("guerreiro_6")
+	await _fisica(0.6)
+	var h: Heroi = p.heroi
+	p._entrar(); await _fisica(0.3)
+	for cr in p.criaturas: if (cr as Criatura).bando != "trono": (cr as Criatura).receber_dano(99999.0)
+	await _fisica(1.0)
+	var an: Criatura = p.anubis
+	check(an != null and an.estado == "dormindo" and an.global_position.y > 0.9, "Anúbis espera de pé no alto do trono (y %.1f)" % an.global_position.y)
+	# vista da referência, agora com Anúbis no trono
+	h.alternar_lanterna()
+	p.hud.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 68; cam.far = 120; p.add_child(cam); cam.current = true
+	cam.global_position = Piramide.INT + Vector3(0.0, 1.3, -109.6); cam.look_at(Piramide.INT + Vector3(0.0, 2.9, -127.0))
+	await _medir("referencia com Anúbis")
+	await shot("anubis_trono")
+	cam.current = false; p.hud.visible = true; h.visible = true
+	# chegar perto: ele acorda e desce
+	h.spawn(Piramide.INT + Vector3(0, 0.1, -112.0), 0.0); await _fisica(0.3)
+	check(an.estado == "dormindo", "de longe ele parece só mais uma estátua")
+	h.spawn(Piramide.INT + Vector3(0, 0.1, -116.0), 0.0); await _fisica(0.5)
+	check(an.estado == "luta" and p.barra_chefe.visible and p._barra_nome.text == "Anúbis", "Anúbis acorda (barra de chefe)")
+	h.invulneravel = 99.0
+	var viu_conjuro := false; var viu_bola := false
+	for k in 210:
+		await _fisica(1.0 / 30.0)
+		if an._conjuro >= 0.0: viu_conjuro = true
+		for f in get_tree().get_nodes_in_group("feiticos"):
+			if not f.flecha and f.cor.r > 0.9 and f.cor.b < 0.4: viu_bola = true
+		if viu_bola: break
+	check(viu_conjuro and viu_bola, "magia dourada com aviso")
+	h.alvo_travado = an; await _fisica(0.5)
+	await shot("anubis_luta")
+	h.alvo_travado = null
+	var n0 := p.criaturas.size()
+	an.receber_dano(an.dados.vida * 0.55); await _fisica(0.5)
+	var mumias: Array = p.criaturas.slice(n0)
+	check(mumias.size() == 2 and mumias.all(func(x): return x.tipo == "mumia" and x.estado == "luta"), "com metade da vida chama duas múmias")
+	check(an._invocou, "fica furioso (mais rápido) na segunda metade")
+	await shot("anubis_mumias")
+	h.invulneravel = 0.0
+	var m_luta := await _medir("luta com Anúbis")
+	var tl := await _lutar(h, [an], 150.0)
+	_relatar([an])
+	check(an.estado == "morto", "vencer Anúbis (%.0f s)" % tl)
+	await _fisica(1.0)
+	check(mumias.all(func(x): return x.estado == "morto"), "as múmias desabam junto")
+	check(Missoes.de("piramide") == "concluida" and Missoes.clima_vilarejo() == "amanhecer", "missão concluída: o vilarejo vai amanhecer")
+	check(p.placa_fim != null, "aparece a saída da pirâmide")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m_luta.x <= lim.x and m_luta.y <= lim.y, "desempenho na luta (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m_luta.x, m_luta.y / 1000])
+	h.vida = h.vida_max; h.spawn(p.placa_fim.global_position + Vector3(0, 0.1, 1.2), 0.0); await _fisica(0.4)
+	check(p._perto == p.placa_fim, "chegar à saída")
+	await _apertar("interact"); await _fisica(0.8)
+	var v = main.fase
+	check(v is Vilarejo and v.clima == "amanhecer", "volta ao vilarejo ao amanhecer")
+	if not (v is Vilarejo): return
+	await _fisica(0.6)
+	check(v.conversa.caixa.visible and Missoes.final_visto, "cena final: o sol voltou")
+	await shot("final_vilarejo")
+	await _conversar_ate_fim(v)
+	v.conversa.visible = false; v.hud.visible = false
+	var cam2 := Camera3D.new(); cam2.fov = 55; cam2.far = 400; v.add_child(cam2); cam2.current = true
+	cam2.global_position = Vector3(-3.0, 1.75, 12.0); cam2.look_at(Vector3(8.0, 1.6, 2.0))
+	await _fisica(0.3)
+	await shot("final_vilarejo_sol")
 	main.voltar_menu()

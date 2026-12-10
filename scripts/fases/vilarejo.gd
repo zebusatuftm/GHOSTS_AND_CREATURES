@@ -66,6 +66,15 @@ func _ready() -> void:
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
 	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
 	aplicar_clima(clima)
+	if clima == "amanhecer" and Missoes.de("piramide") == "concluida" and not Missoes.final_visto: _final.call_deferred()
+
+## Final do jogo (Prompt 5.4): o herói volta da pirâmide e o sol nasce sobre o vilarejo.
+func _final() -> void:
+	Missoes.final_visto = true
+	conversa.falar("Fim", ["O sol nasce sobre o vilarejo pela primeira vez em muito tempo.",
+		"Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. A maldição acabou.",
+		"Os moradores saem das casas. Alguém toca o sino da igreja.",
+		"Obrigado por jogar Ghosts and Creatures!"])
 
 # ------------------------------------------------------------------ PEÇAS
 func _cena(caminho: String) -> PackedScene:

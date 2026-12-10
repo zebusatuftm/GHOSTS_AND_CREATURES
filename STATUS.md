@@ -144,7 +144,17 @@
   vencido, o demônio e o guarda-costas caem junto e o selo se quebra. Teste `piramide_feiticeiro` 13/13; luta: Médio
   172 chamadas / 186 mil, Baixo 114 / 115 mil. Capturas: `docs/capturas/inimigos/feiticeiro_5.3.jpg`.
 
+- 2026-12-10 — **Prompt 5.4 (Bloco 5 completo)**: Anúbis, o chefe final (`anubis`, modelo original com brilho
+  dourado), espera de pé no nicho do trono como se fosse estátua e acorda quando o herói chega perto, com fala.
+  Golpes pesados, magia dourada com aviso; com metade da vida chama duas múmias e fica mais rápido. Vencido: as
+  múmias desabam, a missão "A cabeça do Feiticeiro" é concluída e aparece a saída "Sair da pirâmide", que leva ao
+  vilarejo ao amanhecer, com a cena final (o sol volta, a maldição acabou, agradecimento). Teste `piramide_anubis`
+  14/14; luta: Médio 249 chamadas / 194 mil, Baixo 76 / 139 mil. Todos os testes antigos passaram de novo.
+  Capturas: `docs/capturas/inimigos/anubis_5.4.jpg`, `docs/capturas/piramide/referencia_x_jogo_anubis.jpg`.
+
 ## PENDENTE
+- Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
+  trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
   as estátuas de museu são pequenas e escuras de perto.
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
@@ -163,4 +173,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 5 (Pirâmide): 5.4 Anúbis e final.
+1. Bloco 6 inteiro (os outros 8 heróis): 6.1 `elfa_4` (arqueira) e `Elfo` (mago), 6.2 os outros 6.

@@ -117,6 +117,13 @@ const TIPOS := {
 		"alerta": 13.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "demonio", "invoca_n": 1,
 		"feitico": 3.0, "teleporta": 8.0, "cor_magia": Color(0.35, 1.0, 0.45),
 		"grito": "Feiticeiro sem Cabeça: \"Você veio até aqui para morrer aos pés do meu mestre!\""},
+	# Prompt 5.4 — chefe final: Anúbis espera de pé no trono; golpes pesados, magia dourada com aviso, com metade da
+	# vida chama duas múmias e fica furioso (mais rápido).
+	"anubis": {"arquivo": "res://assets/modelos/chefes/anubis.glb", "nome": "Anúbis", "escala": 1.6,
+		"vida": 1100.0, "dano": 22.0, "vel": 2.8, "golpe": 1.2, "alcance": 2.8, "raio": 0.6, "pesado": 0.6,
+		"alerta": 9.5, "volta": 30.0, "firme": true, "chefe": true, "invoca": "mumia", "invoca_n": 2, "feitico": 3.4,
+		"cor_magia": Color(1.0, 0.72, 0.22), "furia": true,
+		"grito": "Anúbis: \"Mortal... você atravessou o meu túmulo. Agora vai ficar nele para sempre.\""},
 	"guarda_costas": {"arquivo": "res://assets/modelos/criaturas/cavaleiro_negro.glb", "nome": "Guarda-costas do Feiticeiro",
 		"escala": 1.15, "vida": 320.0, "dano": 17.0, "vel": 3.0, "golpe": 1.1, "alcance": 2.2, "raio": 0.42, "pesado": 0.5,
 		"alerta": 13.0, "volta": 30.0, "firme": true},
@@ -192,7 +199,7 @@ func _ready() -> void:
 	if dados.get("flutua", false):   # luz azulada fraca em volta do fantasma
 		var lf := OmniLight3D.new(); lf.light_color = Color(0.45, 0.62, 1.0); lf.light_energy = 0.7; lf.omni_range = 3.2
 		lf.shadow_enabled = false; lf.position = Vector3(0, 1.2, 0.3); modelo.add_child(lf)
-	if tipo == "bruxa" or tipo == "feiticeiro":   # brilho da magia (roxo / verde) da magia (e na mão quando conjura)
+	if tipo == "bruxa" or tipo == "feiticeiro" or tipo == "anubis":   # brilho da magia (roxo / verde) da magia (e na mão quando conjura)
 		var cm: Color = dados.get("cor_magia", Color(0.7, 0.35, 1.0))
 		var lb := OmniLight3D.new(); lb.light_color = cm; lb.light_energy = 1.0; lb.omni_range = 4.5
 		lb.shadow_enabled = false; lb.position = Vector3(0, 2.0, 0.5); modelo.add_child(lb)
@@ -274,7 +281,7 @@ func lancar_raizes() -> void:
 ## Rainha-aranha / Druida com metade da vida chamam ajuda (duas aranhas / dois duendes).
 func _invocar() -> void:
 	_invocou = true
-	Events.toast.emit("%s chama %s!" % [nome, {"duende": "os duendes", "aranha": "as filhas", "fantasma": "os fantasmas", "demonio": "um demônio"}.get(dados.invoca, "ajuda")], "aviso")
+	Events.toast.emit("%s chama %s!" % [nome, {"duende": "os duendes", "aranha": "as filhas", "fantasma": "os fantasmas", "demonio": "um demônio", "mumia": "as múmias"}.get(dados.invoca, "ajuda")], "aviso")
 	var n: int = dados.get("invoca_n", 2)
 	for k in n:
 		var a := TAU * k / float(n) + randf()
@@ -331,6 +338,7 @@ func _physics_process(dt: float) -> void:
 		if estado == "luta" and heroi.global_position.distance_to(casa) > dados.get("volta", VOLTA_LONGE): _voltar()
 		if estado == "luta" and dados.has("desiste") and dh.length() > dados.desiste: _voltar()
 	elif estado == "luta": _voltar()
+	if dados.get("furia", false) and _invocou: vel *= 1.3   # Anúbis furioso na segunda metade
 	if estado == "luta":
 		var d := heroi.global_position - global_position; d.y = 0
 		var dist := d.length()

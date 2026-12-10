@@ -31,12 +31,15 @@ const CRIATURAS_DENTRO := [
 	["mumia", Vector3(-3, 0, -70), "galeria"], ["mumia_elite", Vector3(3, 0, -70), "galeria"], ["farao", Vector3(0, 0, -74.5), "galeria"],
 	["feiticeiro", Vector3(0, 0, -95.0), "feiticeiro"], ["guarda_costas", Vector3(-2.5, 0, -92.5), "feiticeiro"],
 	["cao", Vector3(0, 0, -106.5), "cao"],
+	["anubis", Vector3(0, 1.3, TRONO_Z + 2.0), "trono"],
 ]
 ## Pontos para onde o Feiticeiro some e reaparece (no salão dele). O nome é o mesmo usado pela Bruxa.
 var pontos_bruxa: Array = [INT + Vector3(-6.5, 0.1, -86.0), INT + Vector3(6.5, 0.1, -86.0), INT + Vector3(-6.5, 0.1, -96.5),
 	INT + Vector3(6.5, 0.1, -96.5), INT + Vector3(0, 0.1, -92.0)]
 var feiticeiro: Criatura
+var anubis: Criatura
 var selo: Node3D
+var placa_fim: StaticBody3D
 ## Inimigos de fora: [tipo, posição, bando]
 const CRIATURAS_FORA := [
 	["guarda", Vector3(-5, 0, 15), "acamp1"], ["guarda", Vector3(4, 0, 13), "acamp1"], ["lutador", Vector3(-8, 0, 19), "acamp1"],
@@ -98,6 +101,7 @@ func _ready() -> void:
 	_criaturas(CRIATURAS_DENTRO, INT)
 	for cr in criaturas:
 		if (cr as Criatura).tipo == "feiticeiro": feiticeiro = cr; feiticeiro.morreu.connect(_feiticeiro_vencido)
+		if (cr as Criatura).tipo == "anubis": anubis = cr; anubis.morreu.connect(_anubis_vencido)
 	placa_volta = _placa(Vector3(2.2, 0, 42.5), 200.0, "Voltar ao vilarejo")
 	Events.toast.emit("O deserto da pirâmide. O exército do Feiticeiro acampou na frente da entrada.", "aviso")
 
@@ -430,6 +434,20 @@ func _feiticeiro_vencido(_c: Criatura) -> void:
 		tw.tween_callback(selo.queue_free)
 	Events.toast.emit("O Feiticeiro sem Cabeça caiu. O selo verde se quebra... o caminho do trono está aberto.", "missao")
 
+## Fim da pirâmide: Anúbis cai, as múmias que ele chamou desabam e aparece a saída para o vilarejo.
+func _anubis_vencido(_c: Criatura) -> void:
+	for cr in criaturas:
+		var x := cr as Criatura
+		if x.bando == "trono" and x.estado != "morto": x.receber_dano(99999.0)
+	for f in get_tree().get_nodes_in_group("feiticos"): f.queue_free()
+	Missoes.concluir("piramide")
+	Events.toast.emit("Anúbis caiu! A pirâmide treme... é hora de voltar para casa.", "missao")
+	placa_fim = StaticBody3D.new(); placa_fim.collision_layer = 0
+	placa_fim.set_meta("titulo", "Sair da pirâmide (voltar ao vilarejo)"); placa_fim.add_to_group("interagiveis")
+	add_child(placa_fim); placa_fim.position = INT + Vector3(0, 0, TRONO_Z + 6.0)
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.9, 0.6); l.light_energy = 2.0; l.omni_range = 6.0
+	l.position = Vector3(0, 2.5, 0); placa_fim.add_child(l)   # luz do dia entrando pelo teto que rachou
+
 ## Armadilha: as lanças sobem do piso (com aviso: tremem e aparecem as pontas), ficam em pé e descem de novo.
 func _armadilha(pos: Vector3, fase: float) -> void:
 	colocar("espinhos_base", pos + Vector3(0, 0.005, 0), 0.0)
@@ -557,6 +575,6 @@ func _physics_process(dt: float) -> void:
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
 	if perto == null or not Input.is_action_just_pressed("interact"): return
 	if perto == portal_entrada: _entrar()
-	elif perto == placa_volta:
+	elif perto == placa_volta or (placa_fim != null and perto == placa_fim):
 		var main := get_parent()
 		if main and main.has_method("iniciar_vilarejo"): main.iniciar_vilarejo.call_deferred(heroi.nome_heroi, Missoes.clima_vilarejo(), "norte")

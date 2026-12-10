@@ -19,9 +19,10 @@ const DADOS := {
 const ORDEM := ["treino", "floresta", "ferreiro", "prisioneiro", "cabana", "piramide"]
 
 static var estado := {}
+static var final_visto := false   # cena final (vilarejo ao amanhecer depois de vencer Anúbis) já mostrada
 
 static func reiniciar() -> void:
-	estado.clear()
+	estado.clear(); final_visto = false
 	for id in ORDEM: estado[id] = "disponivel"
 	_atualizar()
 
