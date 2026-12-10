@@ -269,7 +269,7 @@ func _fumaca(pos: Vector3) -> void:
 	m.vertex_color_use_as_albedo = true; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	var tx := GradientTexture2D.new(); tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5)
 	tx.gradient = Gradient.new(); tx.gradient.set_color(0, Color(1, 1, 1, 1)); tx.gradient.set_color(1, Color(1, 1, 1, 0))
-	m.albedo_texture = tx; q.material = m
+	m.albedo_texture = tx; q.material = m; _fumacas.append(m)
 	p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.preprocess = 6.0
 	add_child(p)
@@ -288,20 +288,78 @@ func _ambiente() -> void:
 	sol.directional_shadow_max_distance = 60.0; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sol)
 
+## Climas por visita (Prompt 2.4): dia (1ª visita, como a referência) → entardecer (volta da floresta, primeira
+## neblina) → noite (volta da cabana) → maldição (neblina verde) → amanhecer (final: o sol volta).
+## Luz baixa e neblina escondem a distância (barato no Iris Xe); à noite poucas luzes, sem sombra, e janelas acesas.
+const CLIMAS := {
+	"dia": {"ceu": "kloofendal_48d_partly_cloudy_puresky", "ceu_luz": 1.0, "amb": 0.45, "exp": 0.92,
+		"sol_rot": Vector3(-34, 38, 0), "sol_cor": Color(1.0, 0.84, 0.62), "sol": 2.1,
+		"nevoa_cor": Color(0.72, 0.74, 0.78), "nevoa": 0.0015, "nevoa_alt": 0.0, "nevoa_ceu": 0.0,
+		"sat": 1.12, "contraste": 1.1, "janela": 0.0, "luzes": 0.0, "fumaca": Color(1, 1, 1)},
+	"entardecer": {"ceu": "qwantani_dusk_2_puresky", "ceu_luz": 0.75, "amb": 0.22, "exp": 0.98,
+		"sol_rot": Vector3(-11, 28, 0), "sol_cor": Color(1.0, 0.63, 0.38), "sol": 2.2,
+		"nevoa_cor": Color(0.68, 0.48, 0.32), "nevoa": 0.0035, "nevoa_alt": 0.05, "nevoa_ceu": 0.08,
+		"sat": 1.03, "contraste": 1.14, "janela": 0.8, "luzes": 0.5, "fumaca": Color(0.85, 0.66, 0.52)},
+	"noite": {"ceu": "qwantani_night_puresky", "ceu_luz": 0.32, "amb": 0.0, "amb_cor": Color(0.1, 0.13, 0.22), "exp": 1.15,
+		"sol_rot": Vector3(-38, -140, 0), "sol_cor": Color(0.55, 0.66, 1.0), "sol": 0.32,
+		"nevoa_cor": Color(0.05, 0.07, 0.12), "nevoa": 0.012, "nevoa_alt": 0.03, "nevoa_ceu": 0.15,
+		"sat": 0.85, "contraste": 1.15, "janela": 2.6, "luzes": 1.0, "fumaca": Color(0.2, 0.21, 0.25)},
+	"maldicao": {"ceu": "qwantani_night_puresky", "ceu_luz": 0.22, "amb": 0.0, "amb_cor": Color(0.07, 0.14, 0.09), "exp": 1.15,
+		"sol_rot": Vector3(-30, -150, 0), "sol_cor": Color(0.55, 0.95, 0.62), "sol": 0.28,
+		"nevoa_cor": Color(0.13, 0.26, 0.15), "nevoa": 0.022, "nevoa_alt": 0.25, "nevoa_ceu": 0.75,
+		"sat": 0.7, "contraste": 1.22, "janela": 1.3, "luzes": 0.7, "fumaca": Color(0.18, 0.3, 0.2)},
+	"amanhecer": {"ceu": "kloofendal_48d_partly_cloudy_puresky", "ceu_luz": 0.85, "amb": 0.38, "exp": 0.96,
+		"sol_rot": Vector3(-13, 18, 0), "sol_cor": Color(1.0, 0.74, 0.55), "sol": 2.2,
+		"nevoa_cor": Color(0.95, 0.82, 0.7), "nevoa": 0.004, "nevoa_alt": 0.09, "nevoa_ceu": 0.1,
+		"sat": 1.1, "contraste": 1.06, "janela": 0.0, "luzes": 0.0, "fumaca": Color(1, 0.95, 0.9)},
+}
+## Quem fica na rua à noite (os outros estão em casa) e quem some (Ana desaparece na volta da floresta).
+const NOITE_NA_RUA := ["cavaleiro_8", "cavaleiro", "GUERREIRO_2", "cavaleiro_r", "guarda", "npc_monge", "npc_13", "viking",
+	"guerreiro_bonito", "guerreiro_5", "sparta", "npc_2", "npc_10"]
+## Luzes da noite: [posição, cor, alcance] — placa da taverna, lampião da barraca, porta da igreja, forja do ferreiro.
+const LUZES_NOITE := [[Vector3(6.4, 2.7, 14.6), Color(1.0, 0.62, 0.3), 8.0], [Vector3(-3.0, 1.35, 9.7), Color(1.0, 0.7, 0.35), 6.0],
+	[Vector3(2.0, 3.0, -13.4), Color(1.0, 0.66, 0.36), 6.5], [Vector3(16.0, 0.9, -6.0), Color(1.0, 0.45, 0.18), 7.0]]
+var _luzes: Array = []
+var _fumacas: Array = []
+
 func aplicar_clima(nome: String) -> void:
+	if not CLIMAS.has(nome): nome = "dia"
 	clima = nome
+	var c: Dictionary = CLIMAS[nome]
 	var e := ambiente.environment
 	var ceu := Sky.new(); var pm := PanoramaSkyMaterial.new()
-	pm.panorama = load("res://assets/ceus/kloofendal_48d_partly_cloudy_puresky.hdr"); ceu.sky_material = pm
+	pm.panorama = load("res://assets/ceus/%s.hdr" % c.ceu); pm.energy_multiplier = c.ceu_luz; ceu.sky_material = pm
 	e.background_mode = Environment.BG_SKY; e.sky = ceu
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 0.45
+	if c.has("amb_cor"):
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = c.amb_cor; e.ambient_light_energy = 1.0
+	else:
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = c.amb
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_exposure = 0.92; e.tonemap_white = 6.0
-	e.fog_enabled = true; e.fog_light_color = Color(0.72, 0.74, 0.78); e.fog_density = 0.0015
-	e.fog_aerial_perspective = 0.6; e.fog_sky_affect = 0.0
-	e.adjustment_enabled = true; e.adjustment_saturation = 1.12; e.adjustment_contrast = 1.1
-	sol.rotation_degrees = Vector3(-34, 38, 0)   # sol por trás da câmera, à direita: fachadas da rua iluminadas
-	sol.light_color = Color(1.0, 0.84, 0.62); sol.light_energy = 2.1
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_exposure = c.exp; e.tonemap_white = 6.0
+	e.fog_enabled = true; e.fog_light_color = c.nevoa_cor; e.fog_density = c.nevoa
+	e.fog_aerial_perspective = 0.6 if nome == "dia" else 0.2; e.fog_sky_affect = c.nevoa_ceu
+	e.fog_height = 1.2; e.fog_height_density = c.nevoa_alt   # neblina baixa, junto ao chão
+	e.adjustment_enabled = true; e.adjustment_saturation = c.sat; e.adjustment_contrast = c.contraste
+	sol.rotation_degrees = c.sol_rot; sol.light_color = c.sol_cor; sol.light_energy = c.sol
+	# janelas acesas
+	var vidro := Materiais.pegar("Vidro") as StandardMaterial3D
+	vidro.emission_enabled = c.janela > 0.0; vidro.emission = Color(1.0, 0.62, 0.28); vidro.emission_energy_multiplier = c.janela
+	# luzes da noite (sem sombra)
+	if _luzes.is_empty():
+		for l in LUZES_NOITE:
+			var o := OmniLight3D.new(); o.position = l[0]; o.light_color = l[1]; o.omni_range = l[2]
+			o.shadow_enabled = false; o.omni_attenuation = 1.4; add_child(o); _luzes.append(o)
+	for o in _luzes: o.visible = c.luzes > 0.0; o.light_energy = 2.2 * c.luzes; o.set_meta("base", 2.2 * c.luzes)
+	for m in _fumacas: (m as StandardMaterial3D).albedo_color = c.fumaca
+	# moradores: à noite só alguns na rua; Ana some depois da 1ª volta
+	for id in moradores:
+		var mo: Morador = moradores[id]
+		var fora := true
+		if nome in ["noite", "maldicao"]: fora = id in NOITE_NA_RUA
+		if id == "npc_3" and nome != "dia" and nome != "amanhecer": fora = false
+		mo.visible = fora; mo.process_mode = Node.PROCESS_MODE_INHERIT if fora else Node.PROCESS_MODE_DISABLED
+		if fora: mo.add_to_group("interagiveis")
+		elif mo.is_in_group("interagiveis"): mo.remove_from_group("interagiveis")
 
 # ------------------------------------------------------------------ MORADORES, CONVERSAS E MISSÕES (Prompt 2.2)
 func _moradores() -> void:
@@ -408,3 +466,7 @@ func _process(_dt: float) -> void:
 	# placa da taverna balançando de leve
 	var placa := get_node_or_null("PlacaTaverna")
 	if placa: placa.rotation.z = sin(Time.get_ticks_msec() * 0.0012) * 0.03
+	var tm := Time.get_ticks_msec() * 0.001
+	for i in _luzes.size():   # chama tremendo de leve
+		var o: OmniLight3D = _luzes[i]
+		if o.visible: o.light_energy = float(o.get_meta("base", 0.0)) * (0.9 + 0.1 * sin(tm * (7.0 + i * 1.7)) * sin(tm * (3.1 + i)))

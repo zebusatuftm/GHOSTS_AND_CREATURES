@@ -55,8 +55,16 @@
   um ataca por vez com aviso (10 de dano, golpe lento dá para esquivar), cambaleiam ao levar golpe; com a vida zerada
   ajoelham e se rendem (pose nova "rendido"), ninguém morre. Os dois rendidos → missão concluída e floresta liberada;
   se o herói cair, o treino recomeça. Teste `treino` 8/8 OK; demais testes OK.
+- 2026-12-10 — **Prompt 2.4 (Bloco 2 completo)**: climas do vilarejo (`Vilarejo.CLIMAS`): dia, entardecer (sol
+  baixo laranja, primeira neblina), noite (lua, janelas acesas, 4 luzes quentes sem sombra que tremem), maldição
+  (neblina verde, cor doente) e amanhecer (final, sol de volta). À noite só guardas, monge, taverna e alguns ficam na
+  rua; a Ana some a partir do entardecer; falas novas por clima (`MoradoresData.FALAS_CLIMA`). Autocrítica em
+  `docs/capturas/vilarejo/AUTOCRITICA_2.4.md` (notas 6,5–7,5). Baixo: noite 530 chamadas / 416 mil; maldição 547 / 439 mil.
+  Todos os testes OK (vilarejo nos 5 climas, moradores, treino, controle, escolha, menu, base).
 
 ## PENDENTE
+- Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
+  `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
 - Saqueadores: sem sons de golpe; a bandida ajoelhada mostra as foices um pouco tortas.
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
@@ -67,4 +75,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Resto do Bloco 2: 2.4 climas (entardecer, noite, maldição) + autocrítica.
+1. Bloco 3 inteiro (Floresta): 3.1 cenário + autocrítica, 3.2 inimigos comuns, 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.

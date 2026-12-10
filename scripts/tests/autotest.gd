@@ -452,7 +452,7 @@ func _vilarejo() -> void:
 	Input.action_press("move_forward"); await _fisica(2.5); Input.action_release("move_forward")
 	check(z0 - h.global_position.z > 8.0, "andar pela rua principal (%.1f m)" % (z0 - h.global_position.z))
 	# vistas fixas
-	v.hud.set_meta("mostrar", false); v.hud.visible = false; h.visible = false
+	v.hud.set_meta("mostrar", false); v.hud.visible = false; h.visible = false; v.conversa.visible = false
 	var cam := Camera3D.new(); cam.fov = 50; cam.far = 400; v.add_child(cam); cam.current = true
 	var pior := Vector2i.ZERO
 	for vista in VISTAS_VILAREJO:

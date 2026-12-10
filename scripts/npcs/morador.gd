@@ -59,6 +59,8 @@ func _ready() -> void:
 func titulo_interacao() -> String: return "Conversar com " + nome
 
 func falas(clima: String) -> Array:
+	var extra: Dictionary = MoradoresData.FALAS_CLIMA.get(id, {})
+	if extra.has(clima): return extra[clima]
 	var f: Dictionary = dados.falas
 	return f.get(clima, f.dia)
 

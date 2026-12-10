@@ -99,3 +99,28 @@ const LISTA := [
 	{"id": "npc_11", "nome": "Tiago", "papel": "mensageiro", "anda": true, "junto": "npc_12",
 		"falas": {"dia": ["Levo recados entre os vilarejos. Ou levava.", "A estrada da floresta virou caminho de ninguém."]}},
 ]
+
+## Falas das outras visitas (Prompt 2.4). Quem não está aqui repete as do dia.
+const FALAS_CLIMA := {
+	"cavaleiro_8": {
+		"entardecer": ["Você voltou da floresta! Mas olhe em volta... a neblina veio junto.", "A filha do velho Abel, a Ana, sumiu ontem à tarde. O Lucas está desesperado."],
+		"noite": ["Fique perto das luzes. Os mortos andam pelo cemitério.", "Meus guardas não dão conta. O vilarejo depende de você agora."],
+		"maldicao": ["Este é o fim, se você falhar.", "Vá à pirâmide. Nós seguramos o portão o quanto der."]},
+	"npc_monge": {
+		"entardecer": ["A floresta respira de novo, mas o mal mudou de casa.", "Há uma cabana abandonada além do pântano. A Bruxa guarda lá o que roubou do túmulo."],
+		"noite": ["Os moradores estão dentro da igreja comigo. Aqui eles ficam a salvo.", "O padre... o nosso velho padre... não é mais o mesmo. Cuidado se o vir."],
+		"maldicao": ["Rezo por você. Vá, e traga a luz de volta."]},
+	"npc_2": {
+		"entardecer": ["A Ana sumiu! Ela falava de uma mulher de branco na floresta...", "Por favor, se encontrar a Ana, traga ela de volta."],
+		"noite": ["Procurei a Ana a noite inteira. Ouvi alguém cantando perto da cabana.", "Não desisto dela."]},
+	"npc_13": {
+		"entardecer": ["Gaspar não voltou do cemitério. Já devia ter chegado...", "Fecho a taverna cedo hoje. Ninguém quer ficar na rua."],
+		"noite": ["Fique um pouco, aqui tem fogo e sopa.", "Lá fora... ouvi arranhões na porta."]},
+	"GUERREIRO_2": {
+		"entardecer": ["A neblina chegou ao portão norte. Ontem não estava aqui."],
+		"noite": ["Zumbis no cemitério. Antes eram nossos vizinhos."],
+		"maldicao": ["Está tudo verde... até o ar tem gosto de túmulo."]},
+	"viking": {
+		"entardecer": ["Eu avisei. Isso só começou.", "Mantenha a lanterna cheia. A noite vem aí."],
+		"noite": ["Vi um nobre de capa vermelha perto da igreja. Ninguém viaja à noite assim por acaso."]},
+}
