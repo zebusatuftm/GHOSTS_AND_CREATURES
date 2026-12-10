@@ -44,6 +44,7 @@ func _run() -> void:
 		"treino": await _treino()
 		"criaturas_rig": await _npcs_rig(CRIATURAS_RIG)
 		"herois_rig": await _npcs_rig(HEROIS_RIG)
+		"herois_poses": await _heroi_poses(OS.get_environment("GC_HEROIS").split(",") if OS.has_environment("GC_HEROIS") else HEROIS_RIG)
 		"herois": await _herois(OS.get_environment("GC_HEROIS").split(",") if OS.has_environment("GC_HEROIS") else HeroisData.LISTA.filter(func(x): return x.has("poder")).map(func(x): return x.id))
 		"floresta": await _floresta()
 		"floresta_inimigos": await _floresta_inimigos()
@@ -213,7 +214,7 @@ func _poses() -> void:
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
 	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
-const HEROIS_RIG := ["guerreira", "apartano", "templario", "viking_2", "guerreiro_3", "guerreira_2", "Guerreiro"]
+const HEROIS_RIG := ["guerreiro_6", "guerreira", "apartano", "templario", "viking_2", "elfa_4", "guerreiro_3", "guerreira_2", "Elfo", "Guerreiro"]
 const CRIATURAS_RIG := ["duende_2", "goblin_templario", "minotauro_3", "colo", "ogro_3"]
 func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	get_parent().menus.visible = false
@@ -230,10 +231,14 @@ func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	check(ps.size() == lista.size(), "%d moradores com esqueleto carregados" % ps.size())
 	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
 	var estados := [["parado", "idle", 0.0], ["andar", "walk", 1.5], ["rendido", "rendido", 0.0]]
-	if lista != NPCS_RIG: estados[2] = ["correr", "run", 5.0]
+	if lista != NPCS_RIG:   # heróis: também o meio dos golpes e da cambalhota (procura pedaços que se soltam)
+		estados[2] = ["correr", "run", 5.0]
+		estados += [["golpe1", "golpe1", 0.0, 0.55], ["golpe3", "golpe3", 0.0, 0.8], ["rolar", "rolar", 0.0, 0.55]]
 	for estado in estados:
-		for p in ps: (p.anim as HumanoidAnimator).set_state(estado[1])
-		for f in 36:
+		for p in ps:
+			(p.anim as HumanoidAnimator).set_state("idle" if estado.size() > 3 else estado[1])
+			if estado.size() > 3: p.anim.play(estado[1], estado[3])
+		for f in (int(estado[3] * 30.0 * 0.5) if estado.size() > 3 else 36):
 			for p in ps: p.anim.update(1.0 / 30.0, estado[2] / 5.2); p.rig._process(1.0 / 30.0)
 			await get_tree().process_frame
 		for terco in 3:
@@ -241,6 +246,33 @@ func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 			cam.position = Vector3(lx, 1.0, 6.4 if lista.size() > 8 else 4.6); cam.look_at(Vector3(lx, 0.95, 0))
 			await get_tree().process_frame
 			await shot("npcs_%s_%d" % [estado[0], terco])
+	cena.queue_free()
+
+## Um herói por vez, de perto e de frente, em várias poses (para achar pedaços do modelo que se soltam).
+func _heroi_poses(lista: Array) -> void:
+	get_parent().menus.visible = false
+	var cena := Node3D.new(); get_parent().add_child(cena)
+	var sol := DirectionalLight3D.new(); sol.rotation_degrees = Vector3(-40, 20, 0); cena.add_child(sol)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color(0.35, 0.37, 0.4)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(0.7, 0.7, 0.75)
+	cena.add_child(env)
+	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
+	cam.position = Vector3(0, 1.0, 4.2); cam.look_at(Vector3(0, 0.95, 0))
+	var estados := [["parado", "idle", 0.0], ["correr", "run", 5.0], ["golpe1", "golpe1", 0.0, 0.55],
+		["golpe3", "golpe3", 0.0, 0.8], ["rolar", "rolar", 0.0, 0.55], ["lado", "run", 5.0]]
+	for id in lista:
+		var p := Personagem.criar(id); cena.add_child(p.root)
+		for estado in estados:
+			p.root.rotation.y = PI / 2 if estado[0] == "lado" else 0.0
+			(p.anim as HumanoidAnimator).set_state("idle" if estado.size() > 3 else estado[1])
+			if estado.size() > 3: p.anim.play(estado[1], estado[3])
+			for f in (int(estado[3] * 30.0 * 0.5) if estado.size() > 3 else 30):
+				p.anim.update(1.0 / 30.0, estado[2] / 5.2); p.rig._process(1.0 / 30.0)
+				await get_tree().process_frame
+			await shot("pose_%s_%s" % [id, estado[0]])
+		p.root.queue_free(); await get_tree().process_frame
+	check(true, "%d heróis fotografados" % lista.size())
 	cena.queue_free()
 
 # ------------------------------------------------------------------ CONTROLE (Prompt 1.2)

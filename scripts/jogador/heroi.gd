@@ -115,7 +115,7 @@ func _ready() -> void:
 		"flecha", "flecha_curta": espada = Equipamento.arco(p.rig.skel)
 		"fogo": espada = Equipamento.cajado(p.rig.skel)
 		"luz": espada = Equipamento.cajado(p.rig.skel, "handR", Color(1.0, 0.85, 0.45))
-		"katana": espada = Equipamento.katana(p.rig.skel)
+		"katana": espada = Equipamento.propria(p.rig.skel, "Katana")   # a Assassina já segura a katana no modelo
 		"lanca": espada = Equipamento.lanca(p.rig.skel)
 		"machado": espada = Equipamento.machado(p.rig.skel)
 		"faca": espada = Equipamento.faca(p.rig.skel)

@@ -1,5 +1,5 @@
 {
- "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 76\u00b0 abaixo da horizontal).",
+ "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 76\u00b0 abaixo da horizontal). Bra\u00e7o direito medido \u00e0 m\u00e3o e katana do modelo presa \u00e0 m\u00e3o (6.2).",
  "hips": [
   [
    0.0,
@@ -134,5 +134,57 @@
  ],
  "_braco_abaixar_graus": 6.2,
  "_cotovelo_abrir_graus": 0,
- "_braco_x_min": 0.168
+ "_braco_x_min": 0.168,
+ "shoulderR": [
+  [
+   -0.2,
+   0.05,
+   1.44
+  ],
+  [
+   -0.21,
+   0.04,
+   1.2
+  ]
+ ],
+ "elbowR": [
+  [
+   -0.21,
+   0.04,
+   1.2
+  ],
+  [
+   -0.23,
+   0.02,
+   1.0
+  ]
+ ],
+ "handR": [
+  [
+   -0.23,
+   0.02,
+   1.0
+  ],
+  [
+   -0.25,
+   -0.03,
+   0.89
+  ]
+ ],
+ "_tubos": [
+  [
+   "handR",
+   [
+    -0.3,
+    0.04,
+    1.13
+   ],
+   [
+    0.21,
+    -0.44,
+    0.2
+   ],
+   0.05
+  ]
+ ]
 }

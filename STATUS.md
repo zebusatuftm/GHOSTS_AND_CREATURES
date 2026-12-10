@@ -172,6 +172,16 @@
   (até 203 / 186 mil); escolha, controle, treino, menu, piramide_anubis e cabana_bruxa passaram de novo.
   Capturas: `docs/capturas/herois/poderes_6.2.jpg` e `rigs_6.2.jpg`.
 
+- 2026-12-10 — **Correção dos esqueletos (6.2)**: o usuário viu heróis "desmanchando" (pedaços soltos, capa e manto
+  subindo com o braço, dedos parados no quadril). Causa: a medição automática dos braços errou em vários modelos
+  (braço indo até o chão, mão terminando no punho, modelos não simétricos). Braços e pernas medidos à mão em
+  `tools/modelos/juntas/` (Ágil das Facas, Mago, Paladino, Templário, Viking, Gladiador, Caçador, Assassina), e o
+  `esqueleto.py` ganhou: lados L/R separados para modelos assimétricos, cada perna pega o que está mais perto dela,
+  bota não vai mais para o quadril, "caixas" e "tubos" que prendem peças rígidas a um osso (escudo do Templário firme
+  no corpo; espada do Templário e katana da Assassina, que já vêm no modelo, presas à mão). Nova suíte
+  `herois_poses` (cada herói de perto em 6 poses). Teste `herois` 74/74 no Médio e no Baixo; escolha, controle,
+  treino, menu e herois_rig OK. Capturas: `docs/capturas/herois/antes_depois_esqueletos_6.2.jpg`.
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
@@ -185,8 +195,9 @@
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
-- Heróis 6.2: armas novas feitas de caixas (katana, lança, machado, faca); o Viking mostra pedacinhos soltos perto
-  das mãos e a capa do Paladino abre um pouco ao correr; a bolha do Escudo é simples. O Cavaleiro ainda não tem poder.
+- Heróis 6.2: armas novas feitas de caixas (lança, machado, faca); a bolha do Escudo é simples; o Cavaleiro ainda não
+  tem poder. Esqueletos: o Mago fica na pose de magia (braços erguidos, como no modelo); o braço do escudo do Templário
+  não se mexe; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
