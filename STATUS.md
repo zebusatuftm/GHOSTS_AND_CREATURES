@@ -107,6 +107,14 @@
   (`fantasma_4`) surge no fim do corredor e some, a lareira apaga perto da escada. Ao cair, volta na sala ou no alto
   da escada. Teste `cabana_inimigos` 19/19 (Médio e Baixo); luta no porão: Médio 297 / 546 mil, Baixo 292 / 384 mil.
 
+- 2026-12-10 — **Prompt 4.3 (Bloco 4 completo)**: chefe A Bruxa (`bruxa`, modelo original com brilho roxo) no
+  porão: golpes de cajado; magia com aviso (ergue os braços e a mão brilha) que lança uma bola roxa
+  (`scripts/inimigos/feitico.gd`, 16 de dano; desvia-se andando de lado ou com a esquiva; a escada bloqueia);
+  some numa fumaça roxa e reaparece em outro canto; com metade da vida chama dois fantasmas e lança 3 bolas em leque.
+  A Ana fica presa no porão; vencida a Bruxa, ela fica livre, conta do Feiticeiro sem cabeça e da pirâmide, e a placa
+  leva de volta ao vilarejo à noite, com a Ana de volta (falas novas do Lucas e da Ana). Missão "cabana" concluída.
+  Teste `cabana_bruxa` 18/18; luta: Médio 534 chamadas / 844 mil, Baixo 407 / 562 mil.
+
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
@@ -124,4 +132,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 4 (Cabana): 4.3 chefe Bruxa no porão (e resultado do Bloco 4).
+1. Bloco 5 inteiro (Pirâmide): 5.1 acampamento do Feiticeiro + titã, 5.2 túmulo + autocrítica, 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.

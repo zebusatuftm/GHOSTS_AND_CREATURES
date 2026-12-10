@@ -113,7 +113,10 @@ const FALAS_CLIMA := {
 		"maldicao": ["Rezo por você. Vá, e traga a luz de volta."]},
 	"npc_2": {
 		"entardecer": ["A Ana sumiu! Ela falava de uma mulher de branco na floresta...", "Por favor, se encontrar a Ana, traga ela de volta."],
-		"noite": ["Procurei a Ana a noite inteira. Ouvi alguém cantando perto da cabana.", "Não desisto dela."]},
+		"noite": ["Procurei a Ana a noite inteira. Ouvi alguém cantando perto da cabana.", "Não desisto dela."],
+		"salva": ["Você trouxe a Ana de volta! Não tenho como pagar isso.", "Fique com isto no coração: aqui você sempre terá amigos."]},
+	"npc_3": {
+		"salva": ["A Bruxa falava de um Feiticeiro sem cabeça e de uma pirâmide no deserto.", "Obrigada por me salvar. Tome cuidado lá."]},
 	"npc_13": {
 		"entardecer": ["Gaspar não voltou do cemitério. Já devia ter chegado...", "Fecho a taverna cedo hoje. Ninguém quer ficar na rua."],
 		"noite": ["Fique um pouco, aqui tem fogo e sopa.", "Lá fora... ouvi arranhões na porta."]},

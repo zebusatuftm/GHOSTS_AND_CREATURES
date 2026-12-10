@@ -363,7 +363,7 @@ func aplicar_clima(nome: String) -> void:
 		var mo: Morador = moradores[id]
 		var fora := true
 		if nome in ["noite", "maldicao"]: fora = id in NOITE_NA_RUA
-		if id == "npc_3" and nome != "dia" and nome != "amanhecer": fora = false
+		if id == "npc_3": fora = nome in ["dia", "amanhecer"] or Missoes.de("cabana") == "concluida"   # salva na cabana
 		mo.visible = fora; mo.process_mode = Node.PROCESS_MODE_INHERIT if fora else Node.PROCESS_MODE_DISABLED
 		if fora: mo.add_to_group("interagiveis")
 		elif mo.is_in_group("interagiveis"): mo.remove_from_group("interagiveis")

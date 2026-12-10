@@ -60,6 +60,11 @@ const TIPOS := {
 		"alerta": 5.0, "flutua": true, "voo": 1.0},
 	"cria": {"arquivo": "res://assets/modelos/criaturas/monstro_7.glb", "nome": "Cria do porão", "escala": 1.05,
 		"vida": 130.0, "dano": 14.0, "vel": 2.8, "golpe": 1.1, "alcance": 1.9, "raio": 0.4, "pesado": 0.4, "alerta": 8.0},
+	# Prompt 4.3 — chefe da cabana: cajado, bolas de magia roxa com aviso (braços erguidos e brilho na mão), some
+	# numa fumaça e reaparece em outro canto do porão; com metade da vida chama fantasmas.
+	"bruxa": {"arquivo": "res://assets/modelos/chefes/bruxa.glb", "nome": "A Bruxa", "escala": 1.05,
+		"vida": 650.0, "dano": 14.0, "vel": 2.6, "golpe": 1.1, "alcance": 2.2, "raio": 0.4, "pesado": 0.4,
+		"alerta": 9.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "fantasma", "feitico": 3.6, "teleporta": 9.0},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -98,6 +103,10 @@ var _raiz_t := 3.0
 var _subir := 0.0              # zumbi saindo da terra (1 → 0)
 var _aparecer := 0.0           # fantasma surgindo (0 → 1)
 var alcance_visivel := 30.0    # a fase pode diminuir (cabana: cômodos pequenos)
+var _feitico_t := 2.5
+var _conjuro := -1.0           # Bruxa preparando a magia (aviso)
+var _tele_t := 9.0
+var _mao: OmniLight3D          # brilho na mão durante o conjuro
 var mesmo_andar := false       # cabana: só acorda com o herói no mesmo andar (não pelo piso do porão)
 
 func _init(tipo_: String, pos: Vector3, yaw := 0.0, bando_ := "") -> void:
@@ -123,6 +132,11 @@ func _ready() -> void:
 	if dados.get("flutua", false):   # luz azulada fraca em volta do fantasma
 		var lf := OmniLight3D.new(); lf.light_color = Color(0.45, 0.62, 1.0); lf.light_energy = 0.7; lf.omni_range = 3.2
 		lf.shadow_enabled = false; lf.position = Vector3(0, 1.2, 0.3); modelo.add_child(lf)
+	if tipo == "bruxa":   # brilho roxo da magia (e na mão quando conjura)
+		var lb := OmniLight3D.new(); lb.light_color = Color(0.7, 0.35, 1.0); lb.light_energy = 1.0; lb.omni_range = 4.5
+		lb.shadow_enabled = false; lb.position = Vector3(0, 2.0, 0.5); modelo.add_child(lb)
+		_mao = OmniLight3D.new(); _mao.light_color = Color(0.8, 0.4, 1.0); _mao.light_energy = 0.0; _mao.omni_range = 3.0
+		_mao.shadow_enabled = false; _mao.position = Vector3(0.35, 1.9, 0.4); modelo.add_child(_mao)
 	if tipo == "druida":   # brilho verde da magia escura (sem ele o Druida some no escuro)
 		var l := OmniLight3D.new(); l.light_color = Color(0.45, 1.0, 0.35); l.light_energy = 1.3; l.omni_range = 5.5
 		l.shadow_enabled = false; l.position = Vector3(0.5, 2.2, 0.6); modelo.add_child(l)
@@ -132,7 +146,8 @@ func _ready() -> void:
 func reiniciar() -> void:
 	if estado == "morto": return
 	vida = dados.vida; estado = "dormindo"; _golpe_t = -1.0; _atordoado = 0.0; _espera_ataque = randf_range(0.8, 2.0)
-	_invocou = false; _raiz_t = 3.0
+	_invocou = false; _raiz_t = 3.0; _feitico_t = 2.5; _conjuro = -1.0; _tele_t = dados.get("teleporta", 9.0)
+	if _mao: _mao.light_energy = 0.0
 	global_position = casa; _yaw = casa_yaw; velocity = Vector3.ZERO
 	anim.one_shot = ""; anim.set_state("idle")
 	if is_in_group("alvos"): remove_from_group("alvos")
@@ -192,7 +207,7 @@ func lancar_raizes() -> void:
 ## Rainha-aranha / Druida com metade da vida chamam ajuda (duas aranhas / dois duendes).
 func _invocar() -> void:
 	_invocou = true
-	Events.toast.emit("%s chama %s!" % [nome, "os duendes" if dados.invoca == "duende" else "as filhas"], "aviso")
+	Events.toast.emit("%s chama %s!" % [nome, {"duende": "os duendes", "aranha": "as filhas", "fantasma": "os fantasmas"}.get(dados.invoca, "ajuda")], "aviso")
 	for k in 2:
 		var a := TAU * k / 2.0 + randf()
 		var pos := global_position + Vector3(cos(a), 0.0, sin(a)) * 3.0 + Vector3(0, 0.5, 0)
@@ -252,6 +267,16 @@ func _physics_process(dt: float) -> void:
 			_raiz_t -= dt
 			if _raiz_t <= 0.0 and _golpe_t < 0.0:
 				lancar_raizes(); _raiz_t = dados.raizes * (0.6 if _invocou else 1.0)
+		if dados.has("feitico") and _golpe_t < 0.0:
+			_feitico_t -= dt; _tele_t -= dt
+			if _conjuro >= 0.0:   # braços erguidos, mão brilhando: aviso de que a magia vem
+				_conjuro += dt; _mao.light_energy = _conjuro * 4.0
+				if _conjuro >= 0.85: _lancar_feitico(); _conjuro = -1.0; _mao.light_energy = 0.0
+				_aplicar_movimento(dt, Vector3.ZERO, alvo_yaw, dist_cam); return
+			elif _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
+				_teletransportar(); _tele_t = dados.teleporta * (0.7 if _invocou else 1.0)
+			elif _feitico_t <= 0.0 and dist > 2.6:
+				_conjuro = 0.0; anim.play("golpe3", 1.6); _feitico_t = dados.feitico * (0.65 if _invocou else 1.0)
 		if _golpe_t >= 0.0:
 			_golpe_t += dt
 			var f := _golpe_t / dur
@@ -291,6 +316,9 @@ func _physics_process(dt: float) -> void:
 		else: quer = d.normalized() * vel * 0.32; alvo_yaw = atan2(d.x, d.z)
 	else:
 		alvo_yaw = casa_yaw
+	_aplicar_movimento(dt, quer, alvo_yaw, dist_cam)
+
+func _aplicar_movimento(dt: float, quer: Vector3, alvo_yaw: float, dist_cam: float) -> void:
 	_aviso_t = maxf(0.0, _aviso_t - dt)
 	velocity.x = quer.x + _empurrao.x; velocity.z = quer.z + _empurrao.z
 	_empurrao = _empurrao.move_toward(Vector3.ZERO, 12.0 * dt)
@@ -313,6 +341,42 @@ func _physics_process(dt: float) -> void:
 		var v := Vector2(velocity.x, velocity.z).length()
 		anim.set_state("run" if v > 3.2 else ("walk" if v > 0.3 else "idle"))
 		anim.update(dt, v / 4.2)
+
+## Bruxa: lança 1 bola de magia (3 em leque na segunda metade da luta) onde o herói está.
+func _lancar_feitico() -> void:
+	if heroi == null: return
+	var origem := global_position + Vector3(0, 1.5, 0) + Vector3(sin(_yaw), 0, cos(_yaw)) * 0.6
+	var alvo := heroi.global_position + Vector3(0, 1.0, 0)
+	var dir_base := (alvo - origem).normalized()
+	for ang in ([0.0] if not _invocou else [-0.28, 0.0, 0.28]):
+		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang)
+		get_parent().add_child(f); f.global_position = origem
+
+## Bruxa: some numa fumaça roxa e aparece em outro canto do porão (longe do herói).
+func _teletransportar() -> void:
+	var pontos: Array = get_parent().get("pontos_bruxa")
+	var melhor: Vector3 = global_position; var md := -1.0
+	for pt in pontos:
+		var d: float = (pt as Vector3).distance_to(heroi.global_position) + randf() * 3.0
+		if d > md and (pt as Vector3).distance_to(global_position) > 2.0: md = d; melhor = pt
+	_fumaca(global_position)
+	global_position = melhor + Vector3(0, 0.05, 0); velocity = Vector3.ZERO
+	_fumaca(global_position)
+	if atacante == self: atacante = null
+
+func _fumaca(pos: Vector3) -> void:
+	var p2 := CPUParticles3D.new(); p2.amount = 18; p2.lifetime = 1.0; p2.one_shot = true; p2.explosiveness = 0.9
+	var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); p2.mesh = q
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.albedo_color = Color(0.45, 0.25, 0.6, 0.55); m.vertex_color_use_as_albedo = true
+	q.material = m
+	p2.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p2.emission_sphere_radius = 0.6
+	p2.direction = Vector3.UP; p2.spread = 60.0; p2.initial_velocity_min = 0.5; p2.initial_velocity_max = 1.6; p2.gravity = Vector3(0, 0.6, 0)
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); p2.color_ramp = g
+	get_parent().add_child(p2); p2.global_position = pos + Vector3(0, 1.0, 0); p2.emitting = true
+	var l := OmniLight3D.new(); l.light_color = Color(0.7, 0.35, 1.0); l.light_energy = 2.5; l.omni_range = 5.0; p2.add_child(l)
+	get_tree().create_timer(1.5, false).timeout.connect(p2.queue_free)
 
 func _voltar() -> void:
 	estado = "voltando"; _golpe_t = -1.0

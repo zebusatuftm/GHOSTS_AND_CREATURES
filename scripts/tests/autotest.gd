@@ -49,6 +49,7 @@ func _run() -> void:
 		"floresta_druida": await _floresta_druida()
 		"cabana": await _cabana()
 		"cabana_inimigos": await _cabana_inimigos()
+		"cabana_bruxa": await _cabana_bruxa()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -683,14 +684,17 @@ func _cabana_inimigos() -> void:
 	for cr in c.criaturas: if (cr as Criatura).bando == "quintal" and (cr as Criatura).estado == "luta": n0 += 1
 	check(n0 == 3, "o bando do quintal acordou junto (%d)" % n0)
 	var quintal: Array = c.criaturas.filter(func(x): return x.bando == "quintal")
+	var sala: Array = c.criaturas.filter(func(x): return x.bando == "sala")
+	for x in sala: x.set_physics_process(false)   # a luta pode chegar perto da parede da sala: testa os fantasmas depois
 	var tl := await _lutar(h, quintal, 60.0)
+	for x in sala: x.set_physics_process(true)
 	check(quintal.all(func(x): return x.estado == "morto"), "vencer os zumbis do quintal lutando (%.0f s)" % tl)
 	# sustos: a porta bate ao entrar; os fantasmas da sala aparecem
 	h.vida = h.vida_max; h.spawn(Vector3(-2.5, 0.1, 8.6), 0.0); await _fisica(0.3)
 	Input.action_press("move_forward"); await _fisica(1.0); Input.action_release("move_forward"); await _fisica(0.3)
 	check(c.sustos.has("porta"), "susto: a porta bate ao entrar")
 	var f1: Criatura = c.criaturas[3]
-	check(f1.estado == "luta" and f1.modelo.visible, "fantasma aparece na sala")
+	check(f1.estado == "luta" and f1.modelo.visible, "fantasma aparece na sala (%s, %s, %.1f m)" % [f1.tipo, f1.estado, f1.global_position.distance_to(h.global_position)])
 	await _fisica(1.0)
 	h.visible = true
 	await shot("cabana_fantasmas")
@@ -729,6 +733,82 @@ func _cabana_inimigos() -> void:
 	h.invulneravel = 0.0; h.receber_dano(9999.0); check(h.morto, "o herói cai na luta"); await _fisica(3.6)
 	check(not h.morto and h.global_position.distance_to(Cabana.ESCADA) < 1.8, "ao cair no porão, volta no alto da escada")
 	check(cria.estado == "dormindo", "inimigos voltam ao lugar quando o herói cai")
+	main.voltar_menu()
+
+## Chefe da cabana (Prompt 4.3): a Bruxa no porão — magia com aviso que dá para desviar, some na fumaça e reaparece,
+## chama fantasmas na metade da vida, luta real até o fim; Ana libertada; volta ao vilarejo à noite com a Ana lá.
+func _cabana_bruxa() -> void:
+	var main := get_parent()
+	Missoes.reiniciar(); Missoes.estado["floresta"] = "concluida"; Missoes._atualizar(); Missoes.estado["cabana"] = "ativa"
+	var c: Cabana = main.iniciar_cabana("guerreiro_6")
+	await _fisica(0.8)
+	var h: Heroi = c.heroi
+	var bx: Criatura = c.bruxa
+	check(bx != null and bx.estado == "dormindo", "a Bruxa espera no porão")
+	check(c.ana != null and not c.ana.is_in_group("interagiveis"), "a Ana está presa no porão")
+	for cr in c.criaturas:   # deixa só a Bruxa (os outros já têm teste próprio)
+		if cr != bx: (cr as Criatura).receber_dano(9999.0)
+	c.sustos["porta"] = true; c.sustos["corredor"] = true
+	h.spawn(Vector3(1.2, Cabana.PORAO_Y + 0.2, 0.8), 0.0); await _fisica(0.3)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	await _fisica(0.3)
+	check(bx.estado == "luta", "no porão, a Bruxa acorda")
+	check(c.barra_chefe.visible and c._barra_nome.text == "A Bruxa", "barra de vida da Bruxa no topo")
+	# magia: braços erguidos (aviso) e depois a bola roxa voa até onde o herói estava
+	bx._tele_t = 99.0; bx._feitico_t = 0.0; h.vida = h.vida_max
+	await _fisica(0.4)
+	check(bx._conjuro >= 0.0, "a Bruxa ergue os braços antes da magia (aviso)")
+	await shot("bruxa_conjura")
+	await _fisica(0.6)
+	var fs := get_tree().get_nodes_in_group("feiticos")
+	check(fs.size() >= 1, "a bola de magia é lançada")
+	await _fisica(0.25)
+	await shot("bruxa_feitico")
+	await _fisica(1.2)
+	check(h.vida < h.vida_max, "parado, o herói leva a magia (%.0f de vida)" % h.vida)
+	# desviar: a esquiva dá invulnerabilidade e a bola passa
+	h.vida = h.vida_max; bx._feitico_t = 0.0
+	for k in 16:
+		h.invulneravel = 0.3; await _fisica(0.1)
+	check(h.vida == h.vida_max, "na esquiva a magia passa sem ferir")
+	bx._feitico_t = 99.0
+	# some na fumaça e reaparece em outro canto
+	var p0 := bx.global_position
+	bx._tele_t = 0.0
+	for k in 20:
+		await _fisica(0.1)
+		if bx.global_position.distance_to(p0) > 2.0: break
+	check(bx.global_position.distance_to(p0) > 2.0, "a Bruxa some na fumaça e reaparece longe (%.1f m)" % bx.global_position.distance_to(p0))
+	await shot("bruxa_fumaca")
+	bx._tele_t = 99.0
+	# metade da vida: chama fantasmas
+	var antes := c.criaturas.size()
+	bx.receber_dano(bx.dados.vida * 0.55, h.global_position); await _fisica(0.3)
+	var novos: Array = c.criaturas.slice(antes)
+	check(novos.size() == 2 and novos.all(func(x): return x.dados.get("flutua", false)), "com metade da vida, chama dois fantasmas")
+	await _fisica(1.0)
+	var m := await _medir("luta com a Bruxa")
+	await shot("bruxa_fase2")
+	for n in novos: (n as Criatura).receber_dano(9999.0)
+	bx._feitico_t = 4.0; bx._tele_t = 9.0
+	var tt := await _lutar(h, [bx], 120.0)
+	check(bx.estado == "morto", "o herói vence a Bruxa (%.0f s)" % tt)
+	check(Missoes.de("cabana") == "concluida", "missão da cabana concluída")
+	await _fisica(2.8)
+	check(c.ana.is_in_group("interagiveis") and c.placa_fim != null and not c.barra_chefe.visible, "Ana livre, placa de volta, barra some")
+	h.spawn(c.ana.global_position + Vector3(-1.2, 0.3, 1.0), 0.0); await _fisica(0.4)
+	check(c._perto == c.ana, "dá para falar com a Ana")
+	await shot("bruxa_ana_livre")
+	await _apertar("interact"); await _fisica(0.3)
+	check(c.conversa.caixa.visible, "a Ana agradece e conta da pirâmide")
+	await _conversar_ate_fim(c)
+	h.spawn(c.placa_fim.global_position + Vector3(-0.8, 0.5, 1.2), 0.0); await _fisica(0.5)
+	await _apertar("interact"); await _fisica(0.8)
+	var v = main.fase
+	check(v is Vilarejo and v.clima == "noite", "volta ao vilarejo, agora à noite")
+	if v is Vilarejo: check(v.moradores["npc_3"].visible, "a Ana está de volta no vilarejo")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m.x <= lim.x and m.y <= lim.y, "desempenho na luta com a Bruxa (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m.x, m.y / 1000])
 	main.voltar_menu()
 
 func _floresta() -> void:

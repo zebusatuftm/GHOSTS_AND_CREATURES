@@ -41,7 +41,19 @@ const CRIATURAS := [
 	["espectro", Vector3(5.2, 0, -8.6), ""],
 	["fada_ma", Vector3(-1.8, 0, -8.0), ""],
 	["cria", Vector3(2.0, PORAO_Y, -8.4), "porao"], ["zumbi_mulher", Vector3(6.6, PORAO_Y, 0.6), "porao"],
+	["bruxa", Vector3(3.6, PORAO_Y, -6.2), "porao"],
 ]
+## Cantos do porão onde a Bruxa reaparece depois de sumir na fumaça (Prompt 4.3).
+var pontos_bruxa := [Vector3(1.0, PORAO_Y, -9.0), Vector3(6.9, PORAO_Y, -9.0), Vector3(1.0, PORAO_Y, 0.9),
+	Vector3(3.6, PORAO_Y, -7.0), Vector3(1.0, PORAO_Y, -5.6)]
+const ANA_POS := Vector3(7.0, PORAO_Y, -9.1)
+var bruxa: Criatura
+var ana: Node3D                    # a noiva do Lucas, presa no porão
+var ana_livre := false
+var placa_fim: StaticBody3D
+var barra_chefe: VBoxContainer
+var _barra_nome: Label
+var _barra_vida: ProgressBar
 var criaturas: Array = []
 var volta := SPAWN                 # ponto de volta quando o herói cai (passa a ser a sala depois de entrar)
 var sustos := {}                   # sustos que já aconteceram
@@ -78,6 +90,7 @@ func _ready() -> void:
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
+	_barra_do_chefe(camada)
 	placa_volta = _placa(Vector3(0.4, 0, 20.0), 200.0, "Voltar ao vilarejo")
 	Events.toast.emit("A cabana abandonada. Dizem que a Bruxa canta no porão.", "aviso")
 
@@ -350,6 +363,8 @@ func _criaturas() -> void:
 		var cr := Criatura.new(c[0], c[1] + Vector3(0, 0.05, 0), randf() * TAU, c[2])
 		cr.heroi = heroi; cr.alcance_visivel = 18.0; cr.mesmo_andar = true
 		add_child(cr); criaturas.append(cr)
+		if c[0] == "bruxa": bruxa = cr; cr.morreu.connect(func(_c): _bruxa_vencida())
+	_ana()
 	# a "mulher de branco" (aparição, não luta): espera no fim do corredor
 	mulher_branco = AnimShader.new("res://assets/modelos/criaturas/fantasma_4.glb", 2,
 		{"forca_base": 0.16, "forca_borda": 0.8})
@@ -396,6 +411,53 @@ func _sustos(dt: float) -> void:
 		Events.toast.emit("O fogo da lareira apaga sozinho. Lá embaixo, alguém canta.", "aviso")
 	if not sustos.has("porao") and h.y < PORAO_Y + 1.0:
 		sustos["porao"] = true; volta = Vector3(0.2, 0.1, -4.0)   # volta no alto da escada (de frente para ela)
+		if not ana_livre: Events.toast.emit("A Ana está presa no canto do porão! A Bruxa canta para ela...", "aviso")
+
+# ------------------------------------------------------------------ CHEFE: A BRUXA (Prompt 4.3)
+## A Ana fica no canto do porão, de joelhos, com correntes (só fala depois que a Bruxa cai).
+func _ana() -> void:
+	var pa := Personagem.criar("npc_3"); ana = Node3D.new(); ana.name = "Ana"; add_child(ana)
+	ana.position = ANA_POS; ana.rotation.y = deg_to_rad(-140)
+	ana.add_child(pa.root); pa.root.scale = Vector3.ONE * 0.93
+	ana.set_meta("anim", pa.anim); (pa.anim as Object).call("set_state", "defeat")
+	ana.set_meta("titulo", "Falar com a Ana")
+	var ferro := Materiais.pegar("Ferro")
+	for k in 2:   # correntes presas na parede
+		var cor := MeshInstance3D.new(); var cil := CylinderMesh.new(); cil.top_radius = 0.025; cil.bottom_radius = 0.025; cil.height = 1.4
+		cor.mesh = cil; cor.material_override = ferro; cor.position = Vector3(7.3 + k * 0.4 - 0.2, PORAO_Y + 1.1, -9.75); cor.rotation.x = 0.5
+		add_child(cor)
+
+func _barra_do_chefe(camada: CanvasLayer) -> void:
+	barra_chefe = VBoxContainer.new(); barra_chefe.visible = false
+	barra_chefe.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); barra_chefe.custom_minimum_size = Vector2(520, 0)
+	barra_chefe.position = Vector2(-260, 78)
+	_barra_nome = Label.new(); _barra_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_barra_nome.add_theme_font_size_override("font_size", 22); _barra_nome.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
+	_barra_nome.add_theme_color_override("font_outline_color", Color.BLACK); _barra_nome.add_theme_constant_override("outline_size", 6)
+	barra_chefe.add_child(_barra_nome)
+	_barra_vida = ProgressBar.new(); _barra_vida.show_percentage = false; _barra_vida.custom_minimum_size = Vector2(520, 14)
+	var fundo := StyleBoxFlat.new(); fundo.bg_color = Color(0.08, 0.06, 0.06, 0.85); fundo.set_border_width_all(1); fundo.border_color = Color(0.5, 0.42, 0.3)
+	var cheio := StyleBoxFlat.new(); cheio.bg_color = Color(0.45, 0.12, 0.5)
+	_barra_vida.add_theme_stylebox_override("background", fundo); _barra_vida.add_theme_stylebox_override("fill", cheio)
+	barra_chefe.add_child(_barra_vida)
+	camada.add_child(barra_chefe)
+
+func _atualizar_barra() -> void:
+	var luta := bruxa != null and bruxa.estado == "luta"
+	barra_chefe.visible = luta and hud.visible
+	if luta: _barra_nome.text = bruxa.nome; _barra_vida.max_value = bruxa.dados.vida; _barra_vida.value = bruxa.vida
+
+## Bruxa vencida: os bichos do porão se desfazem, a Ana fica livre e aparece a placa de volta.
+func _bruxa_vencida() -> void:
+	Missoes.concluir("cabana")
+	for c in criaturas:
+		var cr := c as Criatura
+		if cr != bruxa and cr.estado != "morto" and cr.global_position.y < -1.0: cr._morrer()
+	for f in get_tree().get_nodes_in_group("feiticos"): f.queue_free()
+	ana_livre = true; ana.add_to_group("interagiveis"); (ana.get_meta("anim") as Object).call("set_state", "idle")
+	placa_fim = _placa(Vector3(7.4, PORAO_Y, -1.2), 160.0, "Voltar ao vilarejo com a Ana")
+	get_tree().create_timer(2.5, false).timeout.connect(func():
+		Events.toast.emit("As correntes da Ana caem. Fale com ela e voltem ao vilarejo.", "aviso"))
 
 # ------------------------------------------------------------------ JOGO
 func _physics_process(dt: float) -> void:
@@ -407,6 +469,7 @@ func _physics_process(dt: float) -> void:
 		var dentro := cp.x > -8.0 and cp.x < 8.0 and cp.z > -10.0 and cp.z < 8.0
 		if _panos.size() and _panos[0].visible != dentro:
 			for q in _panos: q.visible = dentro
+	if ana: (ana.get_meta("anim") as Object).call("update", dt, 0.0)
 	if heroi == null or heroi.morto: return
 	_sustos(dt)
 	if conversa.ocupada(): conversa.mostrar_dica(""); return
@@ -415,6 +478,12 @@ func _physics_process(dt: float) -> void:
 		if (n2 as Node3D).global_position.distance_to(heroi.global_position) < 2.4: perto = n2
 	_perto = perto
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
-	if perto == placa_volta and Input.is_action_just_pressed("interact"):
+	_atualizar_barra()
+	if perto == ana and Input.is_action_just_pressed("interact"):
+		conversa.falar("Ana", ["Você... você me achou! A Bruxa me levou da floresta, disse que eu seria a noiva dela no túmulo.",
+			"Ela falava de um Feiticeiro sem cabeça... e de uma pirâmide no deserto. O mal vem de lá.",
+			"Me leve para casa, por favor. O Lucas deve estar desesperado."])
+		return
+	if (perto == placa_volta or perto == placa_fim) and Input.is_action_just_pressed("interact"):
 		var main := get_parent()
 		if main and main.has_method("iniciar_vilarejo"): main.iniciar_vilarejo.call_deferred(heroi.nome_heroi, Missoes.clima_vilarejo(), "norte")
