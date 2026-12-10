@@ -6,12 +6,14 @@ extends RefCounted
 ## Estrutura: raiz (o dono gira em Y) → pivo (inclina no golpe e na queda) → modelo centrado com os pés no chão.
 
 const SHADER := preload("res://shaders/corpo_animado.gdshader")
+const SHADER_FANTASMA := preload("res://shaders/corpo_fantasma.gdshader")   # modo 2: flutua, meio transparente
 
 var raiz: Node3D
 var pivo: Node3D
 var state := "idle"
 var one_shot := ""
 var mats: Array[ShaderMaterial] = []
+var veu: ShaderMaterial         # fantasma (modo 2): luz azulada por cima do modelo original
 var freq := 1.0                 # passos mais lentos para bichos grandes
 var _t := 0.0
 var _dur := 1.0
@@ -30,6 +32,17 @@ func _init(arquivo: String, modo := 0, opcoes := {}) -> void:
 		var a: AABB = _rel(mi, m) * (mi as MeshInstance3D).get_aabb()
 		caixa = a if primeiro else caixa.merge(a); primeiro = false
 	m.position = -Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
+	if modo == 2:   # fantasma: modelo intacto + véu azulado translúcido por cima (next_pass)
+		veu = ShaderMaterial.new(); veu.shader = SHADER_FANTASMA
+		for k in opcoes: veu.set_shader_parameter(k, opcoes[k])
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var malha: MeshInstance3D = mi
+			for s in malha.mesh.get_surface_count():
+				var orig := malha.get_active_material(s)
+				if orig == null: continue
+				var dup: Material = orig.duplicate(); dup.next_pass = veu
+				malha.set_surface_override_material(s, dup)
+		return
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		var malha: MeshInstance3D = mi
 		var aabb := malha.get_aabb()
@@ -58,6 +71,11 @@ static func _rel(n: Node3D, topo: Node3D) -> Transform3D:
 
 func set_state(s: String) -> void: state = s
 
+## Fantasmas: 0 visível .. 1 sumido.
+func sumir(f: float) -> void:
+	if veu: veu.set_shader_parameter("sumir", f)
+	pivo.visible = f < 0.9   # o modelo aparece inteiro (sem mudar a forma); o véu acende e apaga
+
 func play(nome: String, dur: float) -> void:
 	one_shot = nome; _t = 0.0; _dur = maxf(dur, 0.05)
 	if nome == "hurt": _tremor = 1.0
@@ -79,6 +97,7 @@ func update(dt: float, speed := 0.0) -> void:
 	_queda = move_toward(_queda, 1.0 if state == "defeat" else 0.0, dt * 1.6)
 	pivo.rotation.x = golpe * 0.12 - _queda * 1.45 * (1.0 if state == "defeat" else 0.0)
 	pivo.position.y = -_queda * 0.15
+	if veu: veu.set_shader_parameter("tremor", _tremor)
 	for sm in mats:
 		sm.set_shader_parameter("fase", _fase); sm.set_shader_parameter("passo", _passo)
 		sm.set_shader_parameter("golpe", golpe); sm.set_shader_parameter("tremor", _tremor)

@@ -29,7 +29,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **3.4** Chefe: Druida Corrompido. ✅ (Bloco 3 completo)
 
 ## Bloco 4 — Fase 3: Cabana
-- **4.1** Cenário pela referência + autocrítica. ✅ **4.2** Fantasmas, sustos e zumbis. **4.3** Chefe: Bruxa.
+- **4.1** Cenário pela referência + autocrítica. ✅ **4.2** Fantasmas, sustos e zumbis. ✅ **4.3** Chefe: Bruxa.
 
 ## Bloco 5 — Fase 4: Pirâmide
 - **5.1** Acampamento do Feiticeiro (por fora) + titã. **5.2** Túmulo (múmias, esqueletos, armadilhas) + autocrítica

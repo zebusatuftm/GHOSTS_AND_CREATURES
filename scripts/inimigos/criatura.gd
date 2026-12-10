@@ -33,6 +33,33 @@ const TIPOS := {
 	"druida": {"arquivo": "res://assets/modelos/chefes/druida.glb", "nome": "Druida Corrompido", "escala": 1.25,
 		"vida": 600.0, "dano": 15.0, "vel": 2.8, "golpe": 1.2, "alcance": 2.6, "raio": 0.5, "pesado": 0.5,
 		"alerta": 15.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "duende", "raizes": 6.5},
+	# Prompt 4.2 — cabana: zumbis saem da terra ("levanta"); fantasmas flutuam, atravessam paredes e só aparecem
+	# quando acordam ("flutua", corpo meio transparente com brilho frio); palhaço e cria do porão esperam no escuro.
+	"zumbi": {"arquivo": "res://assets/modelos/criaturas/zumbi_velho.glb", "nome": "Zumbi", "escala": 1.0,
+		"vida": 90.0, "dano": 12.0, "vel": 1.5, "golpe": 1.3, "alcance": 1.7, "raio": 0.35, "pesado": 0.3,
+		"alerta": 7.5, "levanta": true},
+	"zumbi_mulher": {"arquivo": "res://assets/modelos/criaturas/zumbi_mulher.glb", "nome": "Zumbi", "escala": 0.95,
+		"vida": 80.0, "dano": 11.0, "vel": 1.7, "golpe": 1.2, "alcance": 1.7, "raio": 0.35, "pesado": 0.3,
+		"alerta": 7.5, "levanta": true},
+	"palhaco": {"arquivo": "res://assets/modelos/criaturas/goblin_palhaco.glb", "nome": "Goblin palhaço", "escala": 0.85,
+		"vida": 70.0, "dano": 10.0, "vel": 4.4, "golpe": 0.7, "alcance": 1.5, "raio": 0.3, "pesado": 0.2, "alerta": 4.5},
+	"fantasma": {"arquivo": "res://assets/modelos/criaturas/fantasma.glb", "modo": 2, "nome": "Fantasma", "escala": 1.0,
+		"vida": 50.0, "dano": 9.0, "vel": 2.6, "golpe": 1.0, "alcance": 1.6, "raio": 0.3, "pesado": 0.3,
+		"alerta": 6.0, "flutua": true},
+	"fantasma_2": {"arquivo": "res://assets/modelos/criaturas/fantasma_3.glb", "modo": 2, "nome": "Alma penada",
+		"escala": 1.0, "vida": 60.0, "dano": 10.0, "vel": 2.4, "golpe": 1.0, "alcance": 1.6, "raio": 0.3, "pesado": 0.3,
+		"alerta": 6.0, "flutua": true},
+	"capa": {"arquivo": "res://assets/modelos/criaturas/capa_flutuante.glb", "modo": 2, "nome": "Capa assombrada",
+		"escala": 1.0, "vida": 70.0, "dano": 11.0, "vel": 3.0, "golpe": 0.9, "alcance": 1.7, "raio": 0.3, "pesado": 0.4,
+		"alerta": 4.0, "flutua": true},
+	"espectro": {"arquivo": "res://assets/modelos/criaturas/phantom.glb", "modo": 2, "nome": "Espectro", "escala": 1.05,
+		"vida": 110.0, "dano": 14.0, "vel": 2.6, "golpe": 1.2, "alcance": 1.9, "raio": 0.35, "pesado": 0.5,
+		"alerta": 4.0, "flutua": true, "firme": true},
+	"fada_ma": {"arquivo": "res://assets/modelos/criaturas/fada_ma.glb", "modo": 2, "nome": "Fada sombria", "escala": 0.6,
+		"vida": 45.0, "dano": 8.0, "vel": 4.0, "golpe": 0.8, "alcance": 1.4, "raio": 0.25, "pesado": 0.2,
+		"alerta": 5.0, "flutua": true, "voo": 1.0},
+	"cria": {"arquivo": "res://assets/modelos/criaturas/monstro_7.glb", "nome": "Cria do porão", "escala": 1.05,
+		"vida": 130.0, "dano": 14.0, "vel": 2.8, "golpe": 1.1, "alcance": 1.9, "raio": 0.4, "pesado": 0.4, "alerta": 8.0},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -68,11 +95,16 @@ var _aviso_t := 0.0
 var _invocou := false
 var _patrulha_ida := true
 var _raiz_t := 3.0
+var _subir := 0.0              # zumbi saindo da terra (1 → 0)
+var _aparecer := 0.0           # fantasma surgindo (0 → 1)
+var alcance_visivel := 30.0    # a fase pode diminuir (cabana: cômodos pequenos)
+var mesmo_andar := false       # cabana: só acorda com o herói no mesmo andar (não pelo piso do porão)
 
 func _init(tipo_: String, pos: Vector3, yaw := 0.0, bando_ := "") -> void:
 	tipo = tipo_; dados = TIPOS[tipo]; nome = dados.nome; bando = bando_
 	casa = pos; casa_yaw = yaw; name = "Criatura_" + tipo
 	collision_layer = Camadas.INIMIGO; collision_mask = Camadas.MUNDO | Camadas.JOGADOR
+	if dados.get("flutua", false): collision_mask = Camadas.JOGADOR   # fantasma atravessa paredes
 
 func _ready() -> void:
 	var s: float = dados.escala
@@ -86,8 +118,11 @@ func _ready() -> void:
 	modelo.scale = Vector3.ONE * s
 	_malhas = modelo.find_children("*", "MeshInstance3D", true, false)
 	for mi in _malhas:
-		(mi as GeometryInstance3D).visibility_range_end = 30.0   # à noite, mais longe que isso nem se vê
+		(mi as GeometryInstance3D).visibility_range_end = alcance_visivel   # à noite, mais longe que isso nem se vê
 	_lado = 1.0 if randf() < 0.5 else -1.0
+	if dados.get("flutua", false):   # luz azulada fraca em volta do fantasma
+		var lf := OmniLight3D.new(); lf.light_color = Color(0.45, 0.62, 1.0); lf.light_energy = 0.7; lf.omni_range = 3.2
+		lf.shadow_enabled = false; lf.position = Vector3(0, 1.2, 0.3); modelo.add_child(lf)
 	if tipo == "druida":   # brilho verde da magia escura (sem ele o Druida some no escuro)
 		var l := OmniLight3D.new(); l.light_color = Color(0.45, 1.0, 0.35); l.light_energy = 1.3; l.omni_range = 5.5
 		l.shadow_enabled = false; l.position = Vector3(0.5, 2.2, 0.6); modelo.add_child(l)
@@ -102,12 +137,20 @@ func reiniciar() -> void:
 	anim.one_shot = ""; anim.set_state("idle")
 	if is_in_group("alvos"): remove_from_group("alvos")
 	if atacante == self: atacante = null
+	# zumbis ficam embaixo da terra e fantasmas invisíveis até acordar (susto e economia de desenho)
+	_subir = 0.0; _aparecer = 0.0
+	if dados.get("levanta", false):
+		modelo.position.y = -2.1 * dados.escala; modelo.visible = false; collision_layer = 0
+	if dados.get("flutua", false):
+		modelo.visible = false; collision_layer = 0; (anim as AnimShader).sumir(1.0)
 
 func vivo() -> bool: return estado == "luta" or estado == "voltando"
 
 func acordar() -> void:
 	if estado != "dormindo": return
 	estado = "luta"; add_to_group("alvos")
+	if dados.get("levanta", false): _subir = 1.0; modelo.visible = true
+	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
 	if dados.get("invencivel", false): Events.toast.emit("Lira: Corra! Esse gigante não pode ser vencido!", "aviso")
 	_espera_ataque = randf_range(0.6, 1.8)
 	if bando != "":
@@ -172,7 +215,8 @@ func _physics_process(dt: float) -> void:
 	var dist_cam := global_position.distance_to(cam.global_position) if cam else 0.0
 	if estado == "morto":
 		_morto_t += dt
-		if _morto_t > 4.0: modelo.position.y -= dt * 0.25      # afunda no chão e some
+		if dados.get("flutua", false): (anim as AnimShader).sumir(minf(1.0, _morto_t / 1.5))   # fantasma se desfaz
+		elif _morto_t > 4.0: modelo.position.y -= dt * 0.25      # afunda no chão e some
 		if _morto_t > 7.0:
 			visible = false; set_physics_process(false)
 			if p.has("rig"): (p.rig as Node).set_process(false)
@@ -181,9 +225,19 @@ func _physics_process(dt: float) -> void:
 	var quer := Vector3.ZERO
 	var alvo_yaw := _yaw
 	var vel: float = dados.vel
+	if _subir > 0.0:   # zumbi saindo da terra: não anda nem ataca até terminar
+		_subir = maxf(0.0, _subir - dt / 1.6)
+		modelo.position.y = -2.1 * dados.escala * _subir * _subir
+		modelo.rotation.z = sin(_subir * 9.0) * 0.12 * _subir
+		if _subir == 0.0: collision_layer = Camadas.INIMIGO
+		if heroi: _yaw = lerp_angle(_yaw, atan2(heroi.global_position.x - global_position.x, heroi.global_position.z - global_position.z), dt * 3.0)
+		modelo.rotation.y = _yaw; anim.update(dt, 0.0)
+		return
+	if _aparecer > 0.0 and _aparecer < 1.0:
+		_aparecer = minf(1.0, _aparecer + dt / 0.8); (anim as AnimShader).sumir(1.0 - _aparecer)
 	if heroi and not heroi.morto:
 		var dh := heroi.global_position - global_position; dh.y = 0
-		if estado == "dormindo" and dh.length() < dados.alerta: acordar()
+		if estado == "dormindo" and dh.length() < dados.alerta and (not mesmo_andar or absf(heroi.global_position.y - global_position.y) < 2.2): acordar()
 		if estado == "luta" and heroi.global_position.distance_to(casa) > dados.get("volta", VOLTA_LONGE): _voltar()
 		if estado == "luta" and dados.has("desiste") and dh.length() > dados.desiste: _voltar()
 	elif estado == "luta": _voltar()
@@ -240,7 +294,10 @@ func _physics_process(dt: float) -> void:
 	_aviso_t = maxf(0.0, _aviso_t - dt)
 	velocity.x = quer.x + _empurrao.x; velocity.z = quer.z + _empurrao.z
 	_empurrao = _empurrao.move_toward(Vector3.ZERO, 12.0 * dt)
-	if not is_on_floor(): velocity.y -= GRAVIDADE * dt
+	if dados.get("flutua", false):   # flutua acima do chão de casa, subindo e descendo devagar
+		var alvo_y: float = casa.y + dados.get("voo", 0.3) + sin(Time.get_ticks_msec() * 0.002 + casa.x) * 0.12
+		velocity.y = (alvo_y - global_position.y) * 3.0
+	elif not is_on_floor(): velocity.y -= GRAVIDADE * dt
 	else: velocity.y = -1.0
 	move_and_slide()
 	_yaw = lerp_angle(_yaw, alvo_yaw, 1.0 - exp(-8.0 * dt))

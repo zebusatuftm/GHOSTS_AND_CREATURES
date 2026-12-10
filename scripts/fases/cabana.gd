@@ -30,6 +30,24 @@ const PAREDES := [
 	[-0.5, -6, 8, -6, []],                                                                 # escada | banheiro
 ]
 
+## Inimigos (Prompt 4.2): [tipo, posição, bando]. Zumbis saem da terra no quintal; fantasmas aparecem nos cômodos
+## (atravessam paredes); o palhaço espera na cozinha escura; no porão, a cria e mais uma zumbi (a Bruxa no 4.3).
+const CRIATURAS := [
+	["zumbi", Vector3(-8.5, 0, 12.5), "quintal"], ["zumbi_mulher", Vector3(5.5, 0, 13.0), "quintal"],
+	["zumbi", Vector3(10.5, 0, 9.5), "quintal"],
+	["fantasma", Vector3(-5.6, 0, 4.6), "sala"], ["fantasma_2", Vector3(2.2, 0, 5.0), "sala"],
+	["palhaco", Vector3(6.6, 0, 0.6), ""],
+	["capa", Vector3(-6.0, 0.4, -8.3), ""],
+	["espectro", Vector3(5.2, 0, -8.6), ""],
+	["fada_ma", Vector3(-1.8, 0, -8.0), ""],
+	["cria", Vector3(2.0, PORAO_Y, -8.4), "porao"], ["zumbi_mulher", Vector3(6.6, PORAO_Y, 0.6), "porao"],
+]
+var criaturas: Array = []
+var volta := SPAWN                 # ponto de volta quando o herói cai (passa a ser a sala depois de entrar)
+var sustos := {}                   # sustos que já aconteceram
+var porta_frente: Node3D
+var mulher_branco: AnimShader      # aparição no fim do corredor
+var _mulher_t := -1.0
 var heroi: Heroi
 var hud: Control
 var conversa: Conversa
@@ -55,9 +73,8 @@ func _ready() -> void:
 	_mobilia()
 	add_child(heroi)
 	heroi.spawn(SPAWN, 0.0)
-	heroi.morreu.connect(func():
-		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
-		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(SPAWN, 0.0)))
+	heroi.morreu.connect(_heroi_caiu)
+	_criaturas()
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
@@ -237,7 +254,7 @@ func _mobilia() -> void:
 	colocar("janela_tabuas_b", Vector3(-5.5, 1.575, -9.95), 0)
 	colocar("janela_tabuas_b", Vector3(7.95, 1.575, 4.5), -90)
 	# portas velhas (entreabertas)
-	colocar("porta_velha", Vector3(-3.05, 0, 8.0), 200)
+	porta_frente = colocar("porta_velha", Vector3(-3.05, 0, 8.0), 200)
 	colocar("porta_velha", Vector3(-3.0, 0, -5.45), -70)
 	colocar("porta_velha", Vector3(-0.5, 0, -7.45), 120)
 	# corredor: quadro torto e teias
@@ -327,10 +344,63 @@ func _ambiente() -> void:
 	lua.light_color = Color(0.58, 0.68, 0.95); lua.light_energy = 1.1; lua.light_volumetric_fog_energy = 2.5
 	lua.shadow_enabled = true; lua.directional_shadow_max_distance = 32.0; lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
+# ------------------------------------------------------------------ INIMIGOS E SUSTOS (Prompt 4.2)
+func _criaturas() -> void:
+	for c in CRIATURAS:
+		var cr := Criatura.new(c[0], c[1] + Vector3(0, 0.05, 0), randf() * TAU, c[2])
+		cr.heroi = heroi; cr.alcance_visivel = 18.0; cr.mesmo_andar = true
+		add_child(cr); criaturas.append(cr)
+	# a "mulher de branco" (aparição, não luta): espera no fim do corredor
+	mulher_branco = AnimShader.new("res://assets/modelos/criaturas/fantasma_4.glb", 2,
+		{"forca_base": 0.16, "forca_borda": 0.8})
+	mulher_branco.raiz.position = Vector3(-1.75, 0.15, -9.2); mulher_branco.raiz.visible = false; add_child(mulher_branco.raiz)
+
+func _heroi_caiu() -> void:
+	Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
+	get_tree().create_timer(2.5, false).timeout.connect(func():
+		for cr in criaturas: (cr as Criatura).reiniciar())
+	get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(volta, 0.0 if volta == SPAWN else (-PI / 2 if volta.z < -2.0 else PI)))
+
+func dentro_da_casa(p: Vector3) -> bool:
+	return p.x > -8.0 and p.x < 8.0 and p.z > -10.0 and p.z < 8.0 and p.y > -1.0
+
+## Sustos de uma vez só, pelo lugar onde o herói está.
+func _sustos(dt: float) -> void:
+	var h := heroi.global_position
+	if not sustos.has("porta") and dentro_da_casa(h) and h.z < 6.0:
+		sustos["porta"] = true; volta = Vector3(-2.5, 0.1, 6.5)
+		var tw := create_tween(); tw.tween_property(porta_frente, "rotation:y", deg_to_rad(360.0), 0.18)
+		tw.tween_interval(5.0); tw.tween_property(porta_frente, "rotation:y", deg_to_rad(200.0), 2.5)
+		Events.toast.emit("BAM! A porta bateu atrás de você.", "aviso")
+	if not sustos.has("corredor") and h.x > -3.0 and h.x < -0.5 and h.z < -2.6 and h.z > -9.0:
+		sustos["corredor"] = true; _mulher_t = 0.0; mulher_branco.raiz.visible = true; mulher_branco.sumir(1.0)
+	if _mulher_t >= 0.0:   # aparece no fim do corredor, olha, avança de repente e some na frente do herói
+		_mulher_t += dt
+		var m := mulher_branco.raiz
+		var d := h - m.global_position; d.y = 0
+		m.rotation.y = atan2(d.x, d.z)
+		if _mulher_t < 0.7: mulher_branco.sumir(1.0 - _mulher_t / 0.7)
+		elif _mulher_t < 1.8: pass
+		elif d.length() > 1.3 and _mulher_t < 3.2:
+			m.global_position += d.normalized() * minf(d.length(), 9.0 * dt); mulher_branco.set_state("run")
+		else:
+			mulher_branco.sumir(clampf((_mulher_t - 3.0) / 0.3, 0.0, 1.0))
+			if _mulher_t > 3.4:
+				_mulher_t = -1.0; m.visible = false
+				Events.toast.emit("Uma voz de moça: \"Lucas...?\" — e o corredor fica vazio.", "aviso")
+		mulher_branco.update(dt, 1.0 if _mulher_t > 1.8 else 0.0)
+	if not sustos.has("escada") and h.distance_to(ESCADA) < 2.2:
+		sustos["escada"] = true
+		var tw := create_tween(); tw.tween_property(brasas, "light_energy", 0.0, 0.4)
+		set_meta("brasas_apagadas", true)
+		Events.toast.emit("O fogo da lareira apaga sozinho. Lá embaixo, alguém canta.", "aviso")
+	if not sustos.has("porao") and h.y < PORAO_Y + 1.0:
+		sustos["porao"] = true; volta = Vector3(0.2, 0.1, -4.0)   # volta no alto da escada (de frente para ela)
+
 # ------------------------------------------------------------------ JOGO
 func _physics_process(dt: float) -> void:
 	_t += dt
-	if brasas: brasas.light_energy = 0.3 + 0.08 * sin(_t * 7.0) + 0.05 * sin(_t * 13.0)
+	if brasas and not has_meta("brasas_apagadas"): brasas.light_energy = 0.3 + 0.08 * sin(_t * 7.0) + 0.05 * sin(_t * 13.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var cp := cam.global_position
@@ -338,6 +408,7 @@ func _physics_process(dt: float) -> void:
 		if _panos.size() and _panos[0].visible != dentro:
 			for q in _panos: q.visible = dentro
 	if heroi == null or heroi.morto: return
+	_sustos(dt)
 	if conversa.ocupada(): conversa.mostrar_dica(""); return
 	var perto: Node3D = null
 	for n2 in get_tree().get_nodes_in_group("interagiveis"):

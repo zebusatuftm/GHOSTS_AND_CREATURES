@@ -99,6 +99,14 @@
   cabana" ao lado da trilha da floresta; placa de volta. Teste `cabana` 9/9 (Médio e Baixo); autocrítica 5,5/10 em
   `docs/capturas/cabana/`. Desempenho: Médio 367 chamadas / 553 mil; Baixo 482 / 573 mil.
 
+- 2026-12-10 — **Prompt 4.2**: inimigos e sustos da Cabana. Zumbis (`zumbi_velho`, `zumbi_mulher`) saem da terra
+  no quintal; fantasmas (`fantasma`, `fantasma_3`, `capa_flutuante`, `phantom`, `fada_ma`) aparecem nos cômodos,
+  flutuam e atravessam paredes — **modelo original intacto** (pedido do usuário) com um véu de luz azulada
+  translúcida (`shaders/corpo_fantasma.gdshader`, next_pass) e luz azul fraca; goblin palhaço na cozinha e cria do
+  porão (`monstro_7`), que não acorda pelo piso de cima. Sustos: a porta bate ao entrar, a mulher de branco
+  (`fantasma_4`) surge no fim do corredor e some, a lareira apaga perto da escada. Ao cair, volta na sala ou no alto
+  da escada. Teste `cabana_inimigos` 19/19 (Médio e Baixo); luta no porão: Médio 297 / 546 mil, Baixo 292 / 384 mil.
+
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
@@ -116,4 +124,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 4 (Cabana): 4.2 fantasmas, sustos e zumbis, 4.3 chefe Bruxa.
+1. Bloco 4 (Cabana): 4.3 chefe Bruxa no porão (e resultado do Bloco 4).
