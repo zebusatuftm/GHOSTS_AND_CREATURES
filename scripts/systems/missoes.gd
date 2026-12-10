@@ -13,8 +13,10 @@ const DADOS := {
 		"texto": "Descobrir o que aconteceu com o homem preso na jaula."},
 	"cabana": {"titulo": "A noiva desaparecida", "quem": "Lucas", "requer": "floresta",
 		"texto": "Achar a Ana na cabana abandonada além do pântano e enfrentar a Bruxa que vive no porão."},
+	"piramide": {"titulo": "A cabeça do Feiticeiro", "quem": "Sir Aurélio", "requer": "cabana",
+		"texto": "Atravessar o acampamento no deserto, entrar na pirâmide e acabar com o Feiticeiro sem Cabeça e com Anúbis."},
 }
-const ORDEM := ["treino", "floresta", "ferreiro", "prisioneiro", "cabana"]
+const ORDEM := ["treino", "floresta", "ferreiro", "prisioneiro", "cabana", "piramide"]
 
 static var estado := {}
 

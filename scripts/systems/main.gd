@@ -46,6 +46,13 @@ func iniciar_cabana(heroi: String) -> Cabana:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
+func iniciar_piramide(heroi: String) -> Piramide:
+	if fase: fase.queue_free()
+	fase = Piramide.new(heroi); add_child(fase)
+	menus.visible = false; modo = Modo.JOGANDO
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	return fase
+
 ## Arena de treino (usada nos testes de controle).
 func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()

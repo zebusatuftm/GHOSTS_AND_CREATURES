@@ -32,7 +32,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **4.1** Cenário pela referência + autocrítica. ✅ **4.2** Fantasmas, sustos e zumbis. ✅ **4.3** Chefe: Bruxa. ✅ (Bloco 4 completo)
 
 ## Bloco 5 — Fase 4: Pirâmide
-- **5.1** Acampamento do Feiticeiro (por fora) + titã. **5.2** Túmulo (múmias, esqueletos, armadilhas) + autocrítica
+- **5.1** Acampamento do Feiticeiro (por fora) + titã. ✅ **5.2** Túmulo (múmias, esqueletos, armadilhas) + autocrítica
   com a sala do trono. **5.3** Feiticeiro sem Cabeça. **5.4** Anúbis (chefe final) e final no vilarejo ensolarado.
 
 ## Bloco 6 — Os outros 8 heróis

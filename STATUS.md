@@ -115,6 +115,16 @@
   leva de volta ao vilarejo à noite, com a Ana de volta (falas novas do Lucas e da Ana). Missão "cabana" concluída.
   Teste `cabana_bruxa` 18/18; luta: Médio 534 chamadas / 844 mil, Baixo 407 / 562 mil.
 
+- 2026-12-10 — **Prompt 5.1**: fase da Pirâmide, parte de fora (`scripts/fases/piramide.gd`): deserto à noite com
+  dunas, lua atrás da pirâmide (arenito, entrada com hieróglifos, obeliscos e braseiros). No caminho, o acampamento do
+  exército do Feiticeiro: tendas, fogueiras que tremulam, estandartes vermelhos, jaula arrombada, caixas e ruínas.
+  Inimigos novos: guardas (`cavaleiro_negro_2`), lutadores, carrasco, carcereiro, o General (chefe com barra), o
+  Touro infernal (raspa o chão como aviso e investe em linha reta) e o Titã de lava (`titan`, só ganhou um brilho de
+  lava; não pode ser vencido, ronda o meio do caminho e desiste quando o herói passa). Missão "A cabeça do
+  Feiticeiro" com o Sir Aurélio (depois da cabana) e placa "Estrada do deserto" no vilarejo. Teste `piramide` 18/18
+  (Médio e Baixo); pior ponto: Médio 409 chamadas / 127 mil, Baixo 213 / 82 mil.
+  Capturas: `docs/capturas/piramide/acampamento_5.1.jpg`.
+
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
@@ -132,4 +142,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 5 inteiro (Pirâmide): 5.1 acampamento do Feiticeiro + titã, 5.2 túmulo + autocrítica, 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.
+1. Bloco 5 (Pirâmide): 5.2 túmulo + autocrítica, 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.

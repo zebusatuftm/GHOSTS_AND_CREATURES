@@ -50,6 +50,7 @@ func _run() -> void:
 		"cabana": await _cabana()
 		"cabana_inimigos": await _cabana_inimigos()
 		"cabana_bruxa": await _cabana_bruxa()
+		"piramide": await _piramide()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1093,4 +1094,98 @@ func _floresta_druida() -> void:
 	check(v is Vilarejo and v.clima == "entardecer" and v.chegada == "norte", "volta ao vilarejo, agora no entardecer")
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	check(m_chefe.x <= lim.x and m_chefe.y <= lim.y, "desempenho na luta com o chefe (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m_chefe.x, m_chefe.y / 1000])
+	main.voltar_menu()
+
+
+## Pirâmide, parte de fora (Prompt 5.1): placa no vilarejo (missão do Sir Aurélio), chegada ao deserto, andar,
+## acampamento acorda, touro avisa e investe, titã não pode ser vencido e desiste, entrada, vistas, desempenho e volta.
+const VISTAS_PIRAMIDE := [["chegada", Vector3(0.0, 2.2, 44.0), Vector3(0.0, 6.0, -60.0)],
+	["acampamento", Vector3(6.0, 2.0, 28.0), Vector3(-8.0, 0.5, 12.0)],
+	["general", Vector3(2.0, 2.4, -2.0), Vector3(-14.0, 1.0, -11.0)],
+	["tita", Vector3(4.0, 3.0, -20.0), Vector3(-10.0, 4.0, -34.0)],
+	["entrada", Vector3(0.0, 1.8, -42.0), Vector3(0.0, 3.0, -61.0)],
+	["alto", Vector3(-24.0, 18.0, 42.0), Vector3(0.0, 2.0, -30.0)]]
+
+func _piramide() -> void:
+	var main := get_parent()
+	Missoes.reiniciar(); Missoes.estado["floresta"] = "concluida"; Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	check(Missoes.de("piramide") == "disponivel", "missão da pirâmide libera depois da cabana")
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "noite", "norte")
+	await _fisica(0.4)
+	v.heroi.spawn(v.placa_deserto.global_position + Vector3(0.0, 0.1, 1.4), PI); await _fisica(0.3)
+	check(v._perto == v.placa_deserto, "placa da estrada do deserto no vilarejo")
+	await _apertar("interact"); await _fisica(0.3)
+	check(main.fase == v and v.conversa.caixa.visible, "sem a missão, a placa só avisa")
+	await _conversar_ate_fim(v)
+	Missoes.estado["piramide"] = "ativa"
+	await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	var p = main.fase
+	check(p is Piramide, "com a missão, a placa leva ao deserto")
+	if not (p is Piramide): return
+	await _fisica(0.8)
+	var h: Heroi = p.heroi
+	check(h.is_on_floor(), "herói chegou ao deserto e está no chão")
+	var tipos := {}
+	for cr in p.criaturas: tipos[(cr as Criatura).tipo] = true
+	check(tipos.size() >= 7, "%d tipos de inimigo no acampamento" % tipos.size())
+	var m0 := await _medir("piramide: câmera do herói")
+	await shot("piramide_heroi")
+	var z0 := h.global_position.z
+	Input.action_press("move_forward"); await _fisica(2.0); Input.action_release("move_forward")
+	check(z0 - h.global_position.z > 6.0, "andar pela areia (%.1f m)" % (z0 - h.global_position.z))
+	# o primeiro acampamento acorda junto
+	var acamp: Array = p.criaturas.filter(func(x): return x.bando == "acamp1")
+	h.spawn(Vector3(0, 0.1, 22), PI); await _fisica(0.4)
+	check(acamp.all(func(x): return x.estado == "luta"), "o bando do acampamento acorda junto")
+	h.alternar_lanterna(); h.alvo_travado = acamp[0]; await _fisica(0.6)
+	await shot("piramide_acampamento")
+	var tl := await _lutar(h, acamp, 60.0)
+	check(acamp.all(func(x): return x.estado == "morto"), "vencer o acampamento lutando (%.0f s)" % tl)
+	# touro: avisa (para e treme) e depois investe em linha reta
+	var touro: Criatura = p.criaturas.filter(func(x): return x.tipo == "touro")[0]
+	for cr in p.criaturas: if (cr as Criatura).bando in ["jaula", "general"]: (cr as Criatura).receber_dano(9999.0)
+	await _fisica(0.3); Criatura.atacante = null; touro._espera_ataque = 0.0
+	h.vida = h.vida_max; h.spawn(touro.global_position + Vector3(0, 0, 7.0), PI); await _fisica(0.1)
+	var vida0 := h.vida; var viu_aviso := false; var viu_carga := false
+	for k in 90:
+		await _fisica(1.0 / 30.0)
+		if touro._carga >= 0.0 and touro._carga < 0.7: viu_aviso = true
+		if touro._carga >= 0.7: viu_carga = true
+		if viu_carga and h.vida < vida0: break
+	check(viu_aviso and viu_carga, "touro raspa o chão (aviso) e investe")
+	check(h.vida < vida0, "a investida acerta quem fica parado")
+	await shot("piramide_touro")
+	touro.receber_dano(9999.0); await _fisica(0.5)
+	# titã: não pode ser vencido, desiste quando o herói passa
+	var tita: Criatura = p.criaturas.filter(func(x): return x.tipo == "tita")[0]
+	h.vida = h.vida_max; h.invulneravel = 99.0
+	h.spawn(tita.global_position + Vector3(0, 0, 8.0), PI); await _fisica(0.6)
+	check(tita.estado == "luta", "o titã persegue o herói")
+	await shot("piramide_tita")
+	tita.receber_dano(9999.0); await _fisica(0.2)
+	check(tita.estado != "morto", "o titã não pode ser vencido")
+	h.spawn(Vector3(0, 0.1, -52), PI); await _fisica(1.0)
+	check(tita.estado != "luta", "o titã desiste quando o herói passa (%s)" % tita.estado)
+	h.invulneravel = 0.0
+	check(p.volta.z < -15.0, "depois do acampamento, cair volta perto da pirâmide")
+	# entrada da pirâmide
+	for cr in p.criaturas: if (cr as Criatura).bando == "portal": (cr as Criatura).receber_dano(9999.0)
+	h.spawn(Piramide.PORTAL + Vector3(0, 0.1, 2.2), PI); await _fisica(0.4)
+	check(p._perto == p.portal_entrada, "entrada da pirâmide com hieróglifos")
+	# vistas fixas
+	p.hud.visible = false; p.conversa.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 60; cam.far = 300; p.add_child(cam); cam.current = true
+	var pior := Vector2i.ZERO
+	for vista in VISTAS_PIRAMIDE:
+		cam.global_position = vista[1]; cam.look_at(vista[2])
+		var m := await _medir(vista[0])
+		pior = Vector2i(maxi(pior.x, m.x), maxi(pior.y, m.y))
+		await shot("piramide_%s" % vista[0])
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x and m0.y <= lim.y, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	cam.current = false; h.visible = true; p.conversa.visible = true; p.hud.visible = true
+	h.spawn(p.placa_volta.global_position + Vector3(-0.8, 0.5, -1.0), 0.0); await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	check(main.fase is Vilarejo and (main.fase as Vilarejo).chegada == "norte", "placa do deserto volta ao vilarejo")
 	main.voltar_menu()

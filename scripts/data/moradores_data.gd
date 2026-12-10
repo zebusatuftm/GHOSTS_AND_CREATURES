@@ -57,7 +57,8 @@ const LISTA := [
 			"Eu estava lá. Na pirâmide. Vi os mortos se levantarem com um gesto daquele... daquela coisa com cabeça de chacal.",
 			"Dica de quem sobreviveu: não lute com tudo. Às vezes, correr é a melhor arma.",
 			"E nunca, nunca deixe sua lanterna apagar."]}},
-	{"id": "guerreiro_bonito", "nome": "Sir Aurélio", "papel": "líder da expedição", "anda": true,
+	{"id": "guerreiro_bonito", "nome": "Sir Aurélio", "papel": "líder da expedição", "anda": true, "missao": "piramide",
+		"fala_missao": ["A estrada do deserto começa na placa ao lado da trilha da floresta.", "O exército dele acampou na frente da pirâmide. E cuidado com o gigante de fogo: ninguém vence aquilo. Passe escondido."],
 		"rota": [Vector3(1.6, 0, 7.4), Vector3(-0.2, 0, 3.2), Vector3(2.0, 0, 1.2)],
 		"falas": {"dia": [
 			"Fui eu quem liderou a expedição. Fui eu quem mandou abrir aquela porta.",

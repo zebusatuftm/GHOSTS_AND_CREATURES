@@ -28,6 +28,7 @@ var luta_treino := false
 var chegada := "sul"                     # "sul" (estrada) ou "norte" (volta da floresta)
 var placa_trilha: StaticBody3D           # trilha para a floresta (norte)
 var placa_cabana: StaticBody3D           # caminho da cabana, pelo pântano (Bloco 4)
+var placa_deserto: StaticBody3D          # estrada do deserto, até a pirâmide (Bloco 5)
 
 func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia", chegada_ := "sul") -> void:
 	name = "Vilarejo"
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_campo_treino()
 	placa_trilha = _placa_trilha(Vector3(-0.6, 0, -37.5))
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
+	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
 	aplicar_clima(clima)
 
 # ------------------------------------------------------------------ PEÇAS
@@ -488,6 +490,13 @@ func interagir(no: Node3D) -> void:
 			if main and main.has_method("iniciar_cabana"): main.iniciar_cabana.call_deferred(heroi.nome_heroi)
 		else:
 			conversa.falar("Placa", ["\"Cabana — pelo pântano.\" Alguém riscou embaixo: NÃO VÁ.", "Sem um motivo, melhor não seguir por aqui."])
+		return
+	if no == placa_deserto:
+		if Missoes.de("piramide") in ["ativa", "concluida"]:
+			var main := get_parent()
+			if main and main.has_method("iniciar_piramide"): main.iniciar_piramide.call_deferred(heroi.nome_heroi)
+		else:
+			conversa.falar("Placa", ["\"Deserto — três dias de caminhada.\" Embaixo, um desenho de uma pirâmide.", "Sir Aurélio, o líder da expedição, sabe o caminho. Fale com ele antes."])
 		return
 	var m := no as Morador
 	if m == null: return

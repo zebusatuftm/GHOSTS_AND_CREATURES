@@ -9,6 +9,8 @@ const TEXTURA := {
 	"Casca": "bark_brown_02", "Pedras": "cobblestone_floor_08", "Lama": "brown_mud", "Grama": "leafy_grass",
 	"CascaMorta": "bark_willow", "Rocha": "mossy_rock", "Trapo": "rough_linen",
 	"Estofado": "rough_linen", "Tapete": "rough_linen", "TabuaEscura": "dark_wooden_planks", "Piso": "wood_floor_worn",
+	"Arenito": "large_sandstone_blocks_01", "Hieroglifo": "large_sandstone_blocks_01", "Areia": "dense_sand",
+	"Lona": "rough_linen", "Estandarte": "rough_linen",
 }
 ## Cor que multiplica a textura (ajuste fino da paleta pela referência).
 const TOM := {
@@ -17,6 +19,7 @@ const TOM := {
 	"PedraPoco": Color(0.95, 0.92, 0.88), "Casca": Color(0.8, 0.75, 0.7),
 	"CascaMorta": Color(0.55, 0.5, 0.48), "Rocha": Color(0.7, 0.72, 0.68),
 	"TabuaEscura": Color(1.05, 1.0, 0.95), "Piso": Color(0.46, 0.42, 0.38),
+	"Arenito": Color(0.82, 0.68, 0.52), "Hieroglifo": Color(0.82, 0.68, 0.52), "Areia": Color(0.95, 0.78, 0.58),
 }
 static var _cache := {}
 
@@ -32,6 +35,8 @@ static func pegar(nome: String) -> Material:
 			m = StandardMaterial3D.new(); m.albedo_color = Color(0.12, 0.11, 0.1); m.metallic = 0.8; m.roughness = 0.55
 		"Agua":
 			m = StandardMaterial3D.new(); m.albedo_color = Color(0.03, 0.05, 0.05); m.roughness = 0.05; m.metallic = 0.3
+		"Ouro":
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.55, 0.2); m.metallic = 0.9; m.roughness = 0.35
 		"Osso":
 			m = StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.67, 0.56); m.roughness = 0.8
 		"Entalhe":   # símbolo entalhado: madeira escura com um vermelho fraco que brilha de leve no escuro
@@ -69,6 +74,12 @@ static func pegar(nome: String) -> Material:
 			if nome in ["Estofado", "Tapete"]:   # o linho do Poly Haven é azul: só o relevo, cor própria
 				orm.albedo_texture = null
 				orm.albedo_color = Color(0.2, 0.11, 0.09) if nome == "Estofado" else Color(0.17, 0.05, 0.045)
+			if nome == "Hieroglifo":   # arenito com inscrições gravadas (textura desenhada pelo projeto, multiplica)
+				orm.detail_enabled = true; orm.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+				orm.detail_albedo = load("res://assets/texturas/hieroglifos/hieroglifos.png")
+			if nome in ["Lona", "Estandarte"]:   # lona encardida das tendas / pano vermelho-escuro do Feiticeiro
+				orm.cull_mode = BaseMaterial3D.CULL_DISABLED; orm.albedo_texture = null
+				orm.albedo_color = Color(0.42, 0.34, 0.24) if nome == "Lona" else Color(0.3, 0.035, 0.03)
 			if nome == "Tecido":   # linho envelhecido: só o relevo do tecido, cor própria (a textura original é azul)
 				orm.cull_mode = BaseMaterial3D.CULL_DISABLED; orm.albedo_texture = null
 				orm.albedo_color = Color(0.74, 0.66, 0.52)
@@ -87,7 +98,8 @@ static func aplicar(no: Node) -> void:
 			if nome.contains("."): nome = nome.get_slice(".", 0)   # "Reboco.001" -> "Reboco"
 			if nome in ["Reboco", "Madeira", "Telhado", "Tijolo", "Pedra", "PedraPoco", "Tabua", "Vidro", "Tecido",
 					"Ferro", "Agua", "Folhas", "Casca", "Escuro", "CascaMorta", "Rocha", "Trapo", "Osso", "Entalhe",
-					"Estofado", "Tapete", "TabuaEscura", "Teia", "Quadro", "Esmalte"]:
+					"Estofado", "Tapete", "TabuaEscura", "Teia", "Quadro", "Esmalte", "Arenito", "Hieroglifo", "Areia",
+					"Ouro", "Lona", "Estandarte"]:
 				malha.surface_set_material(s, pegar(nome))   # na própria malha: vale para todas as instâncias
 
 ## Versão com mapeamento pelo mundo (triplanar) para paredes, piso e forro montados no Godot (caixas sem UV boa).

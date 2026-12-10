@@ -65,6 +65,25 @@ const TIPOS := {
 	"bruxa": {"arquivo": "res://assets/modelos/chefes/bruxa.glb", "nome": "A Bruxa", "escala": 1.05,
 		"vida": 650.0, "dano": 14.0, "vel": 2.6, "golpe": 1.1, "alcance": 2.2, "raio": 0.4, "pesado": 0.4,
 		"alerta": 9.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "fantasma", "feitico": 3.6, "teleporta": 9.0},
+	# Prompt 5.1 — acampamento do exército do Feiticeiro (fora da pirâmide)
+	"guarda": {"arquivo": "res://assets/modelos/criaturas/cavaleiro_negro_2.glb", "nome": "Guarda do Feiticeiro",
+		"escala": 1.0, "vida": 110.0, "dano": 13.0, "vel": 3.0, "golpe": 0.95, "alcance": 1.9, "raio": 0.35, "pesado": 0.35, "alerta": 11.0},
+	"lutador": {"arquivo": "res://assets/modelos/criaturas/monstro_11.glb", "nome": "Lutador", "escala": 1.0,
+		"vida": 120.0, "dano": 12.0, "vel": 3.6, "golpe": 0.8, "alcance": 1.7, "raio": 0.35, "pesado": 0.3, "alerta": 11.0},
+	"carrasco": {"arquivo": "res://assets/modelos/criaturas/monstro_13.glb", "nome": "Carrasco", "escala": 1.15,
+		"vida": 170.0, "dano": 18.0, "vel": 2.4, "golpe": 1.3, "alcance": 2.2, "raio": 0.45, "pesado": 0.6, "alerta": 10.0, "firme": true},
+	"carcereiro": {"arquivo": "res://assets/modelos/criaturas/monstro_3.glb", "nome": "Carcereiro", "escala": 1.1,
+		"vida": 140.0, "dano": 14.0, "vel": 2.8, "golpe": 1.1, "alcance": 2.0, "raio": 0.4, "pesado": 0.4, "alerta": 9.0},
+	"general": {"arquivo": "res://assets/modelos/criaturas/monstro_guerreiro.glb", "nome": "General do Feiticeiro",
+		"escala": 1.3, "vida": 380.0, "dano": 19.0, "vel": 2.8, "golpe": 1.2, "alcance": 2.5, "raio": 0.5, "pesado": 0.5,
+		"alerta": 12.0, "volta": 26.0, "firme": true, "chefe": true},
+	"touro": {"arquivo": "res://assets/modelos/criaturas/minotauro.glb", "nome": "Touro infernal", "escala": 1.35,
+		"vida": 200.0, "dano": 22.0, "vel": 2.8, "golpe": 1.1, "alcance": 2.3, "raio": 0.55, "pesado": 0.5,
+		"alerta": 14.0, "firme": true, "investida": true},
+	"tita": {"arquivo": "res://assets/modelos/chefes/titan.glb", "nome": "Titã de lava", "escala": 3.0,
+		"vida": 1.0, "dano": 40.0, "vel": 5.2, "golpe": 1.6, "alcance": 4.0, "raio": 1.1, "pesado": 1.0,
+		"alerta": 14.0, "desiste": 22.0, "firme": true, "invencivel": true, "patrulha": Vector2(34, 0),
+		"grito": "Corra! O Titã de lava não pode ser vencido — passe por ele!"},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -107,6 +126,8 @@ var _feitico_t := 2.5
 var _conjuro := -1.0           # Bruxa preparando a magia (aviso)
 var _tele_t := 9.0
 var _mao: OmniLight3D          # brilho na mão durante o conjuro
+var _carga := -1.0             # touro: investida em linha reta (com aviso: raspa o chão antes)
+var _carga_dir := Vector3.ZERO
 var mesmo_andar := false       # cabana: só acorda com o herói no mesmo andar (não pelo piso do porão)
 
 func _init(tipo_: String, pos: Vector3, yaw := 0.0, bando_ := "") -> void:
@@ -137,6 +158,9 @@ func _ready() -> void:
 		lb.shadow_enabled = false; lb.position = Vector3(0, 2.0, 0.5); modelo.add_child(lb)
 		_mao = OmniLight3D.new(); _mao.light_color = Color(0.8, 0.4, 1.0); _mao.light_energy = 0.0; _mao.omni_range = 3.0
 		_mao.shadow_enabled = false; _mao.position = Vector3(0.35, 1.9, 0.4); modelo.add_child(_mao)
+	if tipo == "tita":   # brilho da lava nas rachaduras (só luz; o modelo fica como é)
+		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.42, 0.12); lt.light_energy = 2.6; lt.omni_range = 9.0
+		lt.shadow_enabled = false; lt.position = Vector3(0, 2.2, 1.6); modelo.add_child(lt)
 	if tipo == "druida":   # brilho verde da magia escura (sem ele o Druida some no escuro)
 		var l := OmniLight3D.new(); l.light_color = Color(0.45, 1.0, 0.35); l.light_energy = 1.3; l.omni_range = 5.5
 		l.shadow_enabled = false; l.position = Vector3(0.5, 2.2, 0.6); modelo.add_child(l)
@@ -146,7 +170,7 @@ func _ready() -> void:
 func reiniciar() -> void:
 	if estado == "morto": return
 	vida = dados.vida; estado = "dormindo"; _golpe_t = -1.0; _atordoado = 0.0; _espera_ataque = randf_range(0.8, 2.0)
-	_invocou = false; _raiz_t = 3.0; _feitico_t = 2.5; _conjuro = -1.0; _tele_t = dados.get("teleporta", 9.0)
+	_carga = -1.0; _invocou = false; _raiz_t = 3.0; _feitico_t = 2.5; _conjuro = -1.0; _tele_t = dados.get("teleporta", 9.0)
 	if _mao: _mao.light_energy = 0.0
 	global_position = casa; _yaw = casa_yaw; velocity = Vector3.ZERO
 	anim.one_shot = ""; anim.set_state("idle")
@@ -166,8 +190,8 @@ func acordar() -> void:
 	estado = "luta"; add_to_group("alvos")
 	if dados.get("levanta", false): _subir = 1.0; modelo.visible = true
 	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
-	if dados.get("invencivel", false): Events.toast.emit("Lira: Corra! Esse gigante não pode ser vencido!", "aviso")
-	_espera_ataque = randf_range(0.6, 1.8)
+	if dados.get("invencivel", false): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
+	_espera_ataque = randf_range(0.6, 1.8) if not dados.get("investida", false) else 0.25   # touro já começa investindo
 	if bando != "":
 		for o in get_tree().get_nodes_in_group("criaturas"):
 			if o != self and (o as Criatura).bando == bando: (o as Criatura).acordar()
@@ -267,6 +291,21 @@ func _physics_process(dt: float) -> void:
 			_raiz_t -= dt
 			if _raiz_t <= 0.0 and _golpe_t < 0.0:
 				lancar_raizes(); _raiz_t = dados.raizes * (0.6 if _invocou else 1.0)
+		if dados.get("investida", false) and _golpe_t < 0.0 and _atordoado <= 0.0:
+			if _carga >= 0.0:
+				_carga += dt
+				if _carga < 0.7:   # aviso: para e treme (raspando o chão), virado para o herói
+					_carga_dir = dir; anim.play("hurt", 0.2)
+					_aplicar_movimento(dt, Vector3.ZERO, alvo_yaw, dist_cam); return
+				if _carga < 1.9:
+					if not _acertou and dist < dados.alcance * 0.8:
+						_acertou = true; heroi.receber_dano(dados.dano, global_position)
+					anim.set_state("run")
+					_aplicar_movimento(dt, _carga_dir * vel * 3.2, atan2(_carga_dir.x, _carga_dir.z), dist_cam); return
+				_carga = -1.0; _espera_ataque = randf_range(1.5, 2.5)
+				if atacante == self: atacante = null
+			elif dist > 4.0 and dist < 13.0 and _espera_ataque <= 0.0 and (atacante == null or atacante == self or not is_instance_valid(atacante)):
+				atacante = self; _carga = 0.0; _acertou = false
 		if dados.has("feitico") and _golpe_t < 0.0:
 			_feitico_t -= dt; _tele_t -= dt
 			if _conjuro >= 0.0:   # braços erguidos, mão brilhando: aviso de que a magia vem
