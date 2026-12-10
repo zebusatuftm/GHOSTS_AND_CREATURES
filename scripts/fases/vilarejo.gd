@@ -1,0 +1,295 @@
+class_name Vilarejo
+extends Node3D
+## Fase 1 — Vilarejo (Bloco 2). Montado pela referência `referencias/fase1_vilarejo.webp`: rua de pedra e lama que
+## sobe do sul (onde o herói chega) até a igreja com a torre do sino ao norte; casa grande de enxaimel com varanda e
+## barraca de feira à esquerda, poço com telhadinho à direita, morros com o moinho ao fundo.
+## Godot: +Z = sul (câmera da referência), -Z = norte (igreja). Peças em assets/cenario/vilarejo (Blender).
+
+const PECAS := "res://assets/cenario/vilarejo/%s.glb"
+const PROPS := "res://assets/props/%s/%s.gltf"
+
+var heroi: Heroi
+var hud: Control
+var clima := "dia"
+var sol: DirectionalLight3D
+var ambiente: WorldEnvironment
+var chao: MeshInstance3D
+var _cenas := {}
+var limites := Rect2(-30, -42, 60, 78)   # área andável (x, z)
+
+func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia") -> void:
+	name = "Vilarejo"
+	clima = clima_inicial
+	heroi = Heroi.new(); heroi.nome_heroi = nome_heroi; heroi.name = "Heroi"
+
+func _ready() -> void:
+	seed(42)   # mesma disposição de cercas e arbustos sempre
+	_ambiente()
+	_chao()
+	_morros()
+	_construcoes()
+	_props()
+	_arvores()
+	_limites_invisiveis()
+	var n_fumaca := 0
+	for marca in find_children("fumaca*", "Node3D", true, false):
+		if n_fumaca % 2 == 0: _fumaca(marca.global_position)   # metade das chaminés acesas
+		n_fumaca += 1
+	_capim()
+	add_child(heroi)
+	heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)
+	heroi.morreu.connect(func():
+		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
+		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
+	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
+	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
+	aplicar_clima(clima)
+
+# ------------------------------------------------------------------ PEÇAS
+func _cena(caminho: String) -> PackedScene:
+	if not _cenas.has(caminho): _cenas[caminho] = load(caminho)
+	return _cenas[caminho]
+
+## Coloca uma peça. colisao: "malha" (exata, prédios), "caixa" (contorno), "tronco" (árvore) ou "" (nenhuma).
+func colocar(nome: String, pos: Vector3, rot_graus := 0.0, colisao := "malha", escala := 1.0, prop := false) -> Node3D:
+	var caminho := (PROPS % [nome, nome]) if prop else (PECAS % nome)
+	var n: Node3D = _cena(caminho).instantiate()
+	n.position = pos; n.rotation.y = deg_to_rad(rot_graus); n.scale = Vector3.ONE * escala
+	add_child(n)
+	if not prop: Materiais.aplicar(n)
+	if colisao != "":
+		var corpo := StaticBody3D.new(); corpo.collision_layer = Camadas.MUNDO; corpo.collision_mask = 0
+		n.add_child(corpo)
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			var f := CollisionShape3D.new()
+			if colisao == "malha":
+				f.shape = m.mesh.create_trimesh_shape()
+				f.transform = corpo.global_transform.affine_inverse() * m.global_transform
+			elif colisao == "tronco":
+				var c := CylinderShape3D.new(); c.radius = 0.4; c.height = 4.0; f.shape = c; f.position.y = 2.0
+			else:
+				var bb := m.get_aabb(); var bs := BoxShape3D.new(); bs.size = bb.size
+				f.shape = bs; f.transform = corpo.global_transform.affine_inverse() * m.global_transform * Transform3D(Basis(), bb.get_center())
+			corpo.add_child(f)
+			if colisao == "tronco": break
+	return n
+
+func _construcoes() -> void:
+	# lado esquerdo (frente virada para a rua = +X): casa grande com varanda, barraca da feira na frente
+	colocar("casa_grande", Vector3(-8.2, 0, 12.0), 90)
+	colocar("casa_media", Vector3(-7.5, 0, -2.5), 35)
+	colocar("casa_pequena", Vector3(-9.5, 0, 26), 100)
+	colocar("casa_media_b", Vector3(-13, 0, -12), 55)
+	colocar("casa_pequena_b", Vector3(-18, 0, 3), 90)
+	# lado direito (frente para -X): casa da taverna com a placa (beirando a câmera), casas ao fundo
+	colocar("casa_media_b", Vector3(9.6, 0, 16.5), -90)
+	colocar("casa_pequena_b", Vector3(11.5, 0, -3.5), -95)
+	colocar("casa_media", Vector3(13.5, 0, -14.5), -60)
+	colocar("casa_pequena", Vector3(18, 0, 6), -90)
+	# fundo: igreja ao norte, virada para o sul (para a câmera)
+	colocar("igreja", Vector3(2.0, 0, -21.5), 0)
+	colocar("casa_pequena_b", Vector3(-8, 0, -31), 15)
+	colocar("casa_grande", Vector3(-18, 0, -27), 35)
+	colocar("casa_pequena", Vector3(14, 0, -30), -20)
+	# praça
+	colocar("poco", Vector3(3.8, 0, 10.5), 0)
+	colocar("barraca", Vector3(-3.2, 0, 11.4), 125, "caixa")
+	colocar("carroca", Vector3(-4.3, 0, 15.8), 200, "caixa")
+	colocar("carroca", Vector3(-2.5, 0, -8.5), 80, "caixa")
+	var placa := colocar("placa", Vector3(6.25, 4.7, 13.4), -90, "")
+	placa.name = "PlacaTaverna"
+	colocar("moinho", Vector3(34, altura_morro(34, -118) - 0.8, -118), -15, "")
+	# cercas: frente da igreja, horta à direita e a da frente à direita (como na referência)
+	for i in 4: colocar("cerca" if i % 2 == 0 else "cerca_b", Vector3(-7.4 + i * 2.6, 0, -11.6), randf_range(-3, 3), "caixa")
+	for i in 4: colocar("cerca_b" if i % 2 == 0 else "cerca", Vector3(5.8 + i * 2.6, 0, -11.4), randf_range(-3, 3), "caixa")
+	for i in 3: colocar("cerca", Vector3(7.4, 0, 8.0 - i * 2.6), 90 + randf_range(-4, 4), "caixa")
+	for i in 3: colocar("cerca_b", Vector3(3.4 + i * 2.45, 0, 17.2 - i * 0.9), 20 + randf_range(-4, 4), "caixa")
+
+func _props() -> void:
+	# barris, caixotes, cestos e baldes como na referência (perto da barraca, do poço e das casas)
+	var lista := [
+		["wine_barrel_01", Vector3(-2.6, 0, 16.6), 0], ["wine_barrel_01", Vector3(-3.0, 0, 18.0), 40], ["wine_barrel_01", Vector3(-4.2, 0, 13.2), 10],
+		["wooden_crate_01", Vector3(-3.0, 0, 8.4), 15], ["wooden_crate_02", Vector3(-2.5, 0, 13.4), -10], ["wooden_crate_01", Vector3(-3.6, 0.0, 13.9), 30],
+		["wicker_basket_01", Vector3(-3.0, 0.9, 10.4), 0], ["wicker_basket_01", Vector3(-3.0, 0.9, 11.8), 40],
+		["wooden_bucket_01", Vector3(2.4, 0, 12.0), 0], ["wine_barrel_01", Vector3(1.7, 0, 10.0), 0], ["wine_barrel_01", Vector3(2.2, 0, 9.0), 70],
+		["wooden_bucket_01", Vector3(3.8, 1.0, 9.7), 0], ["wooden_crate_02", Vector3(6.0, 0, 9.5), 5], ["wine_barrel_01", Vector3(6.3, 0, 20.4), 0],
+		["wooden_ladder", Vector3(-4.9, 0, 6.6), 90], ["tree_stump_01", Vector3(-15, 0, 24), 0], ["wooden_stool_01", Vector3(-2.9, 0, 7.3), 0],
+		["round_wooden_table_01", Vector3(5.6, 0, 22.5), 0], ["wooden_stool_01", Vector3(4.8, 0, 21.8), 50],
+		["wooden_lantern_01", Vector3(-3.0, 0.9, 9.7), 0], ["stone_fire_pit", Vector3(16, 0, -6), 0],
+	]
+	for item in lista:
+		colocar(item[0], item[1], item[2], "caixa" if item[1].y < 0.1 else "", 1.0, true)
+	for pos in [Vector3(-13, 0, 18), Vector3(8, 0, -10), Vector3(-1.5, 0, -13.5), Vector3(-6.5, 0, -13.0), Vector3(16, 0, 9), Vector3(5.6, 0, 12.4), Vector3(0.5, 0, -14.0)]:
+		colocar("shrub_03", pos, randf() * 360, "", randf_range(1.0, 1.6), true)
+
+func _arvores() -> void:
+	# árvores grandes perto das casas (a da esquerda emoldura a cena, como na referência)
+	for d in [["arvore_c", Vector3(-12.5, 0, 17.5)], ["arvore", Vector3(-6, 0, -26)], ["arvore_b", Vector3(10, 0, -24)],
+			["arvore", Vector3(-15, 0, -6)], ["arvore_b", Vector3(19, 0, -4)], ["arvore_c", Vector3(22, 0, 18)], ["arvore", Vector3(-22, 0, 26)],
+			["arvore_b", Vector3(18, 0, -22)], ["arvore_c", Vector3(-12, 0, -36)], ["arvore_b", Vector3(-24, 0, -18)], ["arvore", Vector3(5, 0, -32)]]:
+		colocar(d[0], d[1], randf() * 360, "tronco", randf_range(0.9, 1.25))
+	# mata nos morros: MultiMesh (poucas chamadas de desenho para muitas árvores)
+	var malha: Mesh = null
+	var n0: Node3D = _cena(PECAS % "arvore_b").instantiate()
+	Materiais.aplicar(n0)
+	malha = (n0.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	n0.free()
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = malha
+	var pos: Array = []
+	var rng := RandomNumberGenerator.new(); rng.seed = 7
+	while pos.size() < 380:
+		var a := rng.randf_range(-PI, PI); var r := rng.randf_range(44, 120)
+		var p := Vector3(sin(a) * r, 0, cos(a) * r - 20)
+		if p.z > 30 and abs(p.x) < 40: continue   # deixa livre a estrada do sul
+		p.y = altura_morro(p.x, p.z) - 0.3
+		pos.append(p)
+	mm.instance_count = pos.size()
+	for i in pos.size():
+		var s := rng.randf_range(1.2, 2.2)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), pos[i]))
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = "MataDosMorros"; add_child(mmi)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# ------------------------------------------------------------------ CHÃO E MORROS
+func _chao() -> void:
+	chao = MeshInstance3D.new(); chao.name = "Chao"
+	var pm := PlaneMesh.new(); pm.size = Vector2(110, 120); chao.mesh = pm; chao.position = Vector3(0, 0, -4)
+	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/chao_vilarejo.gdshader")
+	var t := func(id, k): return load("res://assets/texturas/%s/%s_%s.jpg" % [id, id, k])
+	sm.set_shader_parameter("pedra_cor", t.call("cobblestone_floor_08", "diff")); sm.set_shader_parameter("pedra_nor", t.call("cobblestone_floor_08", "nor"))
+	sm.set_shader_parameter("pedra_arm", t.call("cobblestone_floor_08", "arm"))
+	sm.set_shader_parameter("lama_cor", t.call("brown_mud", "diff")); sm.set_shader_parameter("lama_nor", t.call("brown_mud", "nor"))
+	sm.set_shader_parameter("grama_cor", t.call("leafy_grass", "diff")); sm.set_shader_parameter("grama_nor", t.call("leafy_grass", "nor"))
+	var ruido := NoiseTexture2D.new(); ruido.width = 256; ruido.height = 256; ruido.seamless = true
+	var fn := FastNoiseLite.new(); fn.frequency = 0.012; fn.fractal_octaves = 3; ruido.noise = fn
+	sm.set_shader_parameter("ruido", ruido)
+	sm.set_shader_parameter("centro", Vector2(0, 0)); sm.set_shader_parameter("meio_tamanho", Vector2(15, 26))
+	chao.material_override = sm
+	add_child(chao)
+	var corpo := StaticBody3D.new(); corpo.collision_layer = Camadas.MUNDO
+	var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(110, 1, 120); f.shape = b; f.position = Vector3(0, -0.5, -4)
+	corpo.add_child(f); add_child(corpo)
+
+## Altura dos morros em volta (0 dentro do vilarejo). O morro do moinho fica ao nordeste.
+func altura_morro(x: float, z: float) -> float:
+	var d := Vector2(x, (z + 6.0) * 0.85).length()
+	var base := smoothstep(44.0, 100.0, d) * 26.0
+	var moinho := 14.0 * exp(-(Vector2(x - 34, z + 118).length_squared()) / 1100.0)
+	var ondas := (sin(x * 0.045) * cos(z * 0.038) + sin(x * 0.11 + 1.3) * 0.4) * 5.0 * smoothstep(42.0, 80.0, d)
+	return base + moinho + ondas
+
+func _morros() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 72; var tam := 320.0
+	for i in n:
+		for j in n:
+			var q := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
+			for v in q:
+				var x: float = -tam / 2 + tam * v.x / n; var z: float = -tam / 2 + tam * v.y / n - 20.0
+				st.set_uv(Vector2(x, z) * 0.12)
+				st.add_vertex(Vector3(x, altura_morro(x, z) - 0.05, z))
+	st.generate_normals()
+	var malha := st.commit()
+	var m := MeshInstance3D.new(); m.name = "Morros"; m.mesh = malha
+	var mat := ORMMaterial3D.new()
+	mat.albedo_texture = load("res://assets/texturas/leafy_grass/leafy_grass_diff.jpg")
+	mat.normal_enabled = true; mat.normal_texture = load("res://assets/texturas/leafy_grass/leafy_grass_nor.jpg")
+	mat.albedo_color = Color(0.55, 0.72, 0.38)
+	mat.roughness = 1.0
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+
+## Tufos de capim no pé das paredes, cercas e nas bordas da rua (um MultiMesh = uma chamada de desenho).
+func _capim() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:   # três planos cruzados
+		var a := k * PI / 3.0; var d := Vector3(cos(a), 0, sin(a)) * 0.45
+		var v := [-d, d, d + Vector3(0, 0.7, 0), -d + Vector3(0, 0.7, 0)]
+		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP); st.set_uv(uv[i]); st.add_vertex(v[i])
+	var malha := st.commit()
+	var m := StandardMaterial3D.new(); m.albedo_texture = load("res://assets/texturas/capim/capim.png")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.62, 0.62, 0.46); malha.surface_set_material(0, m)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = malha
+	var rng := RandomNumberGenerator.new(); rng.seed = 3
+	var pts: Array = []
+	# perto das construções e cercas (procura por pontos com algo sólido por perto) e nas bordas
+	var espaco := get_world_3d().direct_space_state
+	var tentativas := 0
+	while pts.size() < 900 and tentativas < 9000:
+		tentativas += 1
+		var p := Vector3(rng.randf_range(-24, 24), 0, rng.randf_range(-36, 32))
+		var perto := false
+		var q := PhysicsShapeQueryParameters3D.new(); var esf := SphereShape3D.new(); esf.radius = 1.2
+		q.shape = esf; q.transform = Transform3D(Basis(), p + Vector3(0, 0.6, 0)); q.collision_mask = Camadas.MUNDO
+		perto = not espaco.intersect_shape(q, 1).is_empty()
+		var borda: bool = absf(p.x) > 14.0 or p.z < -30.0
+		if not (perto or (borda and rng.randf() < 0.35)): continue
+		if absf(p.x) < 2.5 and p.z > -10.0: continue   # meio da rua livre
+		pts.append(p)
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		var s := rng.randf_range(0.35, 0.8)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.7, 1.3), s)), pts[i]))
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = "Capim"; mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+## Fumaça leve saindo de uma chaminé (partículas baratas, sem sombra).
+func _fumaca(pos: Vector3) -> void:
+	var p := GPUParticles3D.new(); p.position = pos; p.amount = int(14 * Settings.particle_scale()) + 4; p.lifetime = 6.0
+	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 14, 8))
+	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0.3, 1, 0.1); pm.spread = 12.0
+	pm.initial_velocity_min = 0.6; pm.initial_velocity_max = 1.0; pm.gravity = Vector3(0.25, 0.12, 0)
+	pm.scale_min = 0.8; pm.scale_max = 1.4
+	var curva := CurveTexture.new(); var c := Curve.new(); c.add_point(Vector2(0, 0.4)); c.add_point(Vector2(1, 2.6)); curva.curve = c
+	pm.scale_curve = curva
+	var g := Gradient.new(); g.set_color(0, Color(0.8, 0.78, 0.76, 0.7)); g.set_color(1, Color(0.9, 0.9, 0.9, 0.0))
+	var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt
+	p.process_material = pm
+	var q := QuadMesh.new(); q.size = Vector2(1.2, 1.2)
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var tx := GradientTexture2D.new(); tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5)
+	tx.gradient = Gradient.new(); tx.gradient.set_color(0, Color(1, 1, 1, 1)); tx.gradient.set_color(1, Color(1, 1, 1, 0))
+	m.albedo_texture = tx; q.material = m
+	p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.preprocess = 6.0
+	add_child(p)
+
+func _limites_invisiveis() -> void:
+	var corpo := StaticBody3D.new(); corpo.collision_layer = Camadas.MUNDO; corpo.name = "Limites"; add_child(corpo)
+	var r := limites
+	for par in [[Vector3(r.position.x - 0.5, 3, r.get_center().y), Vector3(1, 6, r.size.y)], [Vector3(r.end.x + 0.5, 3, r.get_center().y), Vector3(1, 6, r.size.y)],
+			[Vector3(r.get_center().x, 3, r.position.y - 0.5), Vector3(r.size.x, 6, 1)], [Vector3(r.get_center().x, 3, r.end.y + 0.5), Vector3(r.size.x, 6, 1)]]:
+		var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = par[1]; f.shape = b; f.position = par[0]; corpo.add_child(f)
+
+# ------------------------------------------------------------------ CLIMA (2.4 acrescenta entardecer, noite e maldição)
+func _ambiente() -> void:
+	ambiente = WorldEnvironment.new(); ambiente.environment = Environment.new(); add_child(ambiente)
+	sol = DirectionalLight3D.new(); sol.name = "Sol"; sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 60.0; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sol)
+
+func aplicar_clima(nome: String) -> void:
+	clima = nome
+	var e := ambiente.environment
+	var ceu := Sky.new(); var pm := PanoramaSkyMaterial.new()
+	pm.panorama = load("res://assets/ceus/kloofendal_48d_partly_cloudy_puresky.hdr"); ceu.sky_material = pm
+	e.background_mode = Environment.BG_SKY; e.sky = ceu
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 0.45
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_exposure = 0.92; e.tonemap_white = 6.0
+	e.fog_enabled = true; e.fog_light_color = Color(0.72, 0.74, 0.78); e.fog_density = 0.0015
+	e.fog_aerial_perspective = 0.6; e.fog_sky_affect = 0.0
+	e.adjustment_enabled = true; e.adjustment_saturation = 1.12; e.adjustment_contrast = 1.1
+	sol.rotation_degrees = Vector3(-34, 38, 0)   # sol por trás da câmera, à direita: fachadas da rua iluminadas
+	sol.light_color = Color(1.0, 0.84, 0.62); sol.light_energy = 2.1
+
+func _process(_dt: float) -> void:
+	# placa da taverna balançando de leve
+	var placa := get_node_or_null("PlacaTaverna")
+	if placa: placa.rotation.z = sin(Time.get_ticks_msec() * 0.0012) * 0.03

@@ -38,6 +38,7 @@ func _run() -> void:
 		"controle": await _controle()
 		"retratos": await _retratos()
 		"escolha": await _escolha()
+		"vilarejo": await _vilarejo()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -386,5 +387,48 @@ func _escolha() -> void:
 	main.menus.novo_jogo.emit(); await get_tree().process_frame
 	tela.cartas[0].pressed.emit()
 	await get_tree().process_frame; await get_tree().physics_frame
-	check(main.fase != null and main.fase.heroi.nome_heroi == "guerreiro_6" and not tela.visible, "escolher o Cavaleiro abre a arena com ele")
+	check(main.fase is Vilarejo and main.fase.heroi.nome_heroi == "guerreiro_6" and not tela.visible, "escolher o Cavaleiro começa no vilarejo")
+	main.voltar_menu()
+
+# ------------------------------------------------------------------ VILAREJO (Bloco 2)
+## Pontos de câmera do vilarejo: [nome, posição, alvo]. "referencia" = mesmo enquadramento de fase1_vilarejo.webp.
+const VISTAS_VILAREJO := [
+	["referencia", Vector3(0.0, 1.75, 21.0), Vector3(2.0, 4.4, -14.0)],
+	["praca_poco", Vector3(-3.0, 1.75, 12.0), Vector3(8.0, 1.6, 2.0)],
+	["igreja", Vector3(2.0, 1.75, -6.0), Vector3(3.5, 7.0, -24.0)],
+	["rua_sul", Vector3(2.0, 1.75, -12.0), Vector3(0.0, 2.0, 25.0)],
+	["alto", Vector3(-30.0, 26.0, 40.0), Vector3(0.0, 0.0, -8.0)],
+]
+
+func _medir(nome: String) -> Vector2i:
+	for k in 3: await get_tree().process_frame
+	var dc := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var pr := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	print("  [medida] %s: %d chamadas de desenho, %d mil primitivas" % [nome, dc, pr / 1000])
+	return Vector2i(dc, pr)
+
+func _vilarejo() -> void:
+	var main := get_parent()
+	var clima := OS.get_environment("GC_CLIMA") if OS.has_environment("GC_CLIMA") else "dia"
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", clima)
+	await _fisica(0.6)
+	var h := v.heroi
+	check(h.is_on_floor(), "herói chegou ao vilarejo e está no chão")
+	var m0 := await _medir("câmera do herói")
+	await shot("vilarejo_%s_heroi" % clima)
+	# andar pela rua até a praça (sem ficar preso)
+	var z0 := h.global_position.z
+	Input.action_press("move_forward"); await _fisica(2.5); Input.action_release("move_forward")
+	check(z0 - h.global_position.z > 8.0, "andar pela rua principal (%.1f m)" % (z0 - h.global_position.z))
+	# vistas fixas
+	v.hud.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 50; cam.far = 400; v.add_child(cam); cam.current = true
+	var pior := Vector2i.ZERO
+	for vista in VISTAS_VILAREJO:
+		cam.global_position = vista[1]; cam.look_at(vista[2])
+		var m := await _medir(vista[0])
+		if vista[0] != "alto": pior = Vector2i(maxi(pior.x, m.x), maxi(pior.y, m.y))
+		await shot("vilarejo_%s_%s" % [clima, vista[0]])
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
 	main.voltar_menu()

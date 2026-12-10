@@ -13,7 +13,7 @@ func _ready() -> void:
 	camada.add_child(escolha)
 	menus.novo_jogo.connect(func(): menus.visible = false; escolha.mostrar())
 	escolha.cancelado.connect(func(): escolha.visible = false; menus.visible = true; menus.mostrar_principal())
-	escolha.escolhido.connect(func(id): escolha.visible = false; iniciar_treino(id))
+	escolha.escolhido.connect(func(id): escolha.visible = false; iniciar_vilarejo(id))
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--autotest="):
@@ -22,7 +22,15 @@ func _ready() -> void:
 func em_menu() -> bool:
 	return modo != Modo.JOGANDO
 
-## Provisório até o Vilarejo (Bloco 2): o herói escolhido entra na arena de treino.
+## Fase 1: o herói escolhido chega ao vilarejo.
+func iniciar_vilarejo(heroi: String, clima := "dia") -> Vilarejo:
+	if fase: fase.queue_free()
+	fase = Vilarejo.new(heroi, clima); add_child(fase)
+	menus.visible = false; modo = Modo.JOGANDO
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	return fase
+
+## Arena de treino (usada nos testes de controle).
 func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()
 	fase = ArenaTreino.new(heroi); add_child(fase)

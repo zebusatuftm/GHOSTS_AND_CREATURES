@@ -33,12 +33,20 @@
   com 10 cartas (retrato, nome, estilo e descrição); só o Cavaleiro disponível, os outros 9 "em breve" (Bloco 6).
   Retratos gerados no Godot (`tools/run_tests.sh retratos` → `assets/retratos/`); dados em `scripts/data/herois_data.gd`.
   Novo jogo → escolha → arena de treino. Teste `escolha` 7/7 OK; todos os outros testes OK.
+- 2026-12-10 — **Prompt 2.1**: cenário do Vilarejo (`scripts/fases/vilarejo.gd`) montado pela referência:
+  16 peças geradas em Blender (`tools/cenario/vilarejo_pecas.py` → `assets/cenario/vilarejo/`: casas de enxaimel,
+  igreja com torre e rosácea, poço, barraca, carroça, cercas, placa da taverna, moinho, árvores), texturas e props
+  CC0 do Poly Haven (`scripts/fases/materiais.gd`), chão de pedra com lama e poças (`shaders/chao_vilarejo.gdshader`),
+  morros com floresta (MultiMesh), capim, fumaça das chaminés, céu HDR. Escolher o herói agora abre o Vilarejo.
+  Teste `vilarejo` 3/3 OK (máx. 612 chamadas / 394 mil primitivas). Autocrítica 6,5/10 em
+  `docs/capturas/vilarejo/AUTOCRITICA_2.1.md`. Nova ferramenta `tools/capturar.sh` (capturas em Vulkan).
 
 ## PENDENTE
+- Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
 - Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 2 inteiro (Vilarejo): 2.1 cenário + autocrítica, 2.2 NPCs e missões, 2.3 bandidos, 2.4 climas.
+1. Resto do Bloco 2: 2.2 NPCs e missões, 2.3 bandidos, 2.4 climas.

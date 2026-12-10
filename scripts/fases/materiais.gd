@@ -1,0 +1,68 @@
+class_name Materiais
+## Materiais compartilhados dos cenários (texturas CC0 do Poly Haven em assets/texturas/<id>/<id>_{diff,nor,arm}.jpg).
+## As peças geradas no Blender (tools/cenario/vilarejo_pecas.py) trazem só o NOME do material; aplicar() troca pelo
+## material daqui. Um material por nome = o Godot junta melhor as chamadas de desenho.
+
+const TEXTURA := {
+	"Reboco": "damaged_plaster", "Madeira": "rough_wood", "Telhado": "roof_slates_02", "Tijolo": "red_brick_03",
+	"Pedra": "old_stone_wall", "PedraPoco": "stone_wall_04", "Tabua": "weathered_brown_planks", "Tecido": "rough_linen",
+	"Casca": "bark_brown_02", "Pedras": "cobblestone_floor_08", "Lama": "brown_mud", "Grama": "leafy_grass",
+}
+## Cor que multiplica a textura (ajuste fino da paleta pela referência).
+const TOM := {
+	"Reboco": Color(1.05, 0.93, 0.78), "Madeira": Color(0.7, 0.55, 0.4), "Telhado": Color(0.6, 0.53, 0.46),
+	"Tabua": Color(0.85, 0.78, 0.7), "Tecido": Color(0.74, 0.66, 0.52), "Pedra": Color(0.95, 0.86, 0.74),
+	"PedraPoco": Color(0.95, 0.92, 0.88), "Casca": Color(0.8, 0.75, 0.7),
+}
+static var _cache := {}
+
+static func pegar(nome: String) -> Material:
+	if _cache.has(nome): return _cache[nome]
+	var m: BaseMaterial3D
+	match nome:
+		"Vidro":
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.06, 0.07, 0.08); m.roughness = 0.15; m.metallic = 0.6
+		"Escuro":
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.02, 0.018, 0.016); m.roughness = 1.0
+		"Ferro":
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.12, 0.11, 0.1); m.metallic = 0.8; m.roughness = 0.55
+		"Agua":
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.03, 0.05, 0.05); m.roughness = 0.05; m.metallic = 0.3
+		"Folhas":
+			m = StandardMaterial3D.new(); m.albedo_texture = load("res://assets/texturas/folhas/folhas.png")
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.85
+			m.backlight_enabled = true; m.backlight = Color(0.25, 0.3, 0.12)
+		_:
+			var id: String = TEXTURA.get(nome, "")
+			var orm := ORMMaterial3D.new(); m = orm
+			if id != "":
+				var base := "res://assets/texturas/%s/%s_" % [id, id]
+				orm.albedo_texture = load(base + "diff.jpg")
+				orm.normal_enabled = true; orm.normal_texture = load(base + "nor.jpg")
+				orm.orm_texture = load(base + "arm.jpg")
+			else:
+				orm.albedo_color = Color(0.5, 0.5, 0.5)
+			orm.albedo_color = TOM.get(nome, Color.WHITE)
+			if nome == "Tecido":   # linho envelhecido: só o relevo do tecido, cor própria (a textura original é azul)
+				orm.cull_mode = BaseMaterial3D.CULL_DISABLED; orm.albedo_texture = null
+				orm.albedo_color = Color(0.74, 0.66, 0.52)
+	m.resource_name = nome
+	_cache[nome] = m
+	return m
+
+## Troca os materiais (pelo nome) de todas as malhas abaixo de "no".
+static func aplicar(no: Node) -> void:
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		var malha: Mesh = (mi as MeshInstance3D).mesh
+		for s in malha.get_surface_count():
+			var mat := malha.surface_get_material(s)
+			if mat == null: continue
+			var nome := mat.resource_name
+			if nome.contains("."): nome = nome.get_slice(".", 0)   # "Reboco.001" -> "Reboco"
+			if nome in ["Reboco", "Madeira", "Telhado", "Tijolo", "Pedra", "PedraPoco", "Tabua", "Vidro", "Tecido",
+					"Ferro", "Agua", "Folhas", "Casca", "Escuro"]:
+				malha.surface_set_material(s, pegar(nome))   # na própria malha: vale para todas as instâncias
+
+static func limpar_cache() -> void:
+	_cache.clear()
