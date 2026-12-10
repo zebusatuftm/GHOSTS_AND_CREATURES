@@ -255,7 +255,7 @@ func receber_dano(n: float, de := Vector3.INF) -> void:
 		return
 	var firme: bool = dados.get("firme", false)
 	vida = maxf(0.0, vida - n)
-	_atordoado = 0.4 if not firme else 0.1; _golpe_t = -1.0 if not firme else _golpe_t
+	_atordoado = maxf(_atordoado, 0.4 if not firme else 0.1); _golpe_t = -1.0 if not firme else _golpe_t
 	if _golpe_t < 0.0 and atacante == self: atacante = null; _espera_ataque = randf_range(0.8, 1.6)
 	if not firme or _golpe_t < 0.0: anim.play("hurt", 0.4)
 	if de != Vector3.INF:
@@ -263,6 +263,15 @@ func receber_dano(n: float, de := Vector3.INF) -> void:
 		if k.length() > 0.01: _empurrao = k.normalized() * (3.5 if not firme else 0.6)
 	if dados.has("invoca") and not _invocou and vida < dados.vida * 0.5: _invocar()
 	if vida <= 0.0: _morrer()
+
+## Heróis (Bloco 6): grito do Viking e armadilha do Caçador deixam a criatura parada (chefes pela metade do tempo).
+func atordoar(t: float) -> void:
+	if not vivo() or dados.get("invencivel", false): return
+	if dados.get("chefe", false): t *= 0.5
+	_atordoado = maxf(_atordoado, t); _golpe_t = -1.0; _carga = -1.0; _conjuro = -1.0
+	if _mao: _mao.light_energy = 0.0
+	if atacante == self: atacante = null
+	anim.play("hurt", 0.5)
 
 ## Druida: um círculo de raízes embaixo do herói e outros em volta (mais na segunda metade da luta).
 func lancar_raizes() -> void:
@@ -346,7 +355,7 @@ func _physics_process(dt: float) -> void:
 		alvo_yaw = atan2(d.x, d.z)
 		_atordoado = maxf(0.0, _atordoado - dt)
 		var dur: float = dados.golpe
-		if dados.has("raizes"):
+		if dados.has("raizes") and _atordoado <= 0.5:   # preso (grito/armadilha) não conjura
 			_raiz_t -= dt
 			if _raiz_t <= 0.0 and _golpe_t < 0.0:
 				lancar_raizes(); _raiz_t = dados.raizes * (0.6 if _invocou else 1.0)
@@ -365,7 +374,7 @@ func _physics_process(dt: float) -> void:
 				if atacante == self: atacante = null
 			elif dist > 4.0 and dist < 13.0 and _espera_ataque <= 0.0 and (atacante == null or atacante == self or not is_instance_valid(atacante)):
 				atacante = self; _carga = 0.0; _acertou = false
-		if dados.has("ressuscita") and _golpe_t < 0.0:
+		if dados.has("ressuscita") and _golpe_t < 0.0 and _atordoado <= 0.5:
 			_ress_t -= dt
 			if _ress_t <= 0.0:
 				_ress_t = dados.ressuscita
@@ -375,7 +384,7 @@ func _physics_process(dt: float) -> void:
 						cm.ressuscitar(); anim.play("golpe3", 1.2)
 						Events.toast.emit("O sacerdote ergue a múmia de novo! Derrube o sacerdote.", "aviso")
 						break
-		if dados.has("feitico") and _golpe_t < 0.0:
+		if dados.has("feitico") and _golpe_t < 0.0 and _atordoado <= 0.5:
 			_feitico_t -= dt; _tele_t -= dt
 			if _conjuro >= 0.0:   # braços erguidos, mão brilhando: aviso de que a magia vem
 				_conjuro += dt

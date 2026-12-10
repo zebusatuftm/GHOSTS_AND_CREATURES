@@ -6,7 +6,7 @@ extends Node3D
 const VIDA := 2.2
 
 var heroi: Heroi
-var tipo := "flecha"            # "flecha" | "fogo" | "faca"
+var tipo := "flecha"            # "flecha" | "fogo" | "faca" | "luz" (Paladino: o dobro nos fantasmas)
 var direcao := Vector3.FORWARD
 var dano := 22.0
 var vel := 32.0
@@ -16,18 +16,22 @@ var _luz: OmniLight3D
 
 func _ready() -> void:
 	add_to_group("projeteis_heroi")
-	if tipo == "fogo":
+	if tipo == "fogo" or tipo == "luz":
+		var luz := tipo == "luz"
+		var c1 := Color(1.0, 0.97, 0.8) if luz else Color(1.0, 0.9, 0.55)
+		var c2 := Color(1.0, 0.85, 0.45) if luz else Color(1.0, 0.45, 0.1)
 		var bola := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.14; sp.height = 0.28
 		sp.radial_segments = 10; sp.rings = 5; bola.mesh = sp
-		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(1.0, 0.9, 0.55)
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c1
 		bola.material_override = m; bola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(bola)
-		add_child(_halo(Color(1.0, 0.45, 0.1), 1.1))
+		add_child(_halo(c2, 1.1))
 		var rastro := CPUParticles3D.new(); rastro.amount = 16; rastro.lifetime = 0.35; rastro.local_coords = false
-		var q := QuadMesh.new(); q.size = Vector2(0.35, 0.35); rastro.mesh = q; q.material = _mat_brilho(Color(1.0, 0.5, 0.15))
+		var q := QuadMesh.new(); q.size = Vector2(0.35, 0.35); rastro.mesh = q; q.material = _mat_brilho(c2)
 		rastro.gravity = Vector3(0, 1.5, 0); rastro.initial_velocity_max = 0.3; rastro.scale_amount_min = 0.5
-		var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 0.8, 0.4, 1), Color(0.6, 0.1, 0.0, 0)]); rastro.color_ramp = g
+		var g := Gradient.new(); rastro.color_ramp = g
+		g.colors = PackedColorArray([Color(1, 0.95, 0.75, 1), Color(0.9, 0.7, 0.3, 0)] if luz else [Color(1, 0.8, 0.4, 1), Color(0.6, 0.1, 0.0, 0)])
 		add_child(rastro)
-		_luz = OmniLight3D.new(); _luz.light_color = Color(1.0, 0.55, 0.2); _luz.light_energy = 2.0; _luz.omni_range = 5.0
+		_luz = OmniLight3D.new(); _luz.light_color = Color(1.0, 0.85, 0.55) if luz else Color(1.0, 0.55, 0.2); _luz.light_energy = 2.0; _luz.omni_range = 5.0
 		_luz.shadow_enabled = false; add_child(_luz)
 	else:
 		var cor := Color(0.55, 0.42, 0.26) if tipo == "flecha" else Color(0.75, 0.77, 0.8)
@@ -74,7 +78,8 @@ func _physics_process(dt: float) -> void:
 		var centro: Vector3 = (a as Node3D).global_position + Vector3(0, 1.0, 0)
 		var dc := centro - global_position
 		if Vector2(dc.x, dc.z).length() < r and absf(dc.y) < 1.3:
-			a.receber_dano(dano, heroi.global_position if heroi else antes)
+			var fantasma: bool = "dados" in a and a.dados is Dictionary and a.dados.get("flutua", false)
+			a.receber_dano(dano * (2.0 if tipo == "luz" and fantasma else 1.0), heroi.global_position if heroi else antes)
 			if heroi: heroi.acertos += 1
 			_acabar(a); return
 

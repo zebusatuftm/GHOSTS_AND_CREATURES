@@ -44,7 +44,7 @@ func _run() -> void:
 		"treino": await _treino()
 		"criaturas_rig": await _npcs_rig(CRIATURAS_RIG)
 		"herois_rig": await _npcs_rig(HEROIS_RIG)
-		"herois": await _herois(OS.get_environment("GC_HEROIS").split(",") if OS.has_environment("GC_HEROIS") else ["elfa_4", "Elfo"])
+		"herois": await _herois(OS.get_environment("GC_HEROIS").split(",") if OS.has_environment("GC_HEROIS") else HeroisData.LISTA.filter(func(x): return x.has("poder")).map(func(x): return x.id))
 		"floresta": await _floresta()
 		"floresta_inimigos": await _floresta_inimigos()
 		"floresta_especiais": await _floresta_especiais()
@@ -213,7 +213,7 @@ func _poses() -> void:
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
 	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
-const HEROIS_RIG := ["guerreiro_6", "elfa_4", "Elfo"]
+const HEROIS_RIG := ["guerreira", "apartano", "templario", "viking_2", "guerreiro_3", "guerreira_2", "Guerreiro"]
 const CRIATURAS_RIG := ["duende_2", "goblin_templario", "minotauro_3", "colo", "ogro_3"]
 func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	get_parent().menus.visible = false
@@ -1473,7 +1473,7 @@ func _piramide_anubis() -> void:
 
 
 ## Heróis do Bloco 6: cada um com a arma certa, o ataque (tiro ou golpe) acerta, o poder funciona e tem recarga,
-## e luta de verdade no acampamento da pirâmide. Lista pela variável GC_HEROIS (padrão: os do Prompt 6.1).
+## e luta de verdade no acampamento da pirâmide. Lista pela variável GC_HEROIS (padrão: todos os heróis com ataque).
 func _herois(lista: Array) -> void:
 	var main := get_parent()
 	for id in lista:
@@ -1484,7 +1484,8 @@ func _herois(lista: Array) -> void:
 		await _fisica(0.6)
 		var h: Heroi = p.heroi
 		check(h.is_on_floor() and h.vida_max == dados.get("vida", 100.0), "%s: entra no jogo (vida %d)" % [dados.nome, h.vida_max])
-		var arma: String = {"espada": "Espada", "flecha": "Arco", "fogo": "Cajado"}.get(h.ataque, "Espada")
+		var arma: String = {"espada": "Espada", "flecha": "Arco", "flecha_curta": "Arco", "fogo": "Cajado", "luz": "Cajado",
+			"katana": "Katana", "lanca": "Lanca", "machado": "Machado", "faca": "Faca", "espadao": "Espadao"}.get(h.ataque, "?")
 		check(h.espada != null and h.espada.name == arma, "%s: carrega %s" % [dados.nome, arma])
 		# alvo parado a 10 m (guarda acordado, sem se mexer)
 		var g: Criatura = p.criaturas.filter(func(x): return x.bando == "acamp1")[0]
@@ -1494,8 +1495,8 @@ func _herois(lista: Array) -> void:
 		g.global_position = Vector3(0, 0.1, 18); outro.global_position = Vector3(1.4, 0.1, 18.3)
 		h.spawn(Vector3(0, 0.1, 28), 0.0); await _fisica(0.3)
 		h.alvo_travado = g
-		var v0 := g.vida; var v1 := outro.vida; var viu_tiro := h.ataque == "espada"
-		if h.ataque == "espada": h.spawn(Vector3(0, 0.1, 19.8), 0.0)
+		var v0 := g.vida; var v1 := outro.vida; var corpo := Heroi.COMBOS.has(h.ataque); var viu_tiro := corpo
+		if corpo: h.spawn(Vector3(0, 0.1, 19.8), 0.0)
 		await _apertar("attack")
 		for k in 60:
 			await _fisica(1.0 / 30.0)
@@ -1508,8 +1509,18 @@ func _herois(lista: Array) -> void:
 		# poder especial
 		if h.poder != "":
 			v0 = g.vida
-			if h.poder == "muralha": h.spawn(Vector3(0, 0.1, 21.0), 0.0); await _fisica(0.2)
-			await _apertar("special"); await _fisica(0.3)
+			var v_outro := outro.vida
+			match h.poder:
+				"muralha", "bencao", "grito", "chuva", "luz_sagrada": h.spawn(Vector3(0, 0.1, 21.0), 0.0)
+				"corte": h.spawn(Vector3(0, 0.1, 23.0), 0.0)
+				"armadilha": h.spawn(Vector3(0, 0.1, 19.6), 0.0)
+			if h.poder == "grito": outro.acordar()
+			await _fisica(0.2)
+			if h.poder == "luz_sagrada": h.vida = 30.0
+			var x0 := h.global_position.z
+			await _apertar("special")
+			var facas := get_tree().get_nodes_in_group("projeteis_heroi").size()
+			await _fisica(0.3)
 			check(h.poder_recarga > 0.0 and p.hud.rotulo_poder.visible, "%s: poder especial usado (recarga %.0f s)" % [dados.nome, h.poder_recarga])
 			match h.poder:
 				"visao":
@@ -1518,6 +1529,22 @@ func _herois(lista: Array) -> void:
 				"muralha":
 					await _fisica(1.6)
 					check(get_tree().get_nodes_in_group("muralhas").size() == 1 and g.vida < v0, "%s: a muralha de chamas queima (%.0f)" % [dados.nome, v0 - g.vida])
+				"corte":
+					check(x0 - h.global_position.z > 4.5 and g.vida < v0, "%s: Corte relâmpago avança %.1f m e corta (%.0f)" % [dados.nome, x0 - h.global_position.z, v0 - g.vida])
+				"escudo":
+					var vh := h.vida; h.invulneravel = 0.0; h.receber_dano(20.0)
+					check(h.escudo_t > 0.0 and vh - h.vida < 5.0, "%s: com o escudo, um golpe de 20 tira só %.0f" % [dados.nome, vh - h.vida])
+				"bencao":
+					check(g.vida < v0 and outro.vida < v_outro, "%s: a Bênção fere todos em volta (%.0f e %.0f)" % [dados.nome, v0 - g.vida, v_outro - outro.vida])
+				"grito":
+					check(g._atordoado > 2.0 and outro._atordoado > 2.0, "%s: o grito atordoa as criaturas (%.1f s)" % [dados.nome, g._atordoado])
+				"armadilha":
+					check(g._atordoado > 3.0 and g.vida < v0, "%s: a armadilha prende (%.1f s) e fere (%.0f)" % [dados.nome, g._atordoado, v0 - g.vida])
+				"chuva":
+					await _fisica(0.4)
+					check(facas >= 8 and g.vida < v0, "%s: Chuva de facas lança %d facas e acerta (%.0f)" % [dados.nome, facas, v0 - g.vida])
+				"luz_sagrada":
+					check(h.vida >= 69.0 and g.vida < v0, "%s: Luz sagrada cura (vida %.0f) e fere (%.0f)" % [dados.nome, h.vida, v0 - g.vida])
 			await shot("heroi_%s_poder" % id)
 			check(not h.usar_poder(), "%s: o poder precisa recarregar" % dados.nome)
 		# luta de verdade contra o acampamento

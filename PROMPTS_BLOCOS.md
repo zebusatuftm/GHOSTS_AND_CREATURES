@@ -36,7 +36,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
   com a sala do trono. ✅ **5.3** Feiticeiro sem Cabeça. ✅ **5.4** Anúbis (chefe final) e final no vilarejo ensolarado. ✅ (Bloco 5 completo)
 
 ## Bloco 6 — Os outros 8 heróis
-- **6.1** `elfa_4` (arqueira) e `Elfo` (mago). ✅ **6.2** os outros 6, cada um com ataque e poder próprios.
+- **6.1** `elfa_4` (arqueira) e `Elfo` (mago). ✅ **6.2** os outros 6, cada um com ataque e poder próprios. ✅ (Bloco 6 completo)
 
 ## Bloco 7 — História, cenas e som
 - **7.1** Cenas (abertura, voltas ao vilarejo, chefes, final). **7.2** Dublagem local (Kokoro) de todas as falas.

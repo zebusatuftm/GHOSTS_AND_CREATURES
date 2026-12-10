@@ -161,6 +161,17 @@
   das paredes) e Muralha de chamas (6 m, queima por 6 s). Teste `herois` 19/19 (Médio e Baixo); luta: até 140
   chamadas / 190 mil no Baixo. Capturas: `docs/capturas/herois/`.
 
+- 2026-12-10 — **Prompt 6.2 (Bloco 6 completo)**: os outros 7 heróis liberados, cada um com esqueleto automático,
+  arma, ataque e poder (tecla F): Assassina (katana rápida; Corte relâmpago: atravessa 6 m cortando todos),
+  Gladiador (lança de longo alcance; Escudo: 5 s recebendo 1/5 do dano), Templário (espada pesada do próprio modelo;
+  Bênção: onda que fere tudo em volta, o dobro nos mortos-vivos), Viking (machado pesado; Grito de guerra: atordoa
+  3 s quem está a até 7 m), Caçador (arco de tiro rápido; Armadilha: prende 4 s e fere), Ágil das Facas (3 facas em
+  leque; Chuva de facas: 8 para todos os lados) e Paladino da Luz (raio de luz, o dobro nos fantasmas; Luz sagrada:
+  cura 40 e fere em volta). Criaturas presas pelo grito/armadilha não atacam nem conjuram (chefes ficam a metade do
+  tempo). Teste `herois` com os 8 heróis que têm poder: 74/74 no Médio (até 353 chamadas / 378 mil) e OK no Baixo
+  (até 203 / 186 mil); escolha, controle, treino, menu, piramide_anubis e cabana_bruxa passaram de novo.
+  Capturas: `docs/capturas/herois/poderes_6.2.jpg` e `rigs_6.2.jpg`.
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
@@ -174,7 +185,8 @@
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
-- Heróis com esqueleto: Cavaleiro, Elfa e Mago; os outros 6 ganham o seu no Prompt 6.2.
+- Heróis 6.2: armas novas feitas de caixas (katana, lança, machado, faca); o Viking mostra pedacinhos soltos perto
+  das mãos e a capa do Paladino abre um pouco ao correr; a bolha do Escudo é simples. O Cavaleiro ainda não tem poder.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
@@ -183,4 +195,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 6: 6.2 os outros 6 heróis (katana, gladiador, templário, viking, caçador, facas), cada um com ataque e poder.
+1. Bloco 7: 7.1 cenas (abertura, voltas ao vilarejo, chefes, final).

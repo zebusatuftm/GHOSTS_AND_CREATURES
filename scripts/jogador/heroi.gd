@@ -20,8 +20,19 @@ const CURA := 40.0
 ## Combo: [nome da animação, duração, momento do acerto (fração), dano, alcance, avanço]
 const GOLPES := [["golpe1", 0.55, 0.42, 20.0, 2.3, 1.2], ["golpe2", 0.55, 0.42, 20.0, 2.3, 1.2],
 	["golpe3", 0.8, 0.5, 38.0, 2.5, 2.0]]
-## Tiros (Bloco 6): [animação, duração, momento do disparo, dano, velocidade, explosão, estamina]
-const TIROS := {"flecha": ["golpe1", 0.5, 0.5, 24.0, 34.0, 0.0, 7.0], "fogo": ["golpe3", 0.75, 0.55, 30.0, 17.0, 2.2, 13.0]}
+## Combos de cada arma corpo a corpo (Bloco 6): [golpes, estamina por golpe]. Katana rápida e fraca; lança alcança
+## mais longe; espadão e machado lentos e pesados.
+const COMBOS := {
+	"espada": [GOLPES, 12.0],
+	"katana": [[["golpe1", 0.4, 0.4, 15.0, 2.3, 1.2], ["golpe2", 0.4, 0.4, 15.0, 2.3, 1.2], ["golpe3", 0.6, 0.45, 30.0, 2.5, 2.2]], 8.0],
+	"lanca": [[["golpe1", 0.6, 0.45, 21.0, 3.2, 1.0], ["golpe2", 0.6, 0.45, 21.0, 3.2, 1.0], ["golpe3", 0.85, 0.5, 38.0, 3.4, 1.6]], 12.0],
+	"espadao": [[["golpe1", 0.72, 0.5, 28.0, 2.5, 1.0], ["golpe2", 0.72, 0.5, 28.0, 2.5, 1.0], ["golpe3", 1.0, 0.55, 50.0, 2.8, 1.6]], 16.0],
+	"machado": [[["golpe1", 0.68, 0.5, 30.0, 2.4, 1.1], ["golpe2", 0.68, 0.5, 30.0, 2.4, 1.1], ["golpe3", 0.95, 0.55, 54.0, 2.6, 1.8]], 16.0],
+}
+## Tiros (Bloco 6): [animação, duração, momento do disparo, dano, velocidade, explosão, estamina, projéteis em leque]
+const TIROS := {"flecha": ["golpe1", 0.5, 0.5, 24.0, 34.0, 0.0, 7.0, 1], "fogo": ["golpe3", 0.75, 0.55, 30.0, 17.0, 2.2, 13.0, 1],
+	"flecha_curta": ["golpe1", 0.36, 0.5, 16.0, 40.0, 0.0, 5.0, 1], "faca": ["golpe2", 0.45, 0.45, 11.0, 28.0, 0.0, 8.0, 3],
+	"luz": ["golpe3", 0.6, 0.5, 22.0, 24.0, 0.0, 10.0, 1]}
 const ESQUIVA_DUR := 0.55
 const ESQUIVA_INVULNERAVEL := 0.38
 const ESQUIVA_VEL := 8.5
@@ -78,6 +89,13 @@ var poder_recarga := 0.0           # segundos até o poder poder ser usado de no
 var tiro_t := -1.0                 # tiro em andamento (heróis à distância)
 var _tiro_saiu := false
 var _mira: Node3D = null
+var golpes: Array = GOLPES         # combo da arma deste herói (COMBOS)
+var custo_golpe := ESTAMINA_GOLPE
+var escudo_t := 0.0                # Gladiador: escudo erguido (recebe 1/5 do dano)
+var dash_t := 0.0                  # Assassina: corte relâmpago em andamento
+var _dash_dir := Vector3.ZERO
+var _dash_feridos: Array = []
+var _escudo_vis: Node3D = null
 
 func _ready() -> void:
 	collision_layer = Camadas.JOGADOR
@@ -92,9 +110,16 @@ func _ready() -> void:
 	classe = HeroisData.por_id(nome_heroi)
 	ataque = classe.get("ataque", "espada"); poder = classe.get("poder", "")
 	vida_max = classe.get("vida", 100.0); vida = vida_max
+	if COMBOS.has(ataque): golpes = COMBOS[ataque][0]; custo_golpe = COMBOS[ataque][1]
 	match ataque:
-		"flecha": espada = Equipamento.arco(p.rig.skel)
+		"flecha", "flecha_curta": espada = Equipamento.arco(p.rig.skel)
 		"fogo": espada = Equipamento.cajado(p.rig.skel)
+		"luz": espada = Equipamento.cajado(p.rig.skel, "handR", Color(1.0, 0.85, 0.45))
+		"katana": espada = Equipamento.katana(p.rig.skel)
+		"lanca": espada = Equipamento.lanca(p.rig.skel)
+		"machado": espada = Equipamento.machado(p.rig.skel)
+		"faca": espada = Equipamento.faca(p.rig.skel)
+		"espadao": espada = Equipamento.propria(p.rig.skel, "Espadao")   # o Templário já traz a espada no modelo
 		_: espada = Equipamento.espada(p.rig.skel)
 	_criar_lanterna()
 	# câmera: base independente que segue o herói com suavidade; o braço de mola encolhe ao bater em paredes
@@ -133,7 +158,8 @@ func _criar_lanterna() -> void:
 func spawn(pos: Vector3, yaw: float) -> void:
 	global_position = pos; velocity = Vector3.ZERO
 	cam_yaw = yaw; direcao = yaw + PI
-	morto = false; vida = vida_max; estamina = estamina_max; golpe_i = -1; esquiva_t = 0.0; tiro_t = -1.0
+	morto = false; vida = vida_max; estamina = estamina_max; golpe_i = -1; esquiva_t = 0.0; tiro_t = -1.0; dash_t = 0.0
+	collision_mask |= Camadas.INIMIGO; escudo_t = 0.0
 	anim.set_state("idle"); anim.one_shot = ""
 	_ajustar_camera_ja()
 
@@ -160,7 +186,7 @@ func _physics_process(dt: float) -> void:
 	if Settings.using_pad and Input.is_action_just_pressed("run"): _pad_corrida = not _pad_corrida
 	if ent.length() < 0.2: _pad_corrida = false
 	var quer_correr := (Input.is_action_pressed("run") and not Settings.using_pad) or _pad_corrida
-	var ocupado := golpe_i >= 0 or esquiva_t > 0.0 or _cura_t > 0.0 or tiro_t >= 0.0
+	var ocupado := golpe_i >= 0 or esquiva_t > 0.0 or _cura_t > 0.0 or tiro_t >= 0.0 or dash_t > 0.0
 	var correndo := quer_correr and not cansado and ent.length() > 0.2 and not ocupado and is_on_floor()
 	var vel := CORRER if correndo else ANDAR
 	if _cura_t > 0.0: vel *= 0.4
@@ -178,8 +204,12 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("heal"): curar()
 	if Input.is_action_just_pressed("special"): usar_poder()
 	poder_recarga = maxf(0.0, poder_recarga - dt)
+	escudo_t = maxf(0.0, escudo_t - dt)
+	if _escudo_vis: _escudo_vis.visible = escudo_t > 0.0
 	if Input.is_action_just_pressed("lock_target"): travar_alvo()
-	if esquiva_t > 0.0:
+	if dash_t > 0.0:
+		_atualizar_dash(dt)
+	elif esquiva_t > 0.0:
 		esquiva_t -= dt
 		var f := 1.0 - esquiva_t / ESQUIVA_DUR
 		var v := _esquiva_dir * ESQUIVA_VEL * (1.0 - f * 0.6)
@@ -237,7 +267,8 @@ func pode_gastar(n: float) -> bool:
 # ------------------------------------------------------------------ ESQUIVA
 func _esquivar(quer: Vector3) -> void:
 	if esquiva_t > 0.0 or not is_on_floor() or not pode_gastar(ESTAMINA_ESQUIVA): return
-	if golpe_i >= 0 and golpe_t < (GOLPES[golpe_i][1] as float) * 0.5: return   # no meio do golpe não dá para cancelar
+	if dash_t > 0.0: return
+	if golpe_i >= 0 and golpe_t < (golpes[golpe_i][1] as float) * 0.5: return   # no meio do golpe não dá para cancelar
 	golpe_i = -1; _proximo_golpe = false; tiro_t = -1.0
 	_gastar_estamina(ESTAMINA_ESQUIVA)
 	_esquiva_dir = quer.normalized() if quer.length() > 0.1 else -Vector3(sin(direcao), 0, cos(direcao))
@@ -251,19 +282,20 @@ func esquivando() -> bool:
 # ------------------------------------------------------------------ ATAQUE
 func _atacar() -> void:
 	if not is_on_floor() or esquiva_t > 0.0 or _cura_t > 0.0: return
-	if ataque != "espada":
+	if dash_t > 0.0: return
+	if not COMBOS.has(ataque):
 		_comecar_tiro(); return
 	if golpe_i >= 0:
 		_proximo_golpe = true   # guarda o clique: o próximo golpe sai quando este terminar
 		return
 	var i := 0
-	if _combo_janela > 0.0: i = (_ultimo_golpe + 1) % GOLPES.size()
+	if _combo_janela > 0.0: i = (_ultimo_golpe + 1) % golpes.size()
 	_comecar_golpe(i)
 
 var _ultimo_golpe := 0
 func _comecar_golpe(i: int) -> void:
-	if not pode_gastar(ESTAMINA_GOLPE): return
-	_gastar_estamina(ESTAMINA_GOLPE)
+	if not pode_gastar(custo_golpe): return
+	_gastar_estamina(custo_golpe)
 	golpe_i = i; _ultimo_golpe = i; golpe_t = 0.0; _golpe_acertou = false; _proximo_golpe = false
 	# vira para o alvo travado, ou para o inimigo mais próximo à frente
 	var alvo := alvo_travado if (alvo_travado and is_instance_valid(alvo_travado)) else _alvo_proximo(3.5, 70.0)
@@ -273,10 +305,10 @@ func _comecar_golpe(i: int) -> void:
 		var ent := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if ent.length() > 0.2:
 			var q := Basis(Vector3.UP, cam_yaw) * Vector3(ent.x, 0, ent.y); direcao = atan2(q.x, q.z)
-	anim.play(GOLPES[i][0], GOLPES[i][1])
+	anim.play(golpes[i][0], golpes[i][1])
 
 func _atualizar_golpe(dt: float) -> void:
-	var g: Array = GOLPES[golpe_i]
+	var g: Array = golpes[golpe_i]
 	golpe_t += dt
 	var f: float = golpe_t / g[1]
 	var frente := Vector3(sin(direcao), 0, cos(direcao))
@@ -288,7 +320,7 @@ func _atualizar_golpe(dt: float) -> void:
 		_aplicar_golpe(g[3], g[4])
 	if f >= 1.0:
 		golpe_i = -1; _combo_janela = 0.45
-		if _proximo_golpe and _ultimo_golpe < GOLPES.size() - 1: _comecar_golpe(_ultimo_golpe + 1)
+		if _proximo_golpe and _ultimo_golpe < golpes.size() - 1: _comecar_golpe(_ultimo_golpe + 1)
 
 func _aplicar_golpe(dano: float, alcance: float) -> void:
 	var frente := Vector3(sin(direcao), 0, cos(direcao))
@@ -337,16 +369,50 @@ func _disparar(t: Array) -> void:
 	elif _mira == null:   # sem alvo: segue a inclinação da câmera
 		var fc := -camera.global_transform.basis.z
 		alvo = origem + Vector3(frente.x, clampf(fc.y + 0.15, -0.4, 0.4), frente.z).normalized() * 20.0
-	var pr := ProjetilHeroi.new(); pr.heroi = self; pr.tipo = ataque
-	pr.direcao = (alvo - origem).normalized(); pr.dano = t[3]; pr.vel = t[4]; pr.raio_explosao = t[5]
+	var dir := (alvo - origem).normalized()
+	var n: int = t[7]
+	for k in n:   # facas: três em leque (±12°)
+		var giro := deg_to_rad(12.0) * (k - (n - 1) / 2.0)
+		lancar(origem, dir.rotated(Vector3.UP, giro), "flecha" if ataque == "flecha_curta" else ataque, t[3], t[4], t[5])
+
+## Cria um projétil do herói (tiros e poderes como a chuva de facas).
+func lancar(origem: Vector3, dir: Vector3, tipo: String, dano: float, vel: float, explosao := 0.0) -> ProjetilHeroi:
+	var pr := ProjetilHeroi.new(); pr.heroi = self; pr.tipo = tipo
+	pr.direcao = dir.normalized(); pr.dano = dano; pr.vel = vel; pr.raio_explosao = explosao
 	get_parent().add_child(pr); pr.global_position = origem
+	return pr
 
 func usar_poder() -> bool:
-	if poder == "" or poder_recarga > 0.0 or morto or esquiva_t > 0.0: return false
+	if poder == "" or poder_recarga > 0.0 or morto or esquiva_t > 0.0 or dash_t > 0.0: return false
+	golpe_i = -1; tiro_t = -1.0; _proximo_golpe = false
 	if not Poderes.usar(self, poder): return false
 	poder_recarga = Poderes.RECARGA.get(poder, 15.0)
-	anim.play("golpe3", 0.6)
+	if dash_t <= 0.0: anim.play("golpe3", 0.6)
 	return true
+
+## Corte relâmpago (Assassina): dispara para a frente, invulnerável, cortando todos no caminho uma vez.
+func comecar_dash(dir: Vector3) -> void:
+	_dash_dir = dir.normalized(); dash_t = Poderes.DASH_DUR; _dash_feridos = []
+	direcao = atan2(_dash_dir.x, _dash_dir.z); invulneravel = maxf(invulneravel, Poderes.DASH_DUR + 0.2)
+	collision_mask &= ~Camadas.INIMIGO   # atravessa as criaturas
+	anim.play("golpe3", Poderes.DASH_DUR)
+
+func _atualizar_dash(dt: float) -> void:
+	dash_t -= dt
+	if dash_t <= 0.0: collision_mask |= Camadas.INIMIGO
+	velocity.x = _dash_dir.x * Poderes.DASH_VEL; velocity.z = _dash_dir.z * Poderes.DASH_VEL
+	for a in get_tree().get_nodes_in_group("alvos"):
+		if a in _dash_feridos or not is_instance_valid(a) or not a.has_method("receber_dano"): continue
+		var d: Vector3 = (a as Node3D).global_position - global_position; d.y = 0
+		if d.length() < 1.8:
+			_dash_feridos.append(a); a.receber_dano(Poderes.DASH_DANO, global_position); acertos += 1
+
+## Mostra/esconde a bolha do escudo do Gladiador.
+func erguer_escudo(dura: float) -> void:
+	escudo_t = dura
+	if _escudo_vis == null:
+		_escudo_vis = Poderes.bolha(Color(0.55, 0.75, 1.0, 0.22)); add_child(_escudo_vis); _escudo_vis.position.y = 0.95
+	_escudo_vis.visible = true
 
 func _alvo_proximo(alcance: float, angulo: float) -> Node3D:
 	var frente := -cam_base.global_transform.basis.z; frente.y = 0; frente = frente.normalized()
@@ -366,6 +432,7 @@ func travar_alvo() -> void:
 func receber_dano(n: float, de := Vector3.INF) -> bool:
 	if morto or invulneravel > 0.0: return false
 	n *= {"facil": 0.6, "normal": 1.0, "dificil": 1.4}.get(Settings.difficulty, 1.0)
+	if escudo_t > 0.0: n *= 0.2
 	vida = maxf(0.0, vida - n)
 	invulneravel = 0.5
 	Settings.rumble(0.4, 0.7, 0.2)
@@ -383,7 +450,8 @@ func curar() -> bool:
 	return true
 
 func _morrer() -> void:
-	morto = true; golpe_i = -1; esquiva_t = 0.0; alvo_travado = null; tiro_t = -1.0
+	morto = true; golpe_i = -1; esquiva_t = 0.0; alvo_travado = null; tiro_t = -1.0; dash_t = 0.0; escudo_t = 0.0
+	collision_mask |= Camadas.INIMIGO
 	anim.set_state("defeat")
 	morreu.emit()
 
@@ -450,7 +518,7 @@ func _atualizar_camera(dt: float) -> void:
 func _animar(dt: float, vel: float, correndo: bool) -> void:
 	if morto: anim.set_state("defeat")
 	elif not is_on_floor() and _tempo_no_ar > 0.1: anim.set_state("jump" if velocity.y > 0 else "fall")
-	elif vel > 0.15 and golpe_i < 0 and esquiva_t <= 0.0 and tiro_t < 0.0: anim.set_state("run" if correndo and vel > 1.2 else "walk")
+	elif vel > 0.15 and golpe_i < 0 and esquiva_t <= 0.0 and tiro_t < 0.0 and dash_t <= 0.0: anim.set_state("run" if correndo and vel > 1.2 else "walk")
 	else: anim.set_state("idle")
 	anim.update(dt, vel)
 	modelo.rotation.y = direcao
