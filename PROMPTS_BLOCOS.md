@@ -1,6 +1,7 @@
 # PLANO DE TRABALHO EM BLOCOS
 
-Cada item é um "prompt": fazer, testar, mostrar e esperar "pode seguir". Ordem pensada para ter algo **jogável
+Cada item é um "prompt" (fazer, testar, commit). Desde 2026-12-10 o trabalho é por **bloco inteiro**: todos os
+prompts do bloco em sequência e o resultado mostrado no fim do bloco. Ordem pensada para ter algo **jogável
 cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 
 ## Bloco 0 — Base técnica

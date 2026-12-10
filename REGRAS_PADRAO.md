@@ -2,7 +2,8 @@
 
 ## Trabalho
 - O usuário não programa: todo o trabalho técnico é do Claude. Explicações curtas e simples, em português.
-- Uma tarefa (prompt) por vez; ao terminar, mostrar o resultado e esperar "pode seguir".
+- Trabalho por **blocos inteiros**: todos os prompts do bloco em sequência; no fim do bloco, mostrar o resultado
+  (capturas, autocríticas, testes) e seguir para o próximo bloco.
 - Commit + push antes e depois de cada etapa. `STATUS.md` atualizado ao fim de cada tarefa.
 - Honestidade nos resultados: dizer o que não deu para testar aqui (FPS real, som, controle físico).
 

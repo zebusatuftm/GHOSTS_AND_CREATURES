@@ -5,7 +5,9 @@
 1. Leia `GAME_DESIGN.md` (história, fases, heróis, NPCs e criaturas).
 2. Leia `referencias/REFERENCIAS.md` e as imagens da pasta (norte da direção de arte de cada fase).
 3. Veja em `STATUS.md` o que está feito e o próximo passo; a lista completa de tarefas está em `PROMPTS_BLOCOS.md`.
-   Ao concluir CADA prompt: pare, mostre o resultado e espere o usuário dizer "pode seguir".
+   **Trabalho por BLOCOS inteiros** (pedido do usuário em 2026-12-10): fazer todos os prompts de um bloco em
+   sequência (com testes, autocrítica, commit e push a cada prompt), mostrar o resultado do bloco completo e seguir
+   para o próximo bloco.
 4. Lições do jogo anterior: `LICOES_PARA_NOVO_JOGO.md` no repositório `zebusatuftm/ENERGIA_ZERO`.
 
 ## Regras de trabalho
