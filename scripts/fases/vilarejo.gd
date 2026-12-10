@@ -27,6 +27,7 @@ var luta_treino := false
 
 var chegada := "sul"                     # "sul" (estrada) ou "norte" (volta da floresta)
 var placa_trilha: StaticBody3D           # trilha para a floresta (norte)
+var placa_cabana: StaticBody3D           # caminho da cabana, pelo pântano (Bloco 4)
 
 func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia", chegada_ := "sul") -> void:
 	name = "Vilarejo"
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_quadro_avisos(Vector3(6.55, 0, 4.6), -90)
 	_campo_treino()
 	placa_trilha = _placa_trilha(Vector3(-0.6, 0, -37.5))
+	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
 	aplicar_clima(clima)
 
 # ------------------------------------------------------------------ PEÇAS
@@ -423,10 +425,10 @@ func _campo_treino() -> void:
 		s.rendeu.connect(_saqueador_rendeu)
 
 ## Placa da trilha para a floresta (ao norte, depois da igreja).
-func _placa_trilha(pos: Vector3) -> StaticBody3D:
+func _placa_trilha(pos: Vector3, titulo := "Trilha da floresta", rot := 160.0) -> StaticBody3D:
 	var c := StaticBody3D.new(); c.name = "PlacaTrilha"; c.collision_layer = Camadas.MUNDO
-	c.set_meta("titulo", "Trilha da floresta"); c.add_to_group("interagiveis")
-	add_child(c); c.position = pos; c.rotation_degrees.y = 160
+	c.set_meta("titulo", titulo); c.add_to_group("interagiveis")
+	add_child(c); c.position = pos; c.rotation_degrees.y = rot
 	var st := SurfaceTool.new(); var malha := ArrayMesh.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for pc in [[Vector3(0, 1.0, 0), Vector3(0.14, 2.0, 0.14)], [Vector3(0.4, 1.65, 0.08), Vector3(1.2, 0.32, 0.05)]]:
@@ -479,6 +481,13 @@ func interagir(no: Node3D) -> void:
 			if main and main.has_method("iniciar_floresta"): main.iniciar_floresta.call_deferred(heroi.nome_heroi)
 		else:
 			conversa.falar("Placa", ["\"Floresta — não entre depois do anoitecer.\"", "Melhor falar com o Irmão Bento antes de seguir por aqui."])
+		return
+	if no == placa_cabana:
+		if Missoes.de("cabana") in ["ativa", "concluida"]:
+			var main := get_parent()
+			if main and main.has_method("iniciar_cabana"): main.iniciar_cabana.call_deferred(heroi.nome_heroi)
+		else:
+			conversa.falar("Placa", ["\"Cabana — pelo pântano.\" Alguém riscou embaixo: NÃO VÁ.", "Sem um motivo, melhor não seguir por aqui."])
 		return
 	var m := no as Morador
 	if m == null: return

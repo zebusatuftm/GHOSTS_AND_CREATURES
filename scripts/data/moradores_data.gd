@@ -77,7 +77,8 @@ const LISTA := [
 		"falas": {"dia": [
 			"Lá do moinho, no alto do morro, eu vejo a floresta inteira.",
 			"Toda noite a neblina avança um pouco mais. Já chegou no riacho."]}},
-	{"id": "npc_2", "nome": "Lucas", "papel": "jovem (noivo da Ana)", "anda": true,
+	{"id": "npc_2", "nome": "Lucas", "papel": "jovem (noivo da Ana)", "anda": true, "missao": "cabana",
+		"fala_missao": ["A cabana fica além do pântano. Siga a placa ao lado da trilha da floresta.", "Traga a Ana de volta. Por favor."],
 		"rota": [Vector3(1.0, 0, 13.4), Vector3(6.0, 0, 12.8), Vector3(5.6, 0, 7.8), Vector3(1.4, 0, 8.2)],
 		"falas": {"dia": ["Eu e a Ana vamos casar na primavera!", "Se a maldição deixar, né."]}},
 	{"id": "npc_3", "nome": "Ana", "papel": "jovem (noiva do Lucas)", "anda": true, "junto": "npc_2", "escala": 0.93,

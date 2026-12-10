@@ -11,3 +11,5 @@
   stone_fire_pit; céus kloofendal_48d_partly_cloudy_puresky, qwantani_dusk_2_puresky, qwantani_night_puresky.
 - `assets/cenario/vilarejo/` — peças geradas pelo projeto em Blender (`tools/cenario/vilarejo_pecas.py`).
 - `assets/cenario/floresta/` — peças geradas pelo projeto em Blender (`tools/cenario/floresta_pecas.py`).
+- Poly Haven (CC0): texturas dark_wooden_planks e wood_floor_worn (Cabana).
+- `assets/cenario/cabana/` — peças geradas pelo projeto em Blender (`tools/cenario/cabana_pecas.py`); `assets/texturas/teia/teia.png` desenhada pelo projeto (CC0).

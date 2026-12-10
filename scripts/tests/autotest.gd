@@ -47,6 +47,7 @@ func _run() -> void:
 		"floresta_inimigos": await _floresta_inimigos()
 		"floresta_especiais": await _floresta_especiais()
 		"floresta_druida": await _floresta_druida()
+		"cabana": await _cabana()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -597,6 +598,64 @@ const VISTAS_FLORESTA := [["referencia", Vector3(3.4, 1.7, -11.0), Vector3(2.6, 
 	["ninho", Vector3(30.0, 2.5, -121.0), Vector3(42.0, 0.5, -132.0)],
 	["druida", Vector3(0.0, 3.0, -150.0), Vector3(0.0, 0.5, -178.0)],
 	["cruz", Vector3(-30.0, 2.0, -64.0), Vector3(-43.0, 1.0, -61.0)]]
+
+## Cabana (Prompt 4.1): placa no vilarejo (precisa da missão do Lucas), chegada, entrar pela porta, descer a escada
+## ao porão, vistas fixas (a 1ª repete o enquadramento da referência), desempenho e volta pela placa.
+const VISTAS_CABANA := [["referencia", Vector3(-2.6, 1.25, 7.4), Vector3(-3.0, 1.05, -4.0)],
+	["sala_mesa", Vector3(-3.0, 1.6, 5.0), Vector3(3.6, 0.9, 0.6)],
+	["corredor", Vector3(-2.0, 1.6, 0.5), Vector3(-2.0, 1.4, -10.0)],
+	["quarto", Vector3(-3.6, 1.7, -3.0), Vector3(-6.5, 0.6, -9.0)],
+	["escada", Vector3(0.0, 1.7, -2.6), Vector3(5.5, -2.0, -4.0)],
+	["porao", Vector3(7.2, -1.8, 1.2), Vector3(1.0, -3.2, -8.0)],
+	["fachada", Vector3(-6.0, 2.2, 19.0), Vector3(-1.0, 2.0, 6.0)]]
+
+func _cabana() -> void:
+	var main := get_parent()
+	Missoes.reiniciar(); Missoes.estado["floresta"] = "concluida"; Missoes._atualizar()
+	check(Missoes.de("cabana") == "disponivel", "missão da cabana libera depois da floresta")
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "entardecer", "norte")
+	await _fisica(0.4)
+	v.heroi.spawn(v.placa_cabana.global_position + Vector3(0.5, 0.1, 1.3), PI); await _fisica(0.3)
+	check(v._perto == v.placa_cabana, "placa do caminho da cabana no vilarejo")
+	await _apertar("interact"); await _fisica(0.3)
+	check(main.fase == v and v.conversa.caixa.visible, "sem a missão, a placa só avisa")
+	await _conversar_ate_fim(v)
+	Missoes.estado["cabana"] = "ativa"
+	await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	var c = main.fase
+	check(c is Cabana, "com a missão, a placa leva à cabana")
+	if not (c is Cabana): return
+	await _fisica(0.8)
+	var h: Heroi = c.heroi
+	check(h.is_on_floor(), "herói chegou à clareira da cabana e está no chão")
+	var m0 := await _medir("cabana: câmera do herói")
+	await shot("cabana_heroi")
+	# entrar pela porta da frente (x -2.5) e chegar à sala
+	Input.action_press("move_forward"); await _fisica(4.5); Input.action_release("move_forward")
+	check(h.global_position.z < 6.5 and h.global_position.y > -0.2, "entrar pela porta da frente (z %.1f)" % h.global_position.z)
+	h.alternar_lanterna(); await _fisica(0.3)
+	await shot("cabana_heroi_sala")
+	# descer a escada até o porão
+	h.spawn(Vector3(0.8, 0.2, -4.0), -PI / 2); await _fisica(0.4)
+	Input.action_press("move_forward"); await _fisica(3.2); Input.action_release("move_forward"); await _fisica(0.4)
+	check(h.global_position.y < Cabana.PORAO_Y + 0.6 and h.is_on_floor(), "descer a escada até o porão (y %.1f)" % h.global_position.y)
+	# vistas fixas
+	c.hud.visible = false; c.conversa.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 66; cam.far = 120; c.add_child(cam); cam.current = true
+	var pior := Vector2i.ZERO
+	for vista in VISTAS_CABANA:
+		cam.global_position = vista[1]; cam.look_at(vista[2])
+		var m := await _medir(vista[0])
+		pior = Vector2i(maxi(pior.x, m.x), maxi(pior.y, m.y))
+		await shot("cabana_%s" % vista[0])
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x and m0.y <= lim.y, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	cam.current = false; h.visible = true; c.conversa.visible = true
+	h.spawn(c.placa_volta.global_position + Vector3(-0.8, 0.5, -1.0), 0.0); await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	check(main.fase is Vilarejo and (main.fase as Vilarejo).chegada == "norte", "placa da cabana volta ao vilarejo")
+	main.voltar_menu()
 
 func _floresta() -> void:
 	var main := get_parent()

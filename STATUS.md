@@ -92,10 +92,18 @@
   placa de volta na clareira → vilarejo no entardecer (chegando pelo norte). Corrigido o degradê da névoa (as manchas
   surgem e somem suavemente). Teste `floresta_druida` 12/12 (Médio 562 mil, Baixo 481 mil); todos os testes OK.
 
+- 2026-12-10 — **Prompt 4.1**: cenário da Cabana (`scripts/fases/cabana.gd`, peças em `tools/cenario/cabana_pecas.py`):
+  casa de tábuas com sala, cozinha, corredor, quarto, banheiro e escada para o porão (arena da Bruxa); sofá, mesas,
+  cadeiras, lareira com brasas, crânio de cervo, quadros, teias, janelas com tábuas; luar frio entrando pelas janelas
+  (névoa volumétrica no Médio/Alto). Missão "A noiva desaparecida" (Lucas, depois da floresta) e placa "Caminho da
+  cabana" ao lado da trilha da floresta; placa de volta. Teste `cabana` 9/9 (Médio e Baixo); autocrítica 5,5/10 em
+  `docs/capturas/cabana/`. Desempenho: Médio 367 chamadas / 553 mil; Baixo 482 / 573 mil.
+
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
 - Saqueadores: sem sons de golpe; a bandida ajoelhada mostra as foices um pouco tortas.
+- Cabana: falta sujeira da arte (manchas, sangue, poças, teias grossas); sala maior que a da referência.
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
@@ -108,4 +116,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 4 inteiro (Cabana): 4.1 cenário + autocrítica, 4.2 fantasmas, sustos e zumbis, 4.3 chefe Bruxa.
+1. Bloco 4 (Cabana): 4.2 fantasmas, sustos e zumbis, 4.3 chefe Bruxa.

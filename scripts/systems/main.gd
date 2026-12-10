@@ -38,6 +38,14 @@ func iniciar_floresta(heroi: String) -> Floresta:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
+## Fase 3: a cabana abandonada da Bruxa (pela placa ao lado da trilha da floresta).
+func iniciar_cabana(heroi: String) -> Cabana:
+	if fase: fase.queue_free()
+	fase = Cabana.new(heroi); add_child(fase)
+	menus.visible = false; modo = Modo.JOGANDO
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	return fase
+
 ## Arena de treino (usada nos testes de controle).
 func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()

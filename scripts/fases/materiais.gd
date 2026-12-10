@@ -8,6 +8,7 @@ const TEXTURA := {
 	"Pedra": "old_stone_wall", "PedraPoco": "stone_wall_04", "Tabua": "weathered_brown_planks", "Tecido": "rough_linen",
 	"Casca": "bark_brown_02", "Pedras": "cobblestone_floor_08", "Lama": "brown_mud", "Grama": "leafy_grass",
 	"CascaMorta": "bark_willow", "Rocha": "mossy_rock", "Trapo": "rough_linen",
+	"Estofado": "rough_linen", "Tapete": "rough_linen", "TabuaEscura": "dark_wooden_planks", "Piso": "wood_floor_worn",
 }
 ## Cor que multiplica a textura (ajuste fino da paleta pela referência).
 const TOM := {
@@ -15,6 +16,7 @@ const TOM := {
 	"Tabua": Color(0.85, 0.78, 0.7), "Tecido": Color(0.74, 0.66, 0.52), "Pedra": Color(0.95, 0.86, 0.74),
 	"PedraPoco": Color(0.95, 0.92, 0.88), "Casca": Color(0.8, 0.75, 0.7),
 	"CascaMorta": Color(0.55, 0.5, 0.48), "Rocha": Color(0.7, 0.72, 0.68),
+	"TabuaEscura": Color(1.05, 1.0, 0.95), "Piso": Color(0.46, 0.42, 0.38),
 }
 static var _cache := {}
 
@@ -35,6 +37,16 @@ static func pegar(nome: String) -> Material:
 		"Entalhe":   # símbolo entalhado: madeira escura com um vermelho fraco que brilha de leve no escuro
 			m = StandardMaterial3D.new(); m.albedo_color = Color(0.1, 0.02, 0.02); m.roughness = 1.0
 			m.emission_enabled = true; m.emission = Color(0.5, 0.06, 0.04); m.emission_energy_multiplier = 0.18
+		"Teia":   # teia de aranha: fios claros e finos (textura de ruído com transparência), dos dois lados
+			m = StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = Color(0.62, 0.62, 0.6, 0.9); m.roughness = 1.0
+			m.albedo_texture = load("res://assets/texturas/teia/teia.png")   # fios e arcos desenhados (tools: ver STATUS)
+		"Quadro":   # tela velha e escura (retrato apagado)
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.09, 0.075, 0.06); m.roughness = 0.6
+			var rq := FastNoiseLite.new(); rq.frequency = 0.02
+			var nq := NoiseTexture2D.new(); nq.width = 128; nq.height = 128; nq.noise = rq; m.albedo_texture = nq
+		"Esmalte":   # louça/esmalte encardido
+			m = StandardMaterial3D.new(); m.albedo_color = Color(0.3, 0.29, 0.25); m.roughness = 0.55
 		"Folhas":
 			m = StandardMaterial3D.new(); m.albedo_texture = load("res://assets/texturas/folhas/folhas.png")
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5
@@ -54,6 +66,9 @@ static func pegar(nome: String) -> Material:
 			if nome == "Trapo":   # trapos sujos e escuros, dos dois lados
 				orm.cull_mode = BaseMaterial3D.CULL_DISABLED; orm.albedo_texture = null
 				orm.albedo_color = Color(0.32, 0.29, 0.25)
+			if nome in ["Estofado", "Tapete"]:   # o linho do Poly Haven é azul: só o relevo, cor própria
+				orm.albedo_texture = null
+				orm.albedo_color = Color(0.2, 0.11, 0.09) if nome == "Estofado" else Color(0.17, 0.05, 0.045)
 			if nome == "Tecido":   # linho envelhecido: só o relevo do tecido, cor própria (a textura original é azul)
 				orm.cull_mode = BaseMaterial3D.CULL_DISABLED; orm.albedo_texture = null
 				orm.albedo_color = Color(0.74, 0.66, 0.52)
@@ -71,8 +86,19 @@ static func aplicar(no: Node) -> void:
 			var nome := mat.resource_name
 			if nome.contains("."): nome = nome.get_slice(".", 0)   # "Reboco.001" -> "Reboco"
 			if nome in ["Reboco", "Madeira", "Telhado", "Tijolo", "Pedra", "PedraPoco", "Tabua", "Vidro", "Tecido",
-					"Ferro", "Agua", "Folhas", "Casca", "Escuro", "CascaMorta", "Rocha", "Trapo", "Osso", "Entalhe"]:
+					"Ferro", "Agua", "Folhas", "Casca", "Escuro", "CascaMorta", "Rocha", "Trapo", "Osso", "Entalhe",
+					"Estofado", "Tapete", "TabuaEscura", "Teia", "Quadro", "Esmalte"]:
 				malha.surface_set_material(s, pegar(nome))   # na própria malha: vale para todas as instâncias
+
+## Versão com mapeamento pelo mundo (triplanar) para paredes, piso e forro montados no Godot (caixas sem UV boa).
+static func triplanar(nome: String, metros := 2.0) -> Material:
+	var chave := "%s_tri_%.1f" % [nome, metros]
+	if _cache.has(chave): return _cache[chave]
+	var m := (pegar(nome) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE / metros
+	m.uv1_triplanar_sharpness = 4.0
+	_cache[chave] = m
+	return m
 
 static func limpar_cache() -> void:
 	_cache.clear()
