@@ -23,9 +23,17 @@ func em_menu() -> bool:
 	return modo != Modo.JOGANDO
 
 ## Fase 1: o herói escolhido chega ao vilarejo.
-func iniciar_vilarejo(heroi: String, clima := "dia") -> Vilarejo:
+func iniciar_vilarejo(heroi: String, clima := "dia", chegada := "sul") -> Vilarejo:
 	if fase: fase.queue_free()
-	fase = Vilarejo.new(heroi, clima); add_child(fase)
+	fase = Vilarejo.new(heroi, clima, chegada); add_child(fase)
+	menus.visible = false; modo = Modo.JOGANDO
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	return fase
+
+## Fase 2: a floresta amaldiçoada (pela trilha ao norte do vilarejo).
+func iniciar_floresta(heroi: String) -> Floresta:
+	if fase: fase.queue_free()
+	fase = Floresta.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase

@@ -42,6 +42,7 @@ func _run() -> void:
 		"vilarejo": await _vilarejo()
 		"moradores": await _moradores()
 		"treino": await _treino()
+		"floresta": await _floresta()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -579,4 +580,69 @@ func _treino() -> void:
 	check(v.saqueadores.all(func(s): return s.estado == "parado" and s.vida == s.vida_max) and not v.luta_treino, "treino reinicia (se o herói cair)")
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	check(m.x <= lim.x and m.y <= lim.y, "desempenho no campo: %d chamadas, %d mil primitivas" % [m.x, m.y / 1000])
+	main.voltar_menu()
+
+## Floresta (Prompt 3.1): chegada pela trilha do vilarejo, andar, limites (mata e riacho), ponte, volta, vistas.
+const VISTAS_FLORESTA := [["referencia", Vector3(3.4, 1.7, -11.0), Vector3(2.6, 3.2, -42.0)],
+	["clareira_duendes", Vector3(-1.0, 3.0, -58.0), Vector3(-5.0, 0.5, -72.0)],
+	["ponte", Vector3(4.0, 2.0, -84.0), Vector3(1.0, 0.0, -97.0)],
+	["ninho", Vector3(30.0, 2.5, -121.0), Vector3(42.0, 0.5, -132.0)],
+	["druida", Vector3(0.0, 3.0, -150.0), Vector3(0.0, 0.5, -178.0)],
+	["cruz", Vector3(-30.0, 2.0, -64.0), Vector3(-43.0, 1.0, -61.0)]]
+
+func _floresta() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	# do vilarejo para a floresta pela placa da trilha (precisa da missão)
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6")
+	await _fisica(0.4)
+	v.heroi.spawn(v.placa_trilha.global_position + Vector3(0.6, 0.1, 1.4), PI); await _fisica(0.3)
+	check(v._perto == v.placa_trilha, "placa da trilha da floresta ao norte do vilarejo")
+	await _apertar("interact"); await _fisica(0.3)
+	check(main.fase == v and v.conversa.caixa.visible, "sem a missão, a placa só avisa")
+	await _conversar_ate_fim(v)
+	Missoes.estado["floresta"] = "ativa"
+	await _fisica(0.5)
+	await _apertar("interact"); await _fisica(0.5)
+	var f = main.fase
+	check(f is Floresta, "com a missão, a placa leva à floresta")
+	if not (f is Floresta): return
+	await _fisica(0.8)
+	var h: Heroi = f.heroi
+	check(h.is_on_floor(), "herói chegou à floresta e está no chão")
+	var m0 := await _medir("floresta: câmera do herói")
+	await shot("floresta_heroi")
+	h.alternar_lanterna(); await _fisica(0.3)
+	await shot("floresta_heroi_lanterna")
+	var z0 := h.global_position.z
+	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward")
+	check(z0 - h.global_position.z > 9.0, "andar pela trilha (%.1f m)" % (z0 - h.global_position.z))
+	# limite: andar para dentro da mata não deixa sair da trilha
+	h.spawn(Vector3(-4, 1.0, -8), PI / 2); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(4.0); Input.action_release("move_forward")
+	var d: float = f.dist_trilha(Vector2(h.global_position.x, h.global_position.z))
+	check(d <= Floresta.ANDAVEL + 0.6, "a mata fechada segura o herói perto da trilha (%.1f m do meio)" % d)
+	# riacho só pela ponte
+	h.spawn(Vector3(6.5, 1.0, -86), 0.0); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward")
+	check(h.global_position.z > Floresta.RIO_Z + 5.0 or absf(h.global_position.x - Floresta.PONTE.x) <= 1.05, "longe da ponte não se atravessa o riacho")
+	h.spawn(Vector3(1.0, 1.0, -87), 0.0); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(4.0); Input.action_release("move_forward")
+	check(h.global_position.z < Floresta.RIO_Z - 4.0 and h.global_position.y > -0.8, "atravessar pela ponte (z %.0f, y %.1f)" % [h.global_position.z, h.global_position.y])
+	# vistas fixas
+	f.hud.visible = false; f.conversa.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 55; cam.far = 200; f.add_child(cam); cam.current = true
+	var pior := Vector2i.ZERO
+	for vista in VISTAS_FLORESTA:
+		cam.global_position = vista[1]; cam.look_at(vista[2])
+		var m := await _medir(vista[0])
+		pior = Vector2i(maxi(pior.x, m.x), maxi(pior.y, m.y))
+		await shot("floresta_%s" % vista[0])
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x and m0.y <= lim.y, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	# volta ao vilarejo pela placa da entrada
+	cam.current = false; h.visible = true; f.conversa.visible = true
+	h.spawn(f.placa_volta.global_position + Vector3(-0.8, 0.5, -1.2), 0.0); await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	check(main.fase is Vilarejo and (main.fase as Vilarejo).chegada == "norte", "placa da entrada volta ao vilarejo (chegando pelo norte)")
 	main.voltar_menu()

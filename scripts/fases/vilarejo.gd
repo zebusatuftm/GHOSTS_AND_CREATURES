@@ -25,9 +25,12 @@ const CAMPO_RAIO := 6.0
 var saqueadores: Array = []
 var luta_treino := false
 
-func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia") -> void:
+var chegada := "sul"                     # "sul" (estrada) ou "norte" (volta da floresta)
+var placa_trilha: StaticBody3D           # trilha para a floresta (norte)
+
+func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia", chegada_ := "sul") -> void:
 	name = "Vilarejo"
-	clima = clima_inicial
+	clima = clima_inicial; chegada = chegada_
 	heroi = Heroi.new(); heroi.nome_heroi = nome_heroi; heroi.name = "Heroi"
 
 func _ready() -> void:
@@ -45,7 +48,8 @@ func _ready() -> void:
 		n_fumaca += 1
 	_capim()
 	add_child(heroi)
-	heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)
+	if chegada == "norte": heroi.spawn(Vector3(-2.0, 0.1, -34.0), PI)
+	else: heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)
 	heroi.morreu.connect(func():
 		if luta_treino: get_tree().create_timer(2.5, false).timeout.connect(_reiniciar_treino)
 		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
@@ -56,6 +60,7 @@ func _ready() -> void:
 	_moradores()
 	_quadro_avisos(Vector3(6.55, 0, 4.6), -90)
 	_campo_treino()
+	placa_trilha = _placa_trilha(Vector3(-0.6, 0, -37.5))
 	aplicar_clima(clima)
 
 # ------------------------------------------------------------------ PEÇAS
@@ -417,6 +422,20 @@ func _campo_treino() -> void:
 		add_child(s); saqueadores.append(s)
 		s.rendeu.connect(_saqueador_rendeu)
 
+## Placa da trilha para a floresta (ao norte, depois da igreja).
+func _placa_trilha(pos: Vector3) -> StaticBody3D:
+	var c := StaticBody3D.new(); c.name = "PlacaTrilha"; c.collision_layer = Camadas.MUNDO
+	c.set_meta("titulo", "Trilha da floresta"); c.add_to_group("interagiveis")
+	add_child(c); c.position = pos; c.rotation_degrees.y = 160
+	var st := SurfaceTool.new(); var malha := ArrayMesh.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pc in [[Vector3(0, 1.0, 0), Vector3(0.14, 2.0, 0.14)], [Vector3(0.4, 1.65, 0.08), Vector3(1.2, 0.32, 0.05)]]:
+		var b := BoxMesh.new(); b.size = pc[1]; st.append_from(b, 0, Transform3D(Basis(Vector3.BACK, deg_to_rad(8)), pc[0]))
+	st.set_material(Materiais.pegar("Madeira")); st.commit(malha)
+	var mi := MeshInstance3D.new(); mi.mesh = malha; c.add_child(mi)
+	var f := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(0.3, 2.0, 0.3); f.shape = bx; f.position.y = 1.0; c.add_child(f)
+	return c
+
 func _checar_treino() -> void:
 	if luta_treino or Missoes.de("treino") != "ativa" or heroi.morto: return
 	var d := heroi.global_position - CAMPO_TREINO; d.y = 0
@@ -454,6 +473,13 @@ func _physics_process(_dt: float) -> void:
 
 func interagir(no: Node3D) -> void:
 	if no == quadro: conversa.abrir_quadro(); return
+	if no == placa_trilha:
+		if Missoes.de("floresta") in ["ativa", "concluida"]:
+			var main := get_parent()
+			if main and main.has_method("iniciar_floresta"): main.iniciar_floresta.call_deferred(heroi.nome_heroi)
+		else:
+			conversa.falar("Placa", ["\"Floresta — não entre depois do anoitecer.\"", "Melhor falar com o Irmão Bento antes de seguir por aqui."])
+		return
 	var m := no as Morador
 	if m == null: return
 	var missao: String = m.dados.get("missao", "")

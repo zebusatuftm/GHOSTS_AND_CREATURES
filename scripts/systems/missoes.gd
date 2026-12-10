@@ -42,3 +42,10 @@ static func concluir(id: String) -> void:
 	if de(id) == "": return
 	estado[id] = "concluida"; _atualizar()
 	Events.toast.emit("Missão concluída: " + DADOS[id].titulo, "missao")
+
+## Clima do vilarejo pela história (Prompt 2.4/3.1): escurece a cada fase vencida.
+static func clima_vilarejo() -> String:
+	if de("piramide") == "concluida": return "amanhecer"
+	if de("cabana") == "concluida": return "noite"
+	if de("floresta") == "concluida": return "entardecer"
+	return "dia"

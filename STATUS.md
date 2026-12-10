@@ -62,6 +62,14 @@
   `docs/capturas/vilarejo/AUTOCRITICA_2.4.md` (notas 6,5–7,5). Baixo: noite 530 chamadas / 416 mil; maldição 547 / 439 mil.
   Todos os testes OK (vilarejo nos 5 climas, moradores, treino, controle, escolha, menu, base).
 
+- 2026-12-10 — **Prompt 3.1**: cenário da Floresta (`scripts/fases/floresta.gd`, peças em `tools/cenario/floresta_pecas.py`):
+  trilha principal com desvios (cruz, ninho, sem saída), clareiras (duendes, ninho, Druida), riacho com ponte de
+  tábuas, árvores mortas retorcidas (perto com colisão, longe em MultiMesh por blocos), trechos de mata fechada,
+  árvore entalhada, cruz com trapos, crânios, céu de lua cheia, poças que refletem a lua, névoa leve só rente ao chão
+  (ajuste pedido pelo usuário). Entra pela placa "Trilha da floresta" ao norte do vilarejo (com a missão) e volta
+  pela placa da entrada. Autocrítica 6,5/10 em `docs/capturas/floresta/AUTOCRITICA_3.1.md`. Teste `floresta` 10/10
+  (Médio 945 mil primitivas no pior ponto; Baixo 651 mil); demais testes OK.
+
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
@@ -75,4 +83,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 3 inteiro (Floresta): 3.1 cenário + autocrítica, 3.2 inimigos comuns, 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.
+1. Bloco 3 (Floresta), a seguir: 3.2 inimigos comuns, 3.3 fada, gigante, troll, rainha-aranha, 3.4 Druida.
