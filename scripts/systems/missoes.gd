@@ -1,0 +1,44 @@
+class_name Missoes
+## Missões do jogo (Prompt 2.2): quem dá, estado e texto. Estados: "bloqueada" (ainda não aparece), "disponivel"
+## (no quadro / com quem dá), "ativa" (aceita) e "concluida". Guardado em variáveis estáticas (dura o jogo todo).
+
+const DADOS := {
+	"treino": {"titulo": "Treino com os saqueadores", "quem": "Capitão Rodrigo",
+		"texto": "Vencer os dois saqueadores presos no campo de treino, a leste da praça (sem matá-los)."},
+	"floresta": {"titulo": "A floresta amaldiçoada", "quem": "Irmão Bento", "requer": "treino",
+		"texto": "Entrar na floresta e libertá-la do Druida Corrompido."},
+	"ferreiro": {"titulo": "Ferro antigo", "quem": "Mestre Ferro",
+		"texto": "Achar ferro antigo (armaduras velhas) na floresta e levar ao ferreiro."},
+	"prisioneiro": {"titulo": "O prisioneiro da jaula", "quem": "Guarda Inês", "requer": "floresta",
+		"texto": "Descobrir o que aconteceu com o homem preso na jaula."},
+}
+const ORDEM := ["treino", "floresta", "ferreiro", "prisioneiro"]
+
+static var estado := {}
+
+static func reiniciar() -> void:
+	estado.clear()
+	for id in ORDEM: estado[id] = "disponivel"
+	_atualizar()
+
+static func _atualizar() -> void:
+	for id in ORDEM:
+		var req: String = DADOS[id].get("requer", "")
+		if req != "" and estado.get(req, "") != "concluida" and estado[id] == "disponivel": estado[id] = "bloqueada"
+		elif req != "" and estado.get(req, "") == "concluida" and estado[id] == "bloqueada": estado[id] = "disponivel"
+
+static func de(id: String) -> String:
+	if estado.is_empty(): reiniciar()
+	return estado.get(id, "")
+
+## Aceita a missão se ela estiver disponível. Retorna true se passou a ser ativa agora.
+static func aceitar(id: String) -> bool:
+	if de(id) != "disponivel": return false
+	estado[id] = "ativa"
+	Events.toast.emit("Nova missão: " + DADOS[id].titulo, "missao")
+	return true
+
+static func concluir(id: String) -> void:
+	if de(id) == "": return
+	estado[id] = "concluida"; _atualizar()
+	Events.toast.emit("Missão concluída: " + DADOS[id].titulo, "missao")

@@ -13,7 +13,7 @@ func _ready() -> void:
 	camada.add_child(escolha)
 	menus.novo_jogo.connect(func(): menus.visible = false; escolha.mostrar())
 	escolha.cancelado.connect(func(): escolha.visible = false; menus.visible = true; menus.mostrar_principal())
-	escolha.escolhido.connect(func(id): escolha.visible = false; iniciar_vilarejo(id))
+	escolha.escolhido.connect(func(id): escolha.visible = false; Missoes.reiniciar(); iniciar_vilarejo(id))
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--autotest="):

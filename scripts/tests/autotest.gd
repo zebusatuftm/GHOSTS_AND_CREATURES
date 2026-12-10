@@ -35,10 +35,12 @@ func _run() -> void:
 		"modelos": await _modelos()
 		"menu": await _menu()
 		"poses": await _poses()
+		"npcs_rig": await _npcs_rig()
 		"controle": await _controle()
 		"retratos": await _retratos()
 		"escolha": await _escolha()
 		"vilarejo": await _vilarejo()
+		"moradores": await _moradores()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -191,6 +193,34 @@ func _poses() -> void:
 			await get_tree().process_frame
 			await shot("pose_%s_%s" % [item[0], vista[0]])
 	check(true, "%d poses capturadas" % lista.size())
+	cena.queue_free()
+
+## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
+const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
+	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito"]
+func _npcs_rig() -> void:
+	get_parent().menus.visible = false
+	var cena := Node3D.new(); get_parent().add_child(cena)
+	var sol := DirectionalLight3D.new(); sol.rotation_degrees = Vector3(-40, 20, 0); cena.add_child(sol)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color(0.1, 0.1, 0.12)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(0.6, 0.6, 0.65)
+	cena.add_child(env)
+	var ps := []
+	for i in NPCS_RIG.size():
+		var p := Personagem.criar(NPCS_RIG[i]); cena.add_child(p.root)
+		p.root.position = Vector3((i - 6) * 1.25, 0, 0); ps.append(p)
+	check(ps.size() == NPCS_RIG.size(), "%d moradores com esqueleto carregados" % ps.size())
+	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
+	for estado in [["parado", "idle", 0.0], ["andar", "walk", 1.5]]:
+		for p in ps: (p.anim as HumanoidAnimator).set_state(estado[1])
+		for f in 36:
+			for p in ps: p.anim.update(1.0 / 30.0, estado[2] / 5.2); p.rig._process(1.0 / 30.0)
+			await get_tree().process_frame
+		for terco in 3:
+			cam.position = Vector3((terco - 1) * 5.0, 1.0, 5.6); cam.look_at(Vector3((terco - 1) * 5.0, 0.95, 0))
+			await get_tree().process_frame
+			await shot("npcs_%s_%d" % [estado[0], terco])
 	cena.queue_free()
 
 # ------------------------------------------------------------------ CONTROLE (Prompt 1.2)
@@ -421,7 +451,7 @@ func _vilarejo() -> void:
 	Input.action_press("move_forward"); await _fisica(2.5); Input.action_release("move_forward")
 	check(z0 - h.global_position.z > 8.0, "andar pela rua principal (%.1f m)" % (z0 - h.global_position.z))
 	# vistas fixas
-	v.hud.visible = false; h.visible = false
+	v.hud.set_meta("mostrar", false); v.hud.visible = false; h.visible = false
 	var cam := Camera3D.new(); cam.fov = 50; cam.far = 400; v.add_child(cam); cam.current = true
 	var pior := Vector2i.ZERO
 	for vista in VISTAS_VILAREJO:
@@ -431,4 +461,67 @@ func _vilarejo() -> void:
 		await shot("vilarejo_%s_%s" % [clima, vista[0]])
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	main.voltar_menu()
+
+## Moradores, conversas e quadro de missões (Prompt 2.2).
+func _conversar_ate_fim(v: Vilarejo) -> int:
+	var n := 0
+	while (v.conversa.caixa.visible or v.conversa.quadro.visible) and n < 40:
+		await _apertar("interact"); await _fisica(0.1); n += 1
+	return n
+
+func _moradores() -> void:
+	var main := get_parent()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6")
+	Missoes.reiniciar()
+	await _fisica(0.5)
+	var h := v.heroi
+	check(v.moradores.size() == MoradoresData.LISTA.size(), "%d moradores no vilarejo" % v.moradores.size())
+	var antes := {}
+	for id in v.moradores: antes[id] = v.moradores[id].global_position
+	await _fisica(4.0)
+	var andaram := 0
+	for id in v.moradores:
+		if (v.moradores[id] as Morador).dados.anda and v.moradores[id].global_position.distance_to(antes[id]) > 0.5: andaram += 1
+	check(andaram >= 8, "moradores com esqueleto andando pela rota (%d)" % andaram)
+	var m0 := await _medir("câmera do herói com moradores")
+	await shot("moradores_chegada")
+	# conversa com o capitão: entrega a missão do treino
+	var cap: Morador = v.moradores["cavaleiro_8"]
+	h.spawn(cap.global_position + Vector3(0.5, 0.1, 1.7), 0.0); await _fisica(0.6)
+	check(v._perto == cap and v.conversa.dica.visible and "Capitão" in v.conversa.dica.text, "dica para conversar com o capitão aparece")
+	await _apertar("interact"); await _fisica(0.3)
+	check(v.conversa.caixa.visible and h.congelado, "conversa abre e o herói fica parado")
+	await shot("moradores_conversa")
+	var n := await _conversar_ate_fim(v)
+	await _fisica(0.5)
+	check(not v.conversa.ocupada() and not h.congelado, "conversa termina apertando E (%d toques) e não reabre" % n)
+	check(Missoes.de("treino") == "ativa", "capitão entregou a missão do treino")
+	# monge: missão da floresta ainda bloqueada
+	var monge: Morador = v.moradores["npc_monge"]
+	h.spawn(monge.global_position + Vector3(0, 0.1, 1.6), 0.0); await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.2); await _conversar_ate_fim(v)
+	check(Missoes.de("floresta") == "bloqueada", "floresta só libera depois do treino")
+	# quadro de avisos
+	h.spawn(v.quadro.global_position + Vector3(-1.4, 0.1, 0), 0.0); await _fisica(0.4)
+	check(v._perto == v.quadro, "dica para ler o quadro de avisos")
+	await _apertar("interact"); await _fisica(0.3)
+	check(v.conversa.quadro.visible, "quadro de missões abre")
+	await shot("moradores_quadro")
+	var botoes := v.conversa.lista.find_children("*", "Button", true, false)
+	if botoes.size() > 0: (botoes[0] as Button).pressed.emit()
+	await _fisica(0.2)
+	check(Missoes.de("ferreiro") == "ativa", "aceitar a missão do ferreiro pelo quadro")
+	await _apertar("interact"); await _fisica(0.5)
+	check(not v.conversa.ocupada() and not h.congelado, "quadro fecha com E")
+	Missoes.concluir("treino")
+	check(Missoes.de("floresta") == "disponivel", "treino concluído libera a missão da floresta")
+	# vista da praça com os moradores
+	v.hud.set_meta("mostrar", false); h.visible = false
+	var cam := Camera3D.new(); cam.fov = 50; cam.far = 400; v.add_child(cam); cam.current = true
+	cam.global_position = Vector3(-0.5, 2.2, 17.0); cam.look_at(Vector3(2.5, 1.2, 2.0))
+	var m1 := await _medir("praça com moradores")
+	await shot("moradores_praca")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m0.x <= lim.x and m0.y <= lim.y and m1.x <= lim.x and m1.y <= lim.y, "desempenho (%s): %d/%d chamadas, %d/%d mil primitivas" % [Settings.quality, m0.x, m1.x, m0.y / 1000, m1.y / 1000])
 	main.voltar_menu()

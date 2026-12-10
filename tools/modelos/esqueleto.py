@@ -72,6 +72,11 @@ for L, sg in (('L', 1), ('R', -1)):
 	if xm:
 		fora = (x * sg > xm) & (z < J['shoulder' + L][0][2] - 0.12) & (z > J['hand' + L][1][2] - 0.08)
 		braco[fora] = True; lado[fora] = sg
+	# pose T: manga larga que pende abaixo do braço (longe do tronco, acima da cintura) também é braço
+	xt = cfg.get('_braco_x_todo')
+	if xt:
+		fora = (x * sg > xt) & (z > J['spine'][1][2] - 0.05)
+		braco[fora] = True; lado[fora] = sg
 # vizinhança: vértice cercado de braço (maioria dos vizinhos) também é braço — tira as "farpas" na beira da ombreira
 for _ in range(3):
 	novos = []

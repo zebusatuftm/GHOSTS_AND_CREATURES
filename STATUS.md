@@ -40,8 +40,18 @@
   morros com floresta (MultiMesh), capim, fumaça das chaminés, céu HDR. Escolher o herói agora abre o Vilarejo.
   Teste `vilarejo` 3/3 OK (máx. 612 chamadas / 394 mil primitivas). Autocrítica 6,5/10 em
   `docs/capturas/vilarejo/AUTOCRITICA_2.1.md`. Nova ferramenta `tools/capturar.sh` (capturas em Vulkan).
+- 2026-12-10 — **Prompt 2.2**: 21 moradores no vilarejo (`scripts/data/moradores_data.gd`, `scripts/npcs/morador.gd`).
+  Os 13 de braços abertos ganharam esqueleto automático (`tools/modelos/juntas_auto.py` mede as juntas sozinho;
+  `esqueleto.py` agora também prende mangas largas da pose T) e andam por rotas, casais lado a lado; os outros 8 ficam
+  na pose e "respiram". Chegando perto, o morador para e olha o herói; [E] conversa (caixa de fala com texto
+  aparecendo, herói parado). Missões (`scripts/systems/missoes.gd`): treino (Capitão), floresta (Irmão Bento, só depois
+  do treino), ferro antigo (ferreiro), prisioneiro (depois da floresta). Quadro de avisos ao lado do poço lista as
+  missões e aceita. Moradores longe não fazem sombra (economia). Teste `moradores` 13/13 OK (Médio e Baixo);
+  vilarejo com moradores: 616 chamadas / 607 mil primitivas no Baixo. Capturas em `docs/capturas/moradores/`.
 
 ## PENDENTE
+- Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
+- Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
 - Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
@@ -49,4 +59,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Resto do Bloco 2: 2.2 NPCs e missões, 2.3 bandidos, 2.4 climas.
+1. Resto do Bloco 2: 2.3 bandidos, 2.4 climas.

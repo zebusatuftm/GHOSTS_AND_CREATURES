@@ -16,6 +16,10 @@ var ambiente: WorldEnvironment
 var chao: MeshInstance3D
 var _cenas := {}
 var limites := Rect2(-30, -42, 60, 78)   # área andável (x, z)
+var conversa: Conversa
+var moradores := {}                      # id -> Morador
+var quadro: StaticBody3D                 # quadro de avisos (missões)
+var _perto: Node3D                       # com quem dá para interagir agora
 
 func _init(nome_heroi := "guerreiro_6", clima_inicial := "dia") -> void:
 	name = "Vilarejo"
@@ -43,6 +47,9 @@ func _ready() -> void:
 		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
+	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
+	_moradores()
+	_quadro_avisos(Vector3(6.55, 0, 4.6), -90)
 	aplicar_clima(clima)
 
 # ------------------------------------------------------------------ PEÇAS
@@ -288,6 +295,69 @@ func aplicar_clima(nome: String) -> void:
 	e.adjustment_enabled = true; e.adjustment_saturation = 1.12; e.adjustment_contrast = 1.1
 	sol.rotation_degrees = Vector3(-34, 38, 0)   # sol por trás da câmera, à direita: fachadas da rua iluminadas
 	sol.light_color = Color(1.0, 0.84, 0.62); sol.light_energy = 2.1
+
+# ------------------------------------------------------------------ MORADORES, CONVERSAS E MISSÕES (Prompt 2.2)
+func _moradores() -> void:
+	if Missoes.estado.is_empty(): Missoes.reiniciar()
+	for d in MoradoresData.LISTA:
+		var m := Morador.new(d); m.heroi = heroi; add_child(m); moradores[d.id] = m
+	for d in MoradoresData.LISTA:
+		if d.has("junto"):
+			var m: Morador = moradores[d.id]; m.par = moradores[d.junto]
+			m.global_position = m.par.global_position + Vector3(-0.85, 0, 0)
+
+## Quadro de avisos: dois postes, tábuas e papéis pregados. Interagir abre a lista de missões.
+func _quadro_avisos(pos: Vector3, rot: float) -> void:
+	quadro = StaticBody3D.new(); quadro.name = "QuadroAvisos"; quadro.collision_layer = Camadas.MUNDO
+	quadro.set_meta("titulo", "Ler o quadro de avisos"); quadro.add_to_group("interagiveis")
+	add_child(quadro); quadro.position = pos; quadro.rotation_degrees.y = rot
+	var st := SurfaceTool.new()
+	var pecas := [[Vector3(-0.85, 1.05, 0), Vector3(0.12, 2.1, 0.12), "Madeira"], [Vector3(0.85, 1.05, 0), Vector3(0.12, 2.1, 0.12), "Madeira"],
+		[Vector3(0, 1.45, 0.02), Vector3(1.6, 1.0, 0.05), "Tabua"], [Vector3(0, 2.08, 0.05), Vector3(2.0, 0.08, 0.32), "Madeira"],
+		[Vector3(0, 0.92, 0.04), Vector3(1.7, 0.07, 0.08), "Madeira"]]
+	var papel := StandardMaterial3D.new(); papel.albedo_color = Color(0.86, 0.8, 0.64); papel.roughness = 0.95
+	var mi := MeshInstance3D.new(); quadro.add_child(mi)
+	var malha := ArrayMesh.new()
+	for mat in ["Madeira", "Tabua"]:
+		var b := BoxMesh.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for pc in pecas:
+			if pc[2] != mat: continue
+			b.size = pc[1]; st.append_from(b, 0, Transform3D(Basis(), pc[0]))
+		st.set_material(Materiais.pegar(mat)); st.commit(malha)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in [[Vector3(-0.45, 1.62, 0.06), 4.0], [Vector3(0.1, 1.55, 0.06), -3.0], [Vector3(0.52, 1.66, 0.06), 6.0], [Vector3(-0.2, 1.2, 0.06), -5.0], [Vector3(0.45, 1.2, 0.06), 2.0]]:
+		var q := BoxMesh.new(); q.size = Vector3(0.36, 0.44, 0.01)
+		st.append_from(q, 0, Transform3D(Basis(Vector3.BACK, deg_to_rad(f[1])), f[0]))
+	st.set_material(papel); st.commit(malha)
+	mi.mesh = malha
+	var forma := CollisionShape3D.new(); var cx := BoxShape3D.new(); cx.size = Vector3(2.0, 2.1, 0.35)
+	forma.shape = cx; forma.position.y = 1.05; quadro.add_child(forma)
+
+func _titulo(no: Node3D) -> String:
+	return (no as Morador).titulo_interacao() if no is Morador else String(no.get_meta("titulo", ""))
+
+func _physics_process(_dt: float) -> void:
+	if conversa == null or heroi == null: return
+	hud.visible = not (conversa.caixa.visible or conversa.quadro.visible) and hud.get_meta("mostrar", true)
+	if conversa.ocupada() or heroi.morto: _perto = null; conversa.mostrar_dica(""); return
+	var melhor: Node3D = null; var md := 2.4
+	for n in get_tree().get_nodes_in_group("interagiveis"):
+		var d := (n as Node3D).global_position.distance_to(heroi.global_position)
+		if d < md: md = d; melhor = n
+	_perto = melhor
+	conversa.mostrar_dica(_titulo(melhor) if melhor else "")
+	if melhor and Input.is_action_just_pressed("interact"): interagir(melhor)
+
+func interagir(no: Node3D) -> void:
+	if no == quadro: conversa.abrir_quadro(); return
+	var m := no as Morador
+	if m == null: return
+	var missao: String = m.dados.get("missao", "")
+	var est := Missoes.de(missao) if missao != "" else ""
+	if est == "disponivel": conversa.falar(m.nome, m.falas(clima), func(): Missoes.aceitar(missao))
+	elif est == "ativa": conversa.falar(m.nome, m.dados.get("fala_missao", m.falas(clima)))
+	else: conversa.falar(m.nome, m.falas(clima))
 
 func _process(_dt: float) -> void:
 	# placa da taverna balançando de leve
