@@ -36,6 +36,8 @@ func _run() -> void:
 		"menu": await _menu()
 		"poses": await _poses()
 		"controle": await _controle()
+		"retratos": await _retratos()
+		"escolha": await _escolha()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -318,3 +320,71 @@ func _controle() -> void:
 	var esc := InputEventKey.new(); esc.physical_keycode = KEY_ESCAPE; esc.pressed = true
 	main._unhandled_input(esc); await get_tree().process_frame
 	check(main.modo == main.Modo.MENU and main.fase == null and main.menus.visible, "Esc volta ao menu")
+
+# ------------------------------------------------------------------ RETRATOS E ESCOLHA DE HERÓI (Prompt 1.3)
+## Gera os retratos das cartas (assets/retratos/<id>.png): busto em 3/4, fundo escuro, luz quente de lado e
+## contraluz fria. Rodar de novo só quando um modelo de herói mudar.
+func _retratos() -> void:
+	get_parent().menus.visible = false
+	var vp := SubViewport.new(); vp.size = Vector2i(400, 520); vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.transparent_bg = false
+	add_child(vp)
+	var env := WorldEnvironment.new(); var e := Environment.new(); env.environment = e
+	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.05, 0.035, 0.035)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.45, 0.42, 0.45); e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	vp.add_child(env)
+	var chave := DirectionalLight3D.new(); chave.rotation_degrees = Vector3(-25, 35, 0); chave.light_color = Color(1, 0.82, 0.62); chave.light_energy = 1.6
+	vp.add_child(chave)
+	var contra := DirectionalLight3D.new(); contra.rotation_degrees = Vector3(-15, 200, 0); contra.light_color = Color(0.55, 0.65, 1.0); contra.light_energy = 1.4
+	vp.add_child(contra)
+	var cam := Camera3D.new(); cam.fov = 30; vp.add_child(cam); cam.current = true
+	var feitos := 0
+	for h in HeroisData.LISTA:
+		var ps: PackedScene = load("res://assets/modelos/herois/%s.glb" % h.id)
+		if ps == null: check(false, "modelo de " + h.id); continue
+		var m: Node3D = ps.instantiate(); vp.add_child(m)
+		var caixa := AABB(); var primeiro := true
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var bb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			caixa = bb if primeiro else caixa.merge(bb); primeiro = false
+		m.position -= Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)   # pés no chão, centro em 0
+		m.rotation.y = deg_to_rad(-20)
+		var alt := caixa.size.y
+		var foco := Vector3(0, alt * 0.76, 0)
+		cam.position = foco + Vector3(0.75, 0.08, 2.6) * (alt / 1.9)
+		cam.look_at(foco)
+		for k in 4: await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		img.save_png(ProjectSettings.globalize_path("res://assets/retratos/%s.png" % h.id))
+		feitos += 1
+		m.queue_free(); await get_tree().process_frame
+	check(feitos == HeroisData.LISTA.size(), "%d retratos gerados" % feitos)
+	vp.queue_free()
+
+## Tela de escolha: 10 cartas, só o Cavaleiro disponível, os outros "em breve"; escolher abre a arena.
+func _escolha() -> void:
+	var main := get_parent()
+	main.menus.novo_jogo.emit()
+	await get_tree().process_frame; await get_tree().process_frame
+	var tela = main.escolha
+	check(tela != null and tela.visible and not main.menus.visible, "Novo jogo abre a escolha de herói")
+	check(tela.cartas.size() == 10, "10 cartas (%d)" % tela.cartas.size())
+	var prontos := 0; var breve := 0
+	for c in tela.cartas:
+		if c.disabled: breve += 1
+		else: prontos += 1
+	check(prontos == 1 and breve == 9, "1 herói disponível e 9 \"em breve\"")
+	check(tela.cartas[0].has_focus(), "o Cavaleiro já vem selecionado (teclado e controle)")
+	tela.cartas[5].grab_focus(); await get_tree().process_frame
+	check(tela.detalhe.text.contains("Elfa"), "selecionar uma carta mostra a descrição")
+	await shot("escolha_heroi")
+	tela.cartas[0].grab_focus(); await get_tree().process_frame
+	await shot("escolha_heroi_cavaleiro")
+	tela.voltar.pressed.emit(); await get_tree().process_frame
+	check(main.menus.visible and not tela.visible, "Voltar retorna ao menu")
+	main.menus.novo_jogo.emit(); await get_tree().process_frame
+	tela.cartas[0].pressed.emit()
+	await get_tree().process_frame; await get_tree().physics_frame
+	check(main.fase != null and main.fase.heroi.nome_heroi == "guerreiro_6" and not tela.visible, "escolher o Cavaleiro abre a arena com ele")
+	main.voltar_menu()

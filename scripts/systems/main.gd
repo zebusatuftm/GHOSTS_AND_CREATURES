@@ -4,11 +4,16 @@ enum Modo { MENU, JOGANDO, PAUSA }
 var modo := Modo.MENU
 var menus: Control
 var fase: Node3D = null
+var escolha: Control
 
 func _ready() -> void:
 	var camada := CanvasLayer.new(); camada.layer = 10; add_child(camada)
 	menus = load("res://scripts/interface/menus.gd").new(); menus.name = "Menus"; camada.add_child(menus)
-	menus.novo_jogo.connect(func(): iniciar_treino("guerreiro_6"))
+	escolha = load("res://scripts/interface/escolha_heroi.gd").new(); escolha.name = "EscolhaHeroi"; escolha.visible = false
+	camada.add_child(escolha)
+	menus.novo_jogo.connect(func(): menus.visible = false; escolha.mostrar())
+	escolha.cancelado.connect(func(): escolha.visible = false; menus.visible = true; menus.mostrar_principal())
+	escolha.escolhido.connect(func(id): escolha.visible = false; iniciar_treino(id))
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--autotest="):
@@ -17,7 +22,7 @@ func _ready() -> void:
 func em_menu() -> bool:
 	return modo != Modo.JOGANDO
 
-## Provisório até a escolha de herói (Prompt 1.3): entra direto na arena de treino com o Cavaleiro.
+## Provisório até o Vilarejo (Bloco 2): o herói escolhido entra na arena de treino.
 func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()
 	fase = ArenaTreino.new(heroi); add_child(fase)

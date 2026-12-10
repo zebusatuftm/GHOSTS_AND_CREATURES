@@ -29,6 +29,10 @@
   golpes de espada (espada provisória em `scripts/personagens/equipamento.gd`), travar no alvo, morte e volta.
   HUD com Vida, Fôlego, Óleo e Poções. "Novo jogo" abre a **arena de treino** (pátio à noite com bonecos);
   Esc volta ao menu. Teste `controle` 24/24 OK (141 chamadas de desenho, 188 mil primitivas); demais testes OK.
+- 2026-12-10 — **Prompt 1.3 (Bloco 1 completo)**: tela de escolha de herói (`scripts/interface/escolha_heroi.gd`)
+  com 10 cartas (retrato, nome, estilo e descrição); só o Cavaleiro disponível, os outros 9 "em breve" (Bloco 6).
+  Retratos gerados no Godot (`tools/run_tests.sh retratos` → `assets/retratos/`); dados em `scripts/data/herois_data.gd`.
+  Novo jogo → escolha → arena de treino. Teste `escolha` 7/7 OK; todos os outros testes OK.
 
 ## PENDENTE
 - Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
@@ -37,5 +41,4 @@
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Prompt 1.3 — tela de escolha de herói (10 cartas; os ainda não montados aparecem "em breve").
-2. Prompt 2.1 — cenário do Vilarejo pela referência + autocrítica.
+1. Bloco 2 inteiro (Vilarejo): 2.1 cenário + autocrítica, 2.2 NPCs e missões, 2.3 bandidos, 2.4 climas.
