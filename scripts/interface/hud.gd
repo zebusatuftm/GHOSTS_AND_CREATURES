@@ -8,6 +8,7 @@ var barra_estamina: ProgressBar
 var barra_oleo: ProgressBar
 var rotulo_pocoes: Label
 var rotulo_lanterna: Label
+var rotulo_poder: Label
 var mira: Label
 var aviso: Label
 var ajuda: Label
@@ -25,6 +26,7 @@ func _ready() -> void:
 	var linha := HBoxContainer.new(); linha.add_theme_constant_override("separation", 24); caixa.add_child(linha)
 	rotulo_pocoes = Label.new(); linha.add_child(rotulo_pocoes)
 	rotulo_lanterna = Label.new(); linha.add_child(rotulo_lanterna)
+	rotulo_poder = Label.new(); linha.add_child(rotulo_poder)
 	mira = Label.new(); mira.text = "◆"; mira.add_theme_color_override("font_color", Color(1, 0.3, 0.2)); mira.visible = false
 	mira.add_theme_font_size_override("font_size", 28); add_child(mira)
 	aviso = Label.new(); aviso.set_anchors_and_offsets_preset(PRESET_TOP_WIDE); aviso.offset_top = 40; aviso.offset_bottom = 80
@@ -40,9 +42,9 @@ func _ready() -> void:
 
 func _texto_ajuda() -> void:
 	var l := func(a): return Settings.bind_label(a)
-	ajuda.text = "Andar: %s%s%s%s  ·  Correr: %s\nPular: %s  ·  Esquivar: %s\nAtacar: %s  ·  Travar: %s\nLanterna: %s  ·  Poção: %s\nEsc: menu" % [
+	ajuda.text = "Andar: %s%s%s%s  ·  Correr: %s\nPular: %s  ·  Esquivar: %s\nAtacar: %s  ·  Travar: %s\nLanterna: %s  ·  Poção: %s  ·  Poder: %s\nEsc: menu" % [
 		l.call("move_forward"), l.call("move_left"), l.call("move_back"), l.call("move_right"), l.call("run"),
-		l.call("jump"), l.call("dodge"), l.call("attack"), l.call("lock_target"), l.call("flashlight"), l.call("heal")]
+		l.call("jump"), l.call("dodge"), l.call("attack"), l.call("lock_target"), l.call("flashlight"), l.call("heal"), l.call("special")]
 
 func _barra(pai: Control, nome: String, cor: Color, largura: float) -> ProgressBar:
 	var b := ProgressBar.new(); b.name = nome; b.custom_minimum_size = Vector2(largura, 14); b.show_percentage = false
@@ -65,6 +67,10 @@ func _process(_dt: float) -> void:
 	barra_oleo.max_value = heroi.oleo_max; barra_oleo.value = heroi.oleo
 	rotulo_pocoes.text = "Poções: %d" % heroi.pocoes
 	rotulo_lanterna.text = "Lanterna: " + ("acesa" if heroi.lanterna_ligada else "apagada")
+	rotulo_poder.visible = heroi.poder != ""
+	if heroi.poder != "":
+		rotulo_poder.text = "%s [%s]: %s" % [Poderes.NOMES.get(heroi.poder, ""), Settings.bind_label("special"),
+			"pronto" if heroi.poder_recarga <= 0.0 else "%d s" % ceili(heroi.poder_recarga)]
 	var alvo := heroi.alvo_travado
 	mira.visible = alvo != null and is_instance_valid(alvo) and not heroi.camera.is_position_behind(alvo.global_position)
 	if mira.visible:

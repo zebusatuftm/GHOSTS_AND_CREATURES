@@ -152,7 +152,17 @@
   14/14; luta: Médio 249 chamadas / 194 mil, Baixo 76 / 139 mil. Todos os testes antigos passaram de novo.
   Capturas: `docs/capturas/inimigos/anubis_5.4.jpg`, `docs/capturas/piramide/referencia_x_jogo_anubis.jpg`.
 
+- 2026-12-10 — **Prompt 6.1**: Elfa Arqueira (`elfa_4`) e Mago de Fogo (`Elfo`) liberados na escolha, com esqueleto
+  automático (a túnica do mago segue o quadril, sem rasgar). Novo sistema de classes no herói (`HeroisData`: ataque,
+  vida, poder; o Cavaleiro continua igual): a Elfa atira flechas (arco na mão esquerda, 85 de vida); o Mago lança
+  bolas de fogo que explodem e queimam quem está do lado (cajado com pedra acesa, 75 de vida). Mira no alvo travado
+  ou no inimigo à frente; sem alvo, para onde a câmera olha. Poder especial na tecla F (`scripts/jogador/poderes.gd`,
+  com recarga mostrada no HUD): Visão élfica (marca por 10 s as criaturas por perto, até escondidas, vista através
+  das paredes) e Muralha de chamas (6 m, queima por 6 s). Teste `herois` 19/19 (Médio e Baixo); luta: até 140
+  chamadas / 190 mil no Baixo. Capturas: `docs/capturas/herois/`.
+
 ## PENDENTE
+- Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
   trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
@@ -164,7 +174,7 @@
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
 - Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
-- Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
+- Heróis com esqueleto: Cavaleiro, Elfa e Mago; os outros 6 ganham o seu no Prompt 6.2.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
@@ -173,4 +183,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 6 inteiro (os outros 8 heróis): 6.1 `elfa_4` (arqueira) e `Elfo` (mago), 6.2 os outros 6.
+1. Bloco 6: 6.2 os outros 6 heróis (katana, gladiador, templário, viking, caçador, facas), cada um com ataque e poder.

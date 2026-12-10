@@ -20,6 +20,8 @@ const CURA := 40.0
 ## Combo: [nome da animação, duração, momento do acerto (fração), dano, alcance, avanço]
 const GOLPES := [["golpe1", 0.55, 0.42, 20.0, 2.3, 1.2], ["golpe2", 0.55, 0.42, 20.0, 2.3, 1.2],
 	["golpe3", 0.8, 0.5, 38.0, 2.5, 2.0]]
+## Tiros (Bloco 6): [animação, duração, momento do disparo, dano, velocidade, explosão, estamina]
+const TIROS := {"flecha": ["golpe1", 0.5, 0.5, 24.0, 34.0, 0.0, 7.0], "fogo": ["golpe3", 0.75, 0.55, 30.0, 17.0, 2.2, 13.0]}
 const ESQUIVA_DUR := 0.55
 const ESQUIVA_INVULNERAVEL := 0.38
 const ESQUIVA_VEL := 8.5
@@ -69,6 +71,13 @@ var _cura_t := 0.0
 var _pad_corrida := false
 var alvo_travado: Node3D = null
 var acertos := 0                   # golpes que acertaram algo (usado nos testes)
+var classe: Dictionary = {}        # dados do herói (HeroisData): ataque, vida, poder
+var ataque := "espada"
+var poder := ""
+var poder_recarga := 0.0           # segundos até o poder poder ser usado de novo
+var tiro_t := -1.0                 # tiro em andamento (heróis à distância)
+var _tiro_saiu := false
+var _mira: Node3D = null
 
 func _ready() -> void:
 	collision_layer = Camadas.JOGADOR
@@ -80,7 +89,13 @@ func _ready() -> void:
 	p = Personagem.criar(nome_heroi)
 	modelo = p.root; add_child(modelo)
 	anim = p.anim
-	espada = Equipamento.espada(p.rig.skel)
+	classe = HeroisData.por_id(nome_heroi)
+	ataque = classe.get("ataque", "espada"); poder = classe.get("poder", "")
+	vida_max = classe.get("vida", 100.0); vida = vida_max
+	match ataque:
+		"flecha": espada = Equipamento.arco(p.rig.skel)
+		"fogo": espada = Equipamento.cajado(p.rig.skel)
+		_: espada = Equipamento.espada(p.rig.skel)
 	_criar_lanterna()
 	# câmera: base independente que segue o herói com suavidade; o braço de mola encolhe ao bater em paredes
 	cam_base = Node3D.new(); cam_base.top_level = true; add_child(cam_base)
@@ -118,7 +133,7 @@ func _criar_lanterna() -> void:
 func spawn(pos: Vector3, yaw: float) -> void:
 	global_position = pos; velocity = Vector3.ZERO
 	cam_yaw = yaw; direcao = yaw + PI
-	morto = false; vida = vida_max; estamina = estamina_max; golpe_i = -1; esquiva_t = 0.0
+	morto = false; vida = vida_max; estamina = estamina_max; golpe_i = -1; esquiva_t = 0.0; tiro_t = -1.0
 	anim.set_state("idle"); anim.one_shot = ""
 	_ajustar_camera_ja()
 
@@ -145,7 +160,7 @@ func _physics_process(dt: float) -> void:
 	if Settings.using_pad and Input.is_action_just_pressed("run"): _pad_corrida = not _pad_corrida
 	if ent.length() < 0.2: _pad_corrida = false
 	var quer_correr := (Input.is_action_pressed("run") and not Settings.using_pad) or _pad_corrida
-	var ocupado := golpe_i >= 0 or esquiva_t > 0.0 or _cura_t > 0.0
+	var ocupado := golpe_i >= 0 or esquiva_t > 0.0 or _cura_t > 0.0 or tiro_t >= 0.0
 	var correndo := quer_correr and not cansado and ent.length() > 0.2 and not ocupado and is_on_floor()
 	var vel := CORRER if correndo else ANDAR
 	if _cura_t > 0.0: vel *= 0.4
@@ -161,6 +176,8 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("attack"): _atacar()
 	if Input.is_action_just_pressed("flashlight"): alternar_lanterna()
 	if Input.is_action_just_pressed("heal"): curar()
+	if Input.is_action_just_pressed("special"): usar_poder()
+	poder_recarga = maxf(0.0, poder_recarga - dt)
 	if Input.is_action_just_pressed("lock_target"): travar_alvo()
 	if esquiva_t > 0.0:
 		esquiva_t -= dt
@@ -169,6 +186,8 @@ func _physics_process(dt: float) -> void:
 		velocity.x = v.x; velocity.z = v.z
 	elif golpe_i >= 0:
 		_atualizar_golpe(dt)
+	elif tiro_t >= 0.0:
+		_atualizar_tiro(dt, quer)
 	else:
 		var acel := 12.0 if is_on_floor() else 4.0
 		velocity.x = lerpf(velocity.x, quer.x, minf(1.0, acel * dt))
@@ -219,7 +238,7 @@ func pode_gastar(n: float) -> bool:
 func _esquivar(quer: Vector3) -> void:
 	if esquiva_t > 0.0 or not is_on_floor() or not pode_gastar(ESTAMINA_ESQUIVA): return
 	if golpe_i >= 0 and golpe_t < (GOLPES[golpe_i][1] as float) * 0.5: return   # no meio do golpe não dá para cancelar
-	golpe_i = -1; _proximo_golpe = false
+	golpe_i = -1; _proximo_golpe = false; tiro_t = -1.0
 	_gastar_estamina(ESTAMINA_ESQUIVA)
 	_esquiva_dir = quer.normalized() if quer.length() > 0.1 else -Vector3(sin(direcao), 0, cos(direcao))
 	if quer.length() > 0.1: direcao = atan2(_esquiva_dir.x, _esquiva_dir.z)
@@ -232,6 +251,8 @@ func esquivando() -> bool:
 # ------------------------------------------------------------------ ATAQUE
 func _atacar() -> void:
 	if not is_on_floor() or esquiva_t > 0.0 or _cura_t > 0.0: return
+	if ataque != "espada":
+		_comecar_tiro(); return
 	if golpe_i >= 0:
 		_proximo_golpe = true   # guarda o clique: o próximo golpe sai quando este terminar
 		return
@@ -283,6 +304,50 @@ func _aplicar_golpe(dano: float, alcance: float) -> void:
 		acertos += 1
 		Settings.rumble(0.3, 0.5, 0.12)
 
+# ------------------------------------------------------------------ TIRO (heróis à distância, Bloco 6)
+func _comecar_tiro() -> void:
+	var t: Array = TIROS[ataque]
+	if tiro_t >= 0.0 or not pode_gastar(t[6]): return
+	_gastar_estamina(t[6])
+	tiro_t = 0.0; _tiro_saiu = false
+	_mira = alvo_travado if (alvo_travado and is_instance_valid(alvo_travado)) else _alvo_proximo(26.0, 30.0)
+	if _mira:
+		var d := _mira.global_position - global_position; direcao = atan2(d.x, d.z)
+	else:   # sem alvo: atira para onde a câmera olha
+		var f := -cam_base.global_transform.basis.z; direcao = atan2(f.x, f.z)
+	anim.play(t[0], t[1])
+
+func _atualizar_tiro(dt: float, quer: Vector3) -> void:
+	var t: Array = TIROS[ataque]
+	tiro_t += dt
+	velocity.x = quer.x * 0.25; velocity.z = quer.z * 0.25   # dá para andar devagar enquanto mira
+	if _mira and is_instance_valid(_mira):
+		var d := _mira.global_position - global_position; direcao = lerp_angle(direcao, atan2(d.x, d.z), 1.0 - exp(-14.0 * dt))
+	if not _tiro_saiu and tiro_t >= t[1] * t[2]:
+		_tiro_saiu = true; _disparar(t)
+	if tiro_t >= t[1]: tiro_t = -1.0
+
+func _disparar(t: Array) -> void:
+	var frente := Vector3(sin(direcao), 0, cos(direcao))
+	var origem := global_position + Vector3(0, 1.4, 0) + frente * 0.6
+	var alvo := origem + frente * 20.0
+	if _mira and is_instance_valid(_mira) and (not "estado" in _mira or _mira.estado != "morto"):
+		var esc: float = _mira.dados.get("escala", 1.0) if "dados" in _mira and _mira.dados is Dictionary else 1.0
+		alvo = _mira.global_position + Vector3(0, 1.0 * esc, 0)
+	elif _mira == null:   # sem alvo: segue a inclinação da câmera
+		var fc := -camera.global_transform.basis.z
+		alvo = origem + Vector3(frente.x, clampf(fc.y + 0.15, -0.4, 0.4), frente.z).normalized() * 20.0
+	var pr := ProjetilHeroi.new(); pr.heroi = self; pr.tipo = ataque
+	pr.direcao = (alvo - origem).normalized(); pr.dano = t[3]; pr.vel = t[4]; pr.raio_explosao = t[5]
+	get_parent().add_child(pr); pr.global_position = origem
+
+func usar_poder() -> bool:
+	if poder == "" or poder_recarga > 0.0 or morto or esquiva_t > 0.0: return false
+	if not Poderes.usar(self, poder): return false
+	poder_recarga = Poderes.RECARGA.get(poder, 15.0)
+	anim.play("golpe3", 0.6)
+	return true
+
 func _alvo_proximo(alcance: float, angulo: float) -> Node3D:
 	var frente := -cam_base.global_transform.basis.z; frente.y = 0; frente = frente.normalized()
 	var melhor: Node3D = null; var melhor_d := alcance
@@ -318,7 +383,7 @@ func curar() -> bool:
 	return true
 
 func _morrer() -> void:
-	morto = true; golpe_i = -1; esquiva_t = 0.0; alvo_travado = null
+	morto = true; golpe_i = -1; esquiva_t = 0.0; alvo_travado = null; tiro_t = -1.0
 	anim.set_state("defeat")
 	morreu.emit()
 
@@ -385,7 +450,7 @@ func _atualizar_camera(dt: float) -> void:
 func _animar(dt: float, vel: float, correndo: bool) -> void:
 	if morto: anim.set_state("defeat")
 	elif not is_on_floor() and _tempo_no_ar > 0.1: anim.set_state("jump" if velocity.y > 0 else "fall")
-	elif vel > 0.15 and golpe_i < 0 and esquiva_t <= 0.0: anim.set_state("run" if correndo and vel > 1.2 else "walk")
+	elif vel > 0.15 and golpe_i < 0 and esquiva_t <= 0.0 and tiro_t < 0.0: anim.set_state("run" if correndo and vel > 1.2 else "walk")
 	else: anim.set_state("idle")
 	anim.update(dt, vel)
 	modelo.rotation.y = direcao

@@ -43,6 +43,8 @@ func _run() -> void:
 		"moradores": await _moradores()
 		"treino": await _treino()
 		"criaturas_rig": await _npcs_rig(CRIATURAS_RIG)
+		"herois_rig": await _npcs_rig(HEROIS_RIG)
+		"herois": await _herois(OS.get_environment("GC_HEROIS").split(",") if OS.has_environment("GC_HEROIS") else ["elfa_4", "Elfo"])
 		"floresta": await _floresta()
 		"floresta_inimigos": await _floresta_inimigos()
 		"floresta_especiais": await _floresta_especiais()
@@ -211,6 +213,7 @@ func _poses() -> void:
 ## Moradores com esqueleto (Prompt 2.2): todos lado a lado, parados e andando, de frente e de lado.
 const NPCS_RIG := ["npc_1", "npc_2", "npc_3", "npc_4", "npc_5", "npc_6", "npc_11", "npc_12", "npc_13",
 	"cavaleiro", "GUERREIRO_2", "viking", "guerreiro_bonito", "bandido", "bandida"]
+const HEROIS_RIG := ["guerreiro_6", "elfa_4", "Elfo"]
 const CRIATURAS_RIG := ["duende_2", "goblin_templario", "minotauro_3", "colo", "ogro_3"]
 func _npcs_rig(lista: Array = NPCS_RIG) -> void:
 	get_parent().menus.visible = false
@@ -422,7 +425,8 @@ func _escolha() -> void:
 	for c in tela.cartas:
 		if c.disabled: breve += 1
 		else: prontos += 1
-	check(prontos == 1 and breve == 9, "1 herói disponível e 9 \"em breve\"")
+	var n_prontos := HeroisData.LISTA.filter(func(x): return x.pronto).size()
+	check(prontos == n_prontos and breve == 10 - n_prontos, "%d heróis disponíveis e %d \"em breve\"" % [prontos, breve])
 	check(tela.cartas[0].has_focus(), "o Cavaleiro já vem selecionado (teclado e controle)")
 	tela.cartas[5].grab_focus(); await get_tree().process_frame
 	check(tela.detalhe.text.contains("Elfa"), "selecionar uma carta mostra a descrição")
@@ -1466,3 +1470,63 @@ func _piramide_anubis() -> void:
 	await _fisica(0.3)
 	await shot("final_vilarejo_sol")
 	main.voltar_menu()
+
+
+## Heróis do Bloco 6: cada um com a arma certa, o ataque (tiro ou golpe) acerta, o poder funciona e tem recarga,
+## e luta de verdade no acampamento da pirâmide. Lista pela variável GC_HEROIS (padrão: os do Prompt 6.1).
+func _herois(lista: Array) -> void:
+	var main := get_parent()
+	for id in lista:
+		var dados := HeroisData.por_id(id)
+		check(dados.get("pronto", false), "%s: liberado na escolha" % dados.nome)
+		Missoes.reiniciar()
+		var p: Piramide = main.iniciar_piramide(id)
+		await _fisica(0.6)
+		var h: Heroi = p.heroi
+		check(h.is_on_floor() and h.vida_max == dados.get("vida", 100.0), "%s: entra no jogo (vida %d)" % [dados.nome, h.vida_max])
+		var arma: String = {"espada": "Espada", "flecha": "Arco", "fogo": "Cajado"}.get(h.ataque, "Espada")
+		check(h.espada != null and h.espada.name == arma, "%s: carrega %s" % [dados.nome, arma])
+		# alvo parado a 10 m (guarda acordado, sem se mexer)
+		var g: Criatura = p.criaturas.filter(func(x): return x.bando == "acamp1")[0]
+		var outro: Criatura = p.criaturas.filter(func(x): return x.bando == "acamp1")[1]
+		for x in p.criaturas: if x != g and x != outro: (x as Criatura).set_physics_process(false)
+		g.acordar(); g.set_physics_process(false); outro.set_physics_process(false)
+		g.global_position = Vector3(0, 0.1, 18); outro.global_position = Vector3(1.4, 0.1, 18.3)
+		h.spawn(Vector3(0, 0.1, 28), 0.0); await _fisica(0.3)
+		h.alvo_travado = g
+		var v0 := g.vida; var v1 := outro.vida; var viu_tiro := h.ataque == "espada"
+		if h.ataque == "espada": h.spawn(Vector3(0, 0.1, 19.8), 0.0)
+		await _apertar("attack")
+		for k in 60:
+			await _fisica(1.0 / 30.0)
+			if not get_tree().get_nodes_in_group("projeteis_heroi").is_empty(): viu_tiro = true
+			if k == 12: await shot("heroi_%s_ataque" % id)
+			if g.vida < v0 and k > 14: break
+		check(viu_tiro and g.vida < v0, "%s: o ataque acerta (%.0f de dano)" % [dados.nome, v0 - g.vida])
+		if h.ataque == "fogo": check(outro.vida < v1, "%s: a bola de fogo explode e queima quem está do lado" % dados.nome)
+		h.alvo_travado = null
+		# poder especial
+		if h.poder != "":
+			v0 = g.vida
+			if h.poder == "muralha": h.spawn(Vector3(0, 0.1, 21.0), 0.0); await _fisica(0.2)
+			await _apertar("special"); await _fisica(0.3)
+			check(h.poder_recarga > 0.0 and p.hud.rotulo_poder.visible, "%s: poder especial usado (recarga %.0f s)" % [dados.nome, h.poder_recarga])
+			match h.poder:
+				"visao":
+					var marcas := get_tree().get_nodes_in_group("visao_elfica").size()
+					check(marcas >= 5, "%s: Visão élfica marca as criaturas por perto (%d)" % [dados.nome, marcas])
+				"muralha":
+					await _fisica(1.6)
+					check(get_tree().get_nodes_in_group("muralhas").size() == 1 and g.vida < v0, "%s: a muralha de chamas queima (%.0f)" % [dados.nome, v0 - g.vida])
+			await shot("heroi_%s_poder" % id)
+			check(not h.usar_poder(), "%s: o poder precisa recarregar" % dados.nome)
+		# luta de verdade contra o acampamento
+		for x in p.criaturas: (x as Criatura).set_physics_process(true)
+		var acamp: Array = p.criaturas.filter(func(x): return x.bando == "acamp1")
+		h.vida = h.vida_max; h.spawn(Vector3(0, 0.1, 25), PI); await _fisica(0.3)
+		var tl := await _lutar(h, acamp, 90.0)
+		check(acamp.all(func(x): return x.estado == "morto"), "%s: vence o acampamento lutando (%.0f s)" % [dados.nome, tl])
+		var m := await _medir("%s em luta" % id)
+		var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+		check(m.x <= lim.x and m.y <= lim.y, "%s: desempenho (%s) %d chamadas, %d mil primitivas" % [dados.nome, Settings.quality, m.x, m.y / 1000])
+		main.voltar_menu(); await _fisica(0.2)
