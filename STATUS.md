@@ -22,12 +22,20 @@
   ombreiras presas ao tronco, saia/tabardo seguindo o quadril, sem "espinhos". Andar e correr do Mixamo
   (`assets/animacoes/andar_correr.glb`); `scripts/personagens/` (Personagem, SkinnedRig, HumanoidAnimator).
   Teste `poses` 4/4 OK (10 poses capturadas em `docs/capturas/personagens/`); `base`, `menu`, `modelos` OK.
+- 2026-12-10 — **Prompt 1.2**: herói jogável em 3ª pessoa (`scripts/jogador/heroi.gd`): câmera com braço de mola
+  que encosta nas paredes sem atravessar, andar (4,2 m/s), correr (7 m/s, gasta fôlego; sem fôlego não corre),
+  pular, esquiva com cambalhota (invulnerável no começo, gasta fôlego), vida e poções (+40), lanterna de óleo na
+  cintura (facho para onde a câmera olha, dura 2,5 min, vacila com pouco óleo, apaga quando acaba), combo de 3
+  golpes de espada (espada provisória em `scripts/personagens/equipamento.gd`), travar no alvo, morte e volta.
+  HUD com Vida, Fôlego, Óleo e Poções. "Novo jogo" abre a **arena de treino** (pátio à noite com bonecos);
+  Esc volta ao menu. Teste `controle` 24/24 OK (141 chamadas de desenho, 188 mil primitivas); demais testes OK.
 
 ## PENDENTE
 - Só o Cavaleiro tem esqueleto; os outros 9 heróis, NPCs e criaturas ganham o seu nos blocos 1–6.
-- Ataque, esquiva, pulo e vitória ainda são poses procedurais simples (melhoram no 1.2).
+- Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
+- Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 
 ## PRÓXIMOS PASSOS
-1. Prompt 1.2 — controle em 3ª pessoa, câmera, lanterna e ataque.
-2. Prompt 1.3 — tela de escolha de herói (10 cartões).
+1. Prompt 1.3 — tela de escolha de herói (10 cartas; os ainda não montados aparecem "em breve").
+2. Prompt 2.1 — cenário do Vilarejo pela referência + autocrítica.

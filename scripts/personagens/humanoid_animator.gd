@@ -15,6 +15,39 @@ var shield := false
 
 const JOINTS := ["hips", "spine", "chest", "neck", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "thighL", "thighR", "kneeL", "kneeR", "footL", "footR"]
 
+## Golpes de espada (mão direita): [preparação, fim do corte] com rotações por articulação e a descida do quadril.
+const GOLPE_POSES := {
+	"golpe1": [{"shoulderR": Vector3(-2.3, -0.8, 0), "elbowR": Vector3(-1.3, 0, 0), "chest": Vector3(0, -0.5, 0), "spine": Vector3(0, -0.2, 0),
+			"shoulderL": Vector3(-0.4, 0, 0.35), "elbowL": Vector3(-1.0, 0, 0), "thighL": Vector3(-0.35, 0, 0), "thighR": Vector3(0.25, 0, 0), "kneeL": Vector3(0.3, 0, 0)},
+		{"shoulderR": Vector3(-0.8, 0.9, 0), "elbowR": Vector3(-0.2, 0, 0), "chest": Vector3(0.15, 0.55, 0), "spine": Vector3(0.1, 0.2, 0),
+			"shoulderL": Vector3(-0.2, 0, 0.5), "elbowL": Vector3(-0.8, 0, 0), "thighL": Vector3(-0.5, 0, 0), "thighR": Vector3(0.35, 0, 0), "kneeL": Vector3(0.5, 0, 0)}, 0.06],
+	"golpe2": [{"shoulderR": Vector3(-1.6, 1.0, 0), "elbowR": Vector3(-1.7, 0, 0), "chest": Vector3(0, 0.55, 0), "spine": Vector3(0, 0.2, 0),
+			"shoulderL": Vector3(-0.3, 0, 0.4), "elbowL": Vector3(-1.0, 0, 0), "thighR": Vector3(-0.35, 0, 0), "thighL": Vector3(0.25, 0, 0), "kneeR": Vector3(0.3, 0, 0)},
+		{"shoulderR": Vector3(-1.4, -1.1, 0), "elbowR": Vector3(-0.1, 0, 0), "chest": Vector3(0.1, -0.55, 0), "spine": Vector3(0.1, -0.2, 0),
+			"shoulderL": Vector3(-0.2, 0, 0.5), "elbowL": Vector3(-0.8, 0, 0), "thighR": Vector3(-0.5, 0, 0), "thighL": Vector3(0.35, 0, 0), "kneeR": Vector3(0.5, 0, 0)}, 0.06],
+	"golpe3": [{"shoulderR": Vector3(-3.0, 0, -0.15), "elbowR": Vector3(-0.9, 0, 0), "shoulderL": Vector3(-2.6, 0, 0.25), "elbowL": Vector3(-1.2, 0, 0),
+			"chest": Vector3(-0.3, 0, 0), "spine": Vector3(-0.1, 0, 0), "thighL": Vector3(-0.2, 0, 0), "thighR": Vector3(0.1, 0, 0)},
+		{"shoulderR": Vector3(-1.15, 0, 0), "elbowR": Vector3(-0.05, 0, 0), "shoulderL": Vector3(-0.9, 0, 0.2), "elbowL": Vector3(-0.6, 0, 0),
+			"chest": Vector3(0.45, 0, 0), "spine": Vector3(0.25, 0, 0), "thighL": Vector3(-0.8, 0, 0), "thighR": Vector3(0.45, 0, 0),
+			"kneeL": Vector3(0.9, 0, 0), "kneeR": Vector3(0.5, 0, 0)}, 0.16],
+}
+
+## Preparação (até 35%), corte rápido (35–60%) e volta (60–100%). Retorna quanto o quadril desce.
+func _golpe(T: Dictionary, f: float, poses: Array) -> float:
+	var A: Dictionary = poses[0]; var B: Dictionary = poses[1]
+	var nomes := {}
+	for n in A: nomes[n] = true
+	for n in B: nomes[n] = true
+	var desce := 0.0
+	for n in nomes:
+		var r: Vector3 = T[n]
+		var a: Vector3 = A.get(n, r); var b: Vector3 = B.get(n, r)
+		if f < 0.35: T[n] = r.lerp(a, smoothstep(0.0, 1.0, f / 0.35))
+		elif f < 0.6: T[n] = a.lerp(b, smoothstep(0.0, 1.0, (f - 0.35) / 0.25))
+		else: T[n] = b.lerp(r, smoothstep(0.0, 1.0, (f - 0.6) / 0.4))
+	if f >= 0.35: desce = -(poses[2] as float) * sin(clampf((f - 0.35) / 0.65, 0.0, 1.0) * PI)
+	return desce
+
 func _init(joints: Dictionary) -> void:
 	J = joints
 	# modelo com esqueleto (SkinnedRig): ele lê o estado daqui para tocar as animações de andar/correr do próprio modelo
@@ -93,7 +126,24 @@ func update(dt: float, speed := 0.0) -> void:
 				T.shoulderL = Vector3(-1.2 * w2, 0, 0.4); T.shoulderR = Vector3(-1.2 * w2, 0, -0.4)
 			"collect":
 				T.shoulderL = Vector3(-1.8 * w2, 0, 0.3); T.shoulderR = Vector3(-1.8 * w2, 0, -0.3)
-		if f >= 1.0: one_shot = ""
+			"golpe1", "golpe2", "golpe3":
+				hip_y += _golpe(T, f, GOLPE_POSES[one_shot])
+				k = 22.0
+			"rolar":
+				# cambalhota para a frente: corpo encolhido (o giro do quadril é aplicado depois da suavização)
+				T.spine = Vector3(1.0 * w2, 0, 0); T.neck = Vector3(0.5 * w2, 0, 0); T.head = Vector3(0.3 * w2, 0, 0)
+				T.thighL = Vector3(-2.0 * w2, 0, 0.1); T.thighR = Vector3(-2.0 * w2, 0, -0.1)
+				T.kneeL = Vector3(2.3 * w2, 0, 0); T.kneeR = Vector3(2.3 * w2, 0, 0)
+				T.shoulderL = Vector3(-1.4 * w2, 0, 0.3); T.shoulderR = Vector3(-1.4 * w2, 0, -0.3)
+				T.elbowL = Vector3(-1.4 * w2, 0, 0); T.elbowR = Vector3(-1.4 * w2, 0, 0)
+				hip_y -= 0.7 * w2; k = 30.0
+			"recuar":
+				T.spine = Vector3(-0.25 * w2, 0, 0); T.thighL = Vector3(0.5 * w2, 0, 0); T.thighR = Vector3(-0.4 * w2, 0, 0)
+				T.kneeL = Vector3(0.7 * w2, 0, 0); T.kneeR = Vector3(0.4 * w2, 0, 0); hip_y -= 0.1 * w2
+				T.shoulderL = Vector3(-0.6 * w2, 0, 0.5); T.shoulderR = Vector3(-0.6 * w2, 0, -0.5)
+		if f >= 1.0:
+			if one_shot == "rolar" and J.has("hips"): J.hips.rotation.x = 0.0
+			one_shot = ""
 	if state != "defeat":
 		T.footL = Vector3(-(T.thighL.x + T.kneeL.x) * 0.3, 0, 0); T.footR = Vector3(-(T.thighR.x + T.kneeR.x) * 0.3, 0, 0)
 	var a2 := 1.0 - exp(-k * dt)
@@ -103,6 +153,9 @@ func update(dt: float, speed := 0.0) -> void:
 			j.rotation = j.rotation.lerp(T[name], a2)
 	if J.has("hips"):
 		J.hips.position.y = lerp(J.hips.position.y, hip_y, a2)
+		if one_shot == "rolar":
+			var fr: float = clampf(os_t / os_dur, 0.0, 1.0)
+			J.hips.rotation.x = TAU * smoothstep(0.08, 0.85, fr)
 	if J.has("hair"):
 		var hx := -0.9 if state == "run" else (-1.2 if state in ["fall", "jump"] else -0.1)
 		J.hair.rotation.x = lerp(J.hair.rotation.x, hx + sin(t * 3.0) * 0.05, a2 * 0.6)

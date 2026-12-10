@@ -13,7 +13,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 ## Bloco 1 — Primeiro herói jogável
 - **1.1** Esqueleto e pesos do `guerreiro_6` (Cavaleiro) com o método da LUMA; andar/correr do Mixamo; teste de poses. ✅
 - **1.2** Controle em 3ª pessoa: câmera que não atravessa paredes, andar, correr, esquiva, vida e estamina,
-  lanterna (recurso limitado), ataque corpo a corpo.
+  lanterna (recurso limitado), ataque corpo a corpo. ✅
 - **1.3** Tela de escolha de herói (10 cartas; os ainda não montados aparecem "em breve").
 
 ## Bloco 2 — Fase 1: Vilarejo (base)

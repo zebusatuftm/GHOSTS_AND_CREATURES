@@ -35,6 +35,7 @@ func _run() -> void:
 		"modelos": await _modelos()
 		"menu": await _menu()
 		"poses": await _poses()
+		"controle": await _controle()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -159,17 +160,21 @@ func _poses() -> void:
 	check(p.rig.joint_of.size() == 17, "todos os ossos ligados às articulações do jogo (%d)" % p.rig.joint_of.size())
 	check(p.rig.clips.has("Walking") and p.rig.clips.has("Running"), "andar e correr do Mixamo carregados")
 	var root: Node3D = p.root; cena.add_child(root)
+	Equipamento.espada(p.rig.skel)
 	var cam := Camera3D.new(); cena.add_child(cam); cam.fov = 40; cam.current = true
 	var anim: HumanoidAnimator = p.anim
 	var lista := [["parado", "idle", "", 0.0], ["andar", "walk", "", 1.5], ["correr", "run", "", 5.0],
-		["atacar", "idle", "attack", 0.0], ["esquivar", "idle", "dodge", 0.0], ["pular", "jump", "", 0.0],
+		["golpe1_prep", "idle", "golpe1", 0.0, 0.33], ["golpe1_corte", "idle", "golpe1", 0.0, 0.58],
+		["golpe2_prep", "idle", "golpe2", 0.0, 0.33], ["golpe2_corte", "idle", "golpe2", 0.0, 0.58],
+		["golpe3_prep", "idle", "golpe3", 0.0, 0.33], ["golpe3_corte", "idle", "golpe3", 0.0, 0.58],
+		["rolar_25", "idle", "rolar", 0.0, 0.3], ["rolar_50", "idle", "rolar", 0.0, 0.5], ["recuar", "idle", "recuar", 0.0, 0.5], ["pular", "jump", "", 0.0],
 		["cair", "fall", "", 0.0], ["dano", "idle", "hurt", 0.0], ["interagir", "interact", "", 0.0], ["vitoria", "victory", "", 0.0]]
 	var x := 0.0
 	for item in lista:
 		anim.set_state(item[1]); anim.one_shot = ""
 		var dur := 0.5
 		var tempo := 1.2
-		if item[2] != "": anim.play(item[2], dur); tempo = dur * 0.5
+		if item[2] != "": anim.play(item[2], dur); tempo = dur * (item[4] if item.size() > 4 else 0.5)
 		var t := 0.0
 		while t < tempo:
 			var dt := 1.0 / 30.0
@@ -184,3 +189,132 @@ func _poses() -> void:
 			await shot("pose_%s_%s" % [item[0], vista[0]])
 	check(true, "%d poses capturadas" % lista.size())
 	cena.queue_free()
+
+# ------------------------------------------------------------------ CONTROLE (Prompt 1.2)
+func _fisica(seg: float) -> void:
+	for i in int(ceil(seg * Engine.physics_ticks_per_second)): await get_tree().physics_frame
+
+func _apertar(acao: String) -> void:
+	Input.action_press(acao); await get_tree().physics_frame; await get_tree().physics_frame
+	Input.action_release(acao)
+
+## Controle em 3ª pessoa na arena de treino: andar, correr (gasta fôlego), cansar, esquivar (invulnerável),
+## combo de ataque nos bonecos, lanterna com óleo, dano e cura, câmera contra o muro, morte e volta, desempenho.
+func _controle() -> void:
+	var main := get_parent()
+	var arena: ArenaTreino = main.iniciar_treino("guerreiro_6")
+	await _fisica(0.5)
+	var h: Heroi = arena.heroi
+	check(h.is_on_floor() and h.camera.current and main.modo == main.Modo.JOGANDO, "arena de treino carregou; herói no chão e câmera ativa")
+	await shot("controle_inicio")
+	# andar para a frente (W): vai para -Z, longe da câmera
+	h.spawn(Vector3(-5, 0.1, 6), 0.0); await _fisica(0.3)   # corredor livre (sem bonecos à frente)
+	var z0 := h.global_position.z
+	Input.action_press("move_forward"); await _fisica(1.5)
+	var andou := z0 - h.global_position.z
+	var vel_andar := Vector2(h.velocity.x, h.velocity.z).length()
+	check(andou > 4.0 and h.anim.state == "walk", "andar: %.1f m em 1,5 s (estado %s)" % [andou, h.anim.state])
+	# correr
+	var est0 := h.estamina
+	Input.action_press("run"); await _fisica(1.0)
+	var vel_correr := Vector2(h.velocity.x, h.velocity.z).length()
+	check(vel_correr > vel_andar + 2.0 and h.estamina < est0 - 8.0 and h.anim.state == "run",
+		"correr: %.1f m/s (andando %.1f), fôlego %.0f → %.0f" % [vel_correr, vel_andar, est0, h.estamina])
+	await shot("controle_correndo")
+	Input.action_release("move_forward"); Input.action_release("run")
+	# cansar: fôlego zerado não deixa correr
+	h.spawn(Vector3(0, 0.1, 4), 0.0); await _fisica(0.2)
+	h.estamina = 3.0
+	Input.action_press("move_back"); Input.action_press("run"); await _fisica(0.8)
+	var vel_cansado := Vector2(h.velocity.x, h.velocity.z).length()
+	check(h.cansado and vel_cansado < vel_andar + 0.5, "sem fôlego não corre (%.1f m/s, cansado=%s)" % [vel_cansado, h.cansado])
+	Input.action_release("move_back"); Input.action_release("run")
+	await _fisica(2.5)
+	check(not h.cansado and h.estamina > 40.0, "fôlego volta descansando (%.0f)" % h.estamina)
+	# esquiva: rola para o lado, gasta fôlego, fica invulnerável no começo
+	h.spawn(Vector3(0, 0.1, 4), 0.0); await _fisica(0.3)
+	var x0 := h.global_position.x; est0 = h.estamina
+	Input.action_press("move_right"); await get_tree().physics_frame
+	await _apertar("dodge")
+	await _fisica(0.1)
+	var levou := h.receber_dano(30.0, h.global_position + Vector3(1, 0, 0))
+	check(not levou and h.vida == h.vida_max, "esquivando não leva dano")
+	await shot("controle_esquiva")
+	await _fisica(0.5)
+	Input.action_release("move_right")
+	check(h.global_position.x - x0 > 2.5 and h.estamina < est0 - 15.0, "esquiva: %.1f m para o lado, fôlego −%.0f" % [h.global_position.x - x0, est0 - h.estamina])
+	# ataque: combo de 3 golpes no boneco da frente
+	var b: BonecoTreino = arena.bonecos[1]
+	h.spawn(b.global_position + Vector3(0, 0.1, 1.6), 0.0); await _fisica(0.4)
+	var vida_b := b.vida; h.acertos = 0
+	await _apertar("attack"); await _fisica(0.25)
+	await shot("controle_golpe1")
+	await _fisica(0.1)
+	await _apertar("attack"); await _fisica(0.35)
+	await _apertar("attack"); await _fisica(0.3)
+	await shot("controle_golpe3")
+	await _fisica(1.2)
+	check(h.acertos == 3 and b.vida < vida_b - 70.0, "combo de 3 golpes acertou o boneco (%d acertos, vida %.0f → %.0f)" % [h.acertos, vida_b, b.vida])
+	check(not b.vivo(), "boneco tombou com o combo")
+	await _fisica(4.5)
+	check(b.vivo(), "boneco voltou de pé")
+	# travar no alvo
+	h.spawn(Vector3(6, 0.1, 2), 0.0); await _fisica(0.3)
+	await _apertar("lock_target"); await _fisica(1.0)
+	check(h.alvo_travado != null, "travar no boneco mais próximo à frente")
+	await shot("controle_travado")
+	await _apertar("lock_target")
+	check(h.alvo_travado == null, "destravar")
+	# lanterna: acende, gasta óleo, apaga quando acaba
+	h.spawn(Vector3(0, 0.1, 4), 0.0); h.cam_pitch = -0.15; await _fisica(0.3)
+	await _apertar("flashlight"); await _fisica(1.0)
+	check(h.lanterna_ligada and h.lanterna_luz.visible and h.oleo < h.oleo_max, "lanterna acesa gasta óleo (%.1f)" % h.oleo)
+	await shot("controle_lanterna")
+	h.oleo = 0.3; await _fisica(1.0)
+	check(not h.lanterna_ligada and not h.lanterna_luz.visible, "sem óleo a lanterna apaga")
+	await _apertar("flashlight")
+	check(not h.lanterna_ligada, "não acende sem óleo")
+	h.recarregar_oleo(50.0); await _apertar("flashlight")
+	check(h.lanterna_ligada and h.oleo > 49.0, "recarregar óleo e acender de novo")
+	await _apertar("flashlight")
+	# dano e cura
+	await _fisica(0.6)
+	h.receber_dano(50.0)
+	var vida_d := h.vida
+	await _fisica(0.6)
+	await _apertar("heal"); await _fisica(1.0)
+	check(vida_d == 50.0 and h.vida == 90.0 and h.pocoes == 2, "dano 50 e poção cura 40 (vida %.0f → %.0f, poções %d)" % [vida_d, h.vida, h.pocoes])
+	# câmera contra o muro: herói de costas para o muro, a câmera encurta e não atravessa
+	var muro := arena.muro_teste
+	h.spawn(muro.global_position + Vector3(0, -1.9, -1.4), 0.0); h.cam_pitch = -0.2; await _fisica(0.6)
+	var dist_cam := h.camera.global_position.distance_to(h.cam_base.global_position)
+	var muro_z: float = muro.global_position.z - 0.5
+	check(dist_cam < 2.0 and h.camera.global_position.z < muro_z, "câmera encosta no muro sem atravessar (%.2f m do herói)" % dist_cam)
+	await shot("controle_muro")
+	h.spawn(Vector3(0, 0.1, 4), 0.0); await _fisica(0.6)
+	dist_cam = h.camera.global_position.distance_to(h.cam_base.global_position)
+	check(dist_cam > 3.5, "longe de paredes a câmera volta à distância normal (%.2f m)" % dist_cam)
+	# pulo e queda nos caixotes
+	h.spawn(Vector3(-13, 0.1, -1.5), 0.0); await _fisica(0.3)
+	var y0 := h.global_position.y
+	Input.action_press("jump"); await _fisica(0.3)
+	Input.action_release("jump")
+	check(h.global_position.y > y0 + 0.8, "pular (%.1f m de altura)" % (h.global_position.y - y0))
+	await _fisica(1.0)
+	# morte e volta
+	h.receber_dano(999.0)
+	await _fisica(0.8)
+	check(h.morto and h.anim.state == "defeat", "vida zerada: herói cai")
+	await shot("controle_derrota")
+	await _fisica(3.0)
+	check(not h.morto and h.vida == h.vida_max, "volta depois de 3 s")
+	# desempenho com tudo aceso
+	h.spawn(Vector3(0, 0.1, 6), 0.0); h.alternar_lanterna(); await _fisica(0.5)
+	await get_tree().process_frame; await get_tree().process_frame
+	var dc := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var pr := Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	check(dc <= 1500 and pr <= 1000000, "desempenho: %d chamadas de desenho, %d mil primitivas" % [dc, pr / 1000])
+	# Esc volta ao menu
+	var esc := InputEventKey.new(); esc.physical_keycode = KEY_ESCAPE; esc.pressed = true
+	main._unhandled_input(esc); await get_tree().process_frame
+	check(main.modo == main.Modo.MENU and main.fase == null and main.menus.visible, "Esc volta ao menu")
