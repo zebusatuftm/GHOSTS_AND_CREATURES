@@ -29,6 +29,10 @@ const TIPOS := {
 	"rainha": {"arquivo": "res://assets/modelos/criaturas/khali.glb", "modo": 1, "nome": "Rainha-aranha",
 		"escala": 1.6, "vida": 280.0, "dano": 16.0, "vel": 3.6, "golpe": 1.1, "alcance": 2.8, "raio": 0.9,
 		"pesado": 0.5, "alerta": 12.0, "firme": true, "chefe": true, "invoca": "aranha"},
+	# Prompt 3.4 — chefe da floresta: cajado, raízes que brotam do chão (com aviso) e, na metade, chama duendes
+	"druida": {"arquivo": "res://assets/modelos/chefes/druida.glb", "nome": "Druida Corrompido", "escala": 1.25,
+		"vida": 600.0, "dano": 15.0, "vel": 2.8, "golpe": 1.2, "alcance": 2.6, "raio": 0.5, "pesado": 0.5,
+		"alerta": 15.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "duende", "raizes": 6.5},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -63,6 +67,7 @@ var _morto_t := 0.0
 var _aviso_t := 0.0
 var _invocou := false
 var _patrulha_ida := true
+var _raiz_t := 3.0
 
 func _init(tipo_: String, pos: Vector3, yaw := 0.0, bando_ := "") -> void:
 	tipo = tipo_; dados = TIPOS[tipo]; nome = dados.nome; bando = bando_
@@ -83,12 +88,16 @@ func _ready() -> void:
 	for mi in _malhas:
 		(mi as GeometryInstance3D).visibility_range_end = 30.0   # à noite, mais longe que isso nem se vê
 	_lado = 1.0 if randf() < 0.5 else -1.0
+	if tipo == "druida":   # brilho verde da magia escura (sem ele o Druida some no escuro)
+		var l := OmniLight3D.new(); l.light_color = Color(0.45, 1.0, 0.35); l.light_energy = 1.3; l.omni_range = 5.5
+		l.shadow_enabled = false; l.position = Vector3(0.5, 2.2, 0.6); modelo.add_child(l)
 	add_to_group("criaturas")
 	reiniciar()
 
 func reiniciar() -> void:
 	if estado == "morto": return
 	vida = dados.vida; estado = "dormindo"; _golpe_t = -1.0; _atordoado = 0.0; _espera_ataque = randf_range(0.8, 2.0)
+	_invocou = false; _raiz_t = 3.0
 	global_position = casa; _yaw = casa_yaw; velocity = Vector3.ZERO
 	anim.one_shot = ""; anim.set_state("idle")
 	if is_in_group("alvos"): remove_from_group("alvos")
@@ -123,10 +132,24 @@ func receber_dano(n: float, de := Vector3.INF) -> void:
 	if dados.has("invoca") and not _invocou and vida < dados.vida * 0.5: _invocar()
 	if vida <= 0.0: _morrer()
 
-## Rainha-aranha com metade da vida chama duas aranhas do ninho.
+## Druida: um círculo de raízes embaixo do herói e outros em volta (mais na segunda metade da luta).
+func lancar_raizes() -> void:
+	if heroi == null: return
+	anim.play("hurt", 0.3)   # estremece ao conjurar
+	var n := 4 if _invocou else 2
+	var alvos := [heroi.global_position]
+	for k in n:
+		var a := randf() * TAU
+		alvos.append(heroi.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 5.5))
+	for pos in alvos:
+		var r := Raizes.new(); r.heroi = heroi; get_parent().add_child(r)
+		var y: float = get_parent().altura(pos.x, pos.z) if get_parent().has_method("altura") else pos.y
+		r.global_position = Vector3(pos.x, y, pos.z)
+
+## Rainha-aranha / Druida com metade da vida chamam ajuda (duas aranhas / dois duendes).
 func _invocar() -> void:
 	_invocou = true
-	Events.toast.emit("%s chama as filhas!" % nome, "aviso")
+	Events.toast.emit("%s chama %s!" % [nome, "os duendes" if dados.invoca == "duende" else "as filhas"], "aviso")
 	for k in 2:
 		var a := TAU * k / 2.0 + randf()
 		var pos := global_position + Vector3(cos(a), 0.0, sin(a)) * 3.0 + Vector3(0, 0.5, 0)
@@ -171,6 +194,10 @@ func _physics_process(dt: float) -> void:
 		alvo_yaw = atan2(d.x, d.z)
 		_atordoado = maxf(0.0, _atordoado - dt)
 		var dur: float = dados.golpe
+		if dados.has("raizes"):
+			_raiz_t -= dt
+			if _raiz_t <= 0.0 and _golpe_t < 0.0:
+				lancar_raizes(); _raiz_t = dados.raizes * (0.6 if _invocou else 1.0)
 		if _golpe_t >= 0.0:
 			_golpe_t += dt
 			var f := _golpe_t / dur

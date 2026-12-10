@@ -26,7 +26,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 ## Bloco 3 — Fase 2: Floresta
 - **3.1** Cenário pela referência + autocrítica. ✅ **3.2** Inimigos comuns (duendes, aranhas, monstros). ✅
 - **3.3** Fada guia (companheira), gigante de quem fugir (`minotauro_3`), troll da ponte, rainha-aranha. ✅
-- **3.4** Chefe: Druida Corrompido.
+- **3.4** Chefe: Druida Corrompido. ✅ (Bloco 3 completo)
 
 ## Bloco 4 — Fase 3: Cabana
 - **4.1** Cenário pela referência + autocrítica. **4.2** Fantasmas, sustos e zumbis. **4.3** Chefe: Bruxa.

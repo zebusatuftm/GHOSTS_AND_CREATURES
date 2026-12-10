@@ -32,7 +32,8 @@ const CRIATURAS := [["duende", Vector2(3, -44), "trilha"], ["duende", Vector2(6.
 	["aranha", Vector2(39, -128), "ninho"], ["aranha", Vector2(45, -134), "ninho"], ["aranha", Vector2(38, -136), "ninho"],
 	["ogro", Vector2(21, -43), ""],
 	# Prompt 3.3: troll no meio da ponte, gigante (não dá para vencer: fugir) na ronda antes do Druida, rainha no ninho
-	["troll", Vector2(1, -95), ""], ["gigante", Vector2(4, -128), ""], ["rainha", Vector2(43, -133), "ninho"]]
+	["troll", Vector2(1, -95), ""], ["gigante", Vector2(4, -128), ""], ["rainha", Vector2(43, -133), "ninho"],
+	["druida", Vector2(0, -183), ""]]   # Prompt 3.4: chefe da fase
 ## Pontos de volta quando o herói cai (o mais adiantado já alcançado): z para alcançar, posição.
 const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -103)], [-158.0, Vector3(0, 0.6, -158)]]
 
@@ -49,6 +50,11 @@ var _perto: Node3D
 var criaturas: Array = []
 var volta := SPAWN
 var fada: Fada
+var druida: Criatura
+var placa_fim: StaticBody3D
+var barra_chefe: VBoxContainer
+var _barra_nome: Label
+var _barra_vida: ProgressBar
 
 func _init(nome_heroi := "guerreiro_6") -> void:
 	name = "Floresta"
@@ -73,6 +79,7 @@ func _ready() -> void:
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	placa_volta = _placa(Vector3(2.2, 0, 11.5), 200.0, "Voltar ao vilarejo")
+	_barra_do_chefe(camada)
 	Events.toast.emit("A floresta amaldiçoada. Uma luz verde vem ao seu encontro: Lira, a fada.", "aviso")
 
 # ------------------------------------------------------------------ TRILHA
@@ -357,7 +364,8 @@ func _neblina() -> void:
 		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(9, 0.15, 9)
 		pm.direction = Vector3(1, 0, 0.3); pm.spread = 30.0; pm.initial_velocity_min = 0.15; pm.initial_velocity_max = 0.4
 		pm.gravity = Vector3.ZERO; pm.scale_min = 0.8; pm.scale_max = 1.5
-		var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 0.0)); gr.add_point(0.3, Color(1, 1, 1, 1.0)); gr.set_color(1, Color(1, 1, 1, 0.0))
+		var gr := Gradient.new()   # surge, fica e some (os pontos definidos de uma vez: add_point reordena os índices)
+		gr.offsets = PackedFloat32Array([0.0, 0.3, 1.0]); gr.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.0)])
 		var gt := GradientTexture1D.new(); gt.gradient = gr; pm.color_ramp = gt
 		g.process_material = pm; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(g)
@@ -369,6 +377,8 @@ func _criaturas() -> void:
 		var y := altura(v.x, v.y) + 0.1 if c[0] != "troll" else 0.5      # o troll fica em cima da ponte
 		var cr := Criatura.new(c[0], Vector3(v.x, y, v.y), randf() * TAU if c[0] != "troll" else 0.0, c[2])
 		cr.heroi = heroi; add_child(cr); criaturas.append(cr)
+		if c[0] == "druida":
+			druida = cr; cr.casa_yaw = 0.0; cr.morreu.connect(func(_c): _druida_vencido())
 
 ## Herói caiu: volta ao último ponto seguro; os inimigos vivos se curam e voltam para casa (os mortos continuam mortos).
 func _heroi_caiu() -> void:
@@ -377,6 +387,43 @@ func _heroi_caiu() -> void:
 		if not is_instance_valid(heroi): return
 		for cr in criaturas: (cr as Criatura).reiniciar()
 		heroi.spawn(volta, 0.0))
+
+## Barra de vida do chefe/mini-chefe em luta (topo da tela).
+func _barra_do_chefe(camada: CanvasLayer) -> void:
+	barra_chefe = VBoxContainer.new(); barra_chefe.visible = false
+	barra_chefe.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); barra_chefe.custom_minimum_size = Vector2(520, 0)
+	barra_chefe.position = Vector2(-260, 78)   # abaixo dos avisos; barra_chefe.add_theme_constant_override("separation", 4)
+	_barra_nome = Label.new(); _barra_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_barra_nome.add_theme_font_size_override("font_size", 22); _barra_nome.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
+	_barra_nome.add_theme_color_override("font_outline_color", Color.BLACK); _barra_nome.add_theme_constant_override("outline_size", 6)
+	barra_chefe.add_child(_barra_nome)
+	_barra_vida = ProgressBar.new(); _barra_vida.show_percentage = false; _barra_vida.custom_minimum_size = Vector2(520, 14)
+	var fundo := StyleBoxFlat.new(); fundo.bg_color = Color(0.08, 0.06, 0.06, 0.85); fundo.set_border_width_all(1); fundo.border_color = Color(0.5, 0.42, 0.3)
+	var cheio := StyleBoxFlat.new(); cheio.bg_color = Color(0.55, 0.1, 0.08)
+	_barra_vida.add_theme_stylebox_override("background", fundo); _barra_vida.add_theme_stylebox_override("fill", cheio)
+	barra_chefe.add_child(_barra_vida)
+	camada.add_child(barra_chefe)
+
+func _atualizar_barra() -> void:
+	var chefe: Criatura = null; var md := 40.0
+	for c in criaturas:
+		var cr := c as Criatura
+		if cr.dados.get("chefe", false) and cr.estado == "luta":
+			var d := cr.global_position.distance_to(heroi.global_position)
+			if d < md: md = d; chefe = cr
+	barra_chefe.visible = chefe != null and hud.visible
+	if chefe:
+		_barra_nome.text = chefe.nome; _barra_vida.max_value = chefe.dados.vida; _barra_vida.value = chefe.vida
+
+## Druida vencido: a floresta fica livre (missão concluída) e aparece a placa de volta na clareira.
+func _druida_vencido() -> void:
+	Missoes.concluir("floresta")
+	for c in criaturas:   # os duendes que ele chamou fogem
+		var cr := c as Criatura
+		if cr.estado != "morto" and cr.global_position.distance_to(druida.global_position) < 25.0 and cr != druida: cr._morrer()
+	placa_fim = _placa(Vector3(5.5, 0, -170), 160.0, "Voltar ao vilarejo")
+	get_tree().create_timer(2.5, false).timeout.connect(func():
+		Events.toast.emit("Lira: Você conseguiu! A maldição do Druida se quebrou. Vamos voltar ao vilarejo.", "aviso"))
 
 ## Um ponto ~9 m adiante na trilha principal (a fada mostra o caminho).
 func ponto_adiante(pos: Vector3) -> Vector3:
@@ -398,6 +445,8 @@ func ponto_adiante(pos: Vector3) -> Vector3:
 ## O que a fada diz em cada parte da floresta.
 func dica(pos: Vector3) -> Array:
 	var z := pos.z
+	if Missoes.de("floresta") == "concluida":
+		return ["A floresta respira de novo... Obrigada! Volte ao vilarejo: o Irmão Bento precisa saber."]
 	if z > -30.0: return ["Sou Lira. A floresta é perigosa à noite... fique na trilha, eu ilumino o caminho.",
 		"Se você parar e ficar perdido, eu voo na frente e mostro por onde seguir."]
 	if z > -82.0: return ["Duendes! Andam em bando: se acordar um, acorda todos.", "Lute com as costas livres e esquive quando eles erguerem a arma."]
@@ -409,6 +458,7 @@ func dica(pos: Vector3) -> Array:
 # ------------------------------------------------------------------ JOGO
 func _physics_process(_dt: float) -> void:
 	if heroi == null or heroi.morto: return
+	_atualizar_barra()
 	for pv in PONTOS_VOLTA:
 		if heroi.global_position.z < pv[0] and (pv[1] as Vector3).z < volta.z: volta = pv[1]
 	# não sai da rede de trilhas (a mata fechada e os barrancos seguram)
@@ -435,6 +485,6 @@ func _physics_process(_dt: float) -> void:
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
 	if perto == fada and Input.is_action_just_pressed("interact"):
 		conversa.falar("Lira, a fada", dica(heroi.global_position)); return
-	if perto == placa_volta and Input.is_action_just_pressed("interact"):
+	if (perto == placa_volta or (placa_fim and perto == placa_fim)) and Input.is_action_just_pressed("interact"):
 		var main := get_parent()
 		if main and main.has_method("iniciar_vilarejo"): main.iniciar_vilarejo.call_deferred(heroi.nome_heroi, Missoes.clima_vilarejo(), "norte")

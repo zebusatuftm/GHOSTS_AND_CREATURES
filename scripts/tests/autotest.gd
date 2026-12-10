@@ -46,6 +46,7 @@ func _run() -> void:
 		"floresta": await _floresta()
 		"floresta_inimigos": await _floresta_inimigos()
 		"floresta_especiais": await _floresta_especiais()
+		"floresta_druida": await _floresta_druida()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -665,7 +666,7 @@ func _floresta_inimigos() -> void:
 	var h: Heroi = f.heroi
 	var tipos := {}
 	for c in f.criaturas: tipos[(c as Criatura).tipo] = true
-	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 8 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
+	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 9 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
 		"%d inimigos de %d tipos, dormindo e no chão" % [f.criaturas.size(), tipos.size()])
 	var trilha: Array = f.criaturas.filter(func(c): return c.bando == "trilha")
 	# chegar perto acorda; eles vêm e batem (herói parado)
@@ -818,4 +819,65 @@ func _floresta_especiais() -> void:
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 	var pior := Vector2i(maxi(m_troll.x, m_ninho.x), maxi(m_troll.y, m_ninho.y))
 	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho (%s): %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	main.voltar_menu()
+
+## Prompt 3.4: chefe Druida Corrompido — acorda na clareira, barra de vida, raízes com aviso (esquivável), metade da
+## vida chama duendes, combate até cair, missão concluída, placa de volta → vilarejo no entardecer.
+func _floresta_druida() -> void:
+	var main := get_parent()
+	Missoes.reiniciar(); Missoes.estado["treino"] = "concluida"; Missoes.estado["floresta"] = "ativa"
+	var f: Floresta = main.iniciar_floresta("guerreiro_6")
+	await _fisica(0.8)
+	var h: Heroi = f.heroi
+	var dr: Criatura = f.druida
+	check(dr != null and dr.estado == "dormindo", "o Druida espera na clareira do norte")
+	h.spawn(Vector3(0, 0.6, -158), 0.0); await _fisica(0.3)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	Input.action_press("move_forward"); await _fisica(2.8); Input.action_release("move_forward")
+	check(dr.estado == "luta", "chegando na clareira, o Druida acorda")
+	await _fisica(0.2)
+	check(f.barra_chefe.visible and f._barra_nome.text == "Druida Corrompido", "barra de vida do chefe aparece no topo")
+	await shot("druida_chega")
+	# raízes: aviso antes; quem fica dentro leva dano, quem sai a tempo não
+	for r in get_tree().get_nodes_in_group("raizes"): r.queue_free()
+	await _fisica(0.1)
+	h.vida = h.vida_max; dr._raiz_t = 99.0
+	dr.lancar_raizes(); await _fisica(0.4)
+	var rs := get_tree().get_nodes_in_group("raizes")
+	check(rs.size() >= 3, "o Druida lança raízes (%d círculos de aviso)" % rs.size())
+	await shot("druida_raizes_aviso")
+	var v0 := h.vida
+	var central: Raizes = rs[0]
+	h.global_position = central.global_position + Vector3(0, 0.3, 0); await _fisica(1.2)
+	check(h.vida < v0, "quem fica no círculo leva dano das raízes")
+	await shot("druida_raizes")
+	await _fisica(2.0); h.vida = h.vida_max
+	dr.lancar_raizes(); await _fisica(0.3)
+	var c2: Raizes = get_tree().get_nodes_in_group("raizes")[0]
+	h.global_position = c2.global_position + Vector3(6.0, 0.3, 0)   # sai do círculo a tempo
+	var v1 := h.vida; await _fisica(1.2)
+	var outros_perto := get_tree().get_nodes_in_group("raizes").any(func(r): return r.global_position.distance_to(h.global_position) < Raizes.RAIO + 0.4)
+	check(h.vida >= v1 or outros_perto, "quem sai do círculo a tempo escapa")
+	dr._raiz_t = 4.0
+	# metade da vida: chama duendes
+	var antes := f.criaturas.size()
+	dr.receber_dano(dr.dados.vida * 0.55, h.global_position); await _fisica(0.3)
+	check(f.criaturas.size() == antes + 2, "com metade da vida, o Druida chama dois duendes")
+	await _fisica(1.5)
+	var m_chefe := await _medir("luta com o Druida")
+	await shot("druida_fase2")
+	# combate de verdade até o fim
+	var tt := await _lutar(h, [dr], 90.0)
+	check(dr.estado == "morto", "o herói vence o Druida (%.0f s)" % tt)
+	check(Missoes.de("floresta") == "concluida", "missão da floresta concluída")
+	await _fisica(3.0)
+	await shot("druida_vencido")
+	check(f.placa_fim != null and not f.barra_chefe.visible, "placa de volta aparece na clareira; barra some")
+	for r in get_tree().get_nodes_in_group("raizes"): r.queue_free()
+	h.spawn(f.placa_fim.global_position + Vector3(0, 0.5, 1.4), 0.0); await _fisica(0.5)
+	await _apertar("interact"); await _fisica(0.8)
+	var v = main.fase
+	check(v is Vilarejo and v.clima == "entardecer" and v.chegada == "norte", "volta ao vilarejo, agora no entardecer")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m_chefe.x <= lim.x and m_chefe.y <= lim.y, "desempenho na luta com o chefe (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m_chefe.x, m_chefe.y / 1000])
 	main.voltar_menu()

@@ -85,6 +85,12 @@
   aranhas com metade da vida). Os três usam o novo `AnimShader` + `shaders/corpo_animado.gdshader` (anda, golpeia e
   cai deformando a malha inteira; o esqueleto rasgava as armas e as 8 patas). Ogro foi para o desvio sem saída.
   Teste `floresta_especiais` 15/15 (Médio 839 mil, Baixo 547 mil primitivas); demais OK.
+- 2026-12-10 — **Prompt 3.4 (Bloco 3 completo)**: chefe Druida Corrompido (`druida`, sem esqueleto, com brilho verde)
+  na clareira do norte: golpes de cajado com aviso; raízes que brotam do chão (anel verde de aviso de 1,2 s, depois
+  espinhos: 20 de dano, a esquiva escapa) — `scripts/inimigos/raizes.gd`; com metade da vida chama dois duendes e
+  lança mais raízes. Barra de vida de chefe no topo (troll, rainha e Druida). Vencido: missão "floresta" concluída,
+  placa de volta na clareira → vilarejo no entardecer (chegando pelo norte). Corrigido o degradê da névoa (as manchas
+  surgem e somem suavemente). Teste `floresta_druida` 12/12 (Médio 562 mil, Baixo 481 mil); todos os testes OK.
 
 ## PENDENTE
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
@@ -97,6 +103,9 @@
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
+- Floresta: `duende` (pequeno com rabo) e `monstro_5` ficaram de fora (curvados demais para o esqueleto); aranha e
+  caçador andam com pequenos pedaços soltos nos pés; gigante/troll/rainha/Druida andam por deformação (sem dobrar o
+  joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 3 (Floresta), a seguir: 3.4 chefe Druida Corrompido (fecha o bloco).
+1. Bloco 4 inteiro (Cabana): 4.1 cenário + autocrítica, 4.2 fantasmas, sustos e zumbis, 4.3 chefe Bruxa.
