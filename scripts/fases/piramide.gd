@@ -29,8 +29,14 @@ const CRIATURAS_DENTRO := [
 	["templario", Vector3(0, 0, -55.5), "esqueletos"],
 	["arqueiro", Vector3(-4.5, 0, -63), "galeria"], ["arqueiro_2", Vector3(4.5, 0, -63.5), "galeria"],
 	["mumia", Vector3(-3, 0, -70), "galeria"], ["mumia_elite", Vector3(3, 0, -70), "galeria"], ["farao", Vector3(0, 0, -74.5), "galeria"],
+	["feiticeiro", Vector3(0, 0, -95.0), "feiticeiro"], ["guarda_costas", Vector3(-2.5, 0, -92.5), "feiticeiro"],
 	["cao", Vector3(0, 0, -106.5), "cao"],
 ]
+## Pontos para onde o Feiticeiro some e reaparece (no salão dele). O nome é o mesmo usado pela Bruxa.
+var pontos_bruxa: Array = [INT + Vector3(-6.5, 0.1, -86.0), INT + Vector3(6.5, 0.1, -86.0), INT + Vector3(-6.5, 0.1, -96.5),
+	INT + Vector3(6.5, 0.1, -96.5), INT + Vector3(0, 0.1, -92.0)]
+var feiticeiro: Criatura
+var selo: Node3D
 ## Inimigos de fora: [tipo, posição, bando]
 const CRIATURAS_FORA := [
 	["guarda", Vector3(-5, 0, 15), "acamp1"], ["guarda", Vector3(4, 0, 13), "acamp1"], ["lutador", Vector3(-8, 0, 19), "acamp1"],
@@ -90,6 +96,8 @@ func _ready() -> void:
 	_criaturas(CRIATURAS_FORA)
 	inimigos_fora = criaturas.duplicate()
 	_criaturas(CRIATURAS_DENTRO, INT)
+	for cr in criaturas:
+		if (cr as Criatura).tipo == "feiticeiro": feiticeiro = cr; feiticeiro.morreu.connect(_feiticeiro_vencido)
 	placa_volta = _placa(Vector3(2.2, 0, 42.5), 200.0, "Voltar ao vilarejo")
 	Events.toast.emit("O deserto da pirâmide. O exército do Feiticeiro acampou na frente da entrada.", "aviso")
 
@@ -299,6 +307,7 @@ func _tumulo() -> void:
 	for z in [-82.5, -89.0, -95.5]:
 		for x in [-6.0, 6.0]: colocar("pilar", INT + Vector3(x, 0, z), 0.0, "caixa", 8.0 / 6.0)
 	colocar("blocos_quebrados_b", INT + Vector3(6.8, 0, -85.0), 10.0)
+	_selo()
 	# armadilhas de lanças no piso dos corredores
 	for z in [-9.0, -44.5, -51.0]:
 		for x in [-1.05, 1.05]: _armadilha(INT + Vector3(x, 0, z), 0.0 if z == -44.5 else 1.6)
@@ -394,6 +403,32 @@ func _sala_trono(parede: Material, piso: Material, teto: Material) -> void:
 	colocar("blocos_quebrados_b", INT + Vector3(-5.6, 0, -122.0), 60.0)
 	porta_trono = StaticBody3D.new(); porta_trono.collision_layer = 0; add_child(porta_trono)
 	porta_trono.position = INT + Vector3(0, 0, -110.0)
+
+## Selo mágico verde na porta do corredor do trono: só se quebra quando o Feiticeiro cai.
+func _selo() -> void:
+	selo = Node3D.new(); add_child(selo); selo.position = INT + Vector3(0, 0, -100.0)
+	var mi := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(5.0, 5.0); mi.mesh = q
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tx := GradientTexture2D.new(); tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.6, 0.85, 1.0])
+	g.colors = PackedColorArray([Color(0.1, 0.5, 0.15, 0.25), Color(0.2, 0.9, 0.3, 0.45), Color(0.5, 1.0, 0.55, 0.9), Color(0, 0, 0, 0)]); tx.gradient = g
+	m.albedo_texture = tx; mi.material_override = m; mi.position.y = 2.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	selo.add_child(mi)
+	var l := OmniLight3D.new(); l.light_color = Color(0.35, 1.0, 0.45); l.light_energy = 1.2; l.omni_range = 6.0; l.position = Vector3(0, 2.0, 0.6)
+	selo.add_child(l)
+	var c := StaticBody3D.new(); c.collision_layer = Camadas.MUNDO; c.collision_mask = 0; selo.add_child(c)
+	var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(5.0, 5.0, 0.6); f.shape = b; f.position.y = 2.5; c.add_child(f)
+
+func _feiticeiro_vencido(_c: Criatura) -> void:
+	for cr in criaturas:   # o demônio e o guarda-costas caem junto com o mestre
+		var x := cr as Criatura
+		if x.bando == "feiticeiro" and x.estado != "morto": x.receber_dano(99999.0)
+	for f in get_tree().get_nodes_in_group("feiticos"): f.queue_free()
+	if is_instance_valid(selo):
+		var tw := create_tween(); tw.tween_property(selo, "scale", Vector3(1.0, 0.01, 1.0), 0.8)
+		tw.tween_callback(selo.queue_free)
+	Events.toast.emit("O Feiticeiro sem Cabeça caiu. O selo verde se quebra... o caminho do trono está aberto.", "missao")
 
 ## Armadilha: as lanças sobem do piso (com aviso: tremem e aparecem as pontas), ficam em pé e descem de novo.
 func _armadilha(pos: Vector3, fase: float) -> void:

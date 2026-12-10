@@ -9,6 +9,7 @@ const VIDA := 3.0
 
 var heroi: Heroi
 var direcao := Vector3.FORWARD
+var cor := Color(0.72, 0.32, 1.0)   # roxo da Bruxa; verde do Feiticeiro (Prompt 5.3)
 var flecha := false            # Prompt 5.2: flecha dos esqueletos arqueiros (mais rápida, menos dano, sem brilho)
 var _t := 0.0
 var _luz: OmniLight3D
@@ -27,18 +28,18 @@ func _ready() -> void:
 	# núcleo pequeno e claro + halo roxo suave (sempre virado para a câmera)
 	var bola := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.11; sp.height = 0.22
 	sp.radial_segments = 10; sp.rings = 5; bola.mesh = sp
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(1.0, 0.85, 1.0)
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = cor.lerp(Color.WHITE, 0.75)
 	bola.material_override = m; bola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(bola)
 	var halo := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); halo.mesh = q
 	var mh := StandardMaterial3D.new(); mh.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mh.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mh.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mh.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mh.albedo_color = Color(0.75, 0.3, 1.0)
+	mh.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mh.albedo_color = cor
 	var tx := GradientTexture2D.new(); tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5)
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)]); tx.gradient = g
 	mh.albedo_texture = tx; halo.material_override = mh; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(halo)
-	_luz = OmniLight3D.new(); _luz.light_color = Color(0.7, 0.35, 1.0); _luz.light_energy = 1.6; _luz.omni_range = 3.5
+	_luz = OmniLight3D.new(); _luz.light_color = cor; _luz.light_energy = 1.6; _luz.omni_range = 3.5
 	_luz.shadow_enabled = false; add_child(_luz)
 
 func _physics_process(dt: float) -> void:

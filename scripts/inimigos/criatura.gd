@@ -110,6 +110,18 @@ const TIPOS := {
 	"cao": {"arquivo": "res://assets/modelos/criaturas/monstro_3_cabecas.glb", "nome": "Cão de três cabeças", "escala": 1.5,
 		"vida": 360.0, "dano": 18.0, "vel": 4.0, "golpe": 0.9, "alcance": 2.4, "raio": 0.6, "pesado": 0.5,
 		"alerta": 9.0, "volta": 20.0, "firme": true, "chefe": true},
+	# Prompt 5.3 — penúltimo chefe: magia verde com aviso (3 em leque na 2ª metade), some na fumaça e reaparece,
+	# com metade da vida invoca um demônio; o guarda-costas (cavaleiro negro) luta ao lado dele.
+	"feiticeiro": {"arquivo": "res://assets/modelos/chefes/feiticeiro_sem_cabeca.glb", "nome": "Feiticeiro sem Cabeça",
+		"escala": 1.2, "vida": 800.0, "dano": 16.0, "vel": 2.6, "golpe": 1.1, "alcance": 2.3, "raio": 0.45, "pesado": 0.5,
+		"alerta": 13.0, "volta": 30.0, "firme": true, "chefe": true, "invoca": "demonio", "invoca_n": 1,
+		"feitico": 3.0, "teleporta": 8.0, "cor_magia": Color(0.35, 1.0, 0.45),
+		"grito": "Feiticeiro sem Cabeça: \"Você veio até aqui para morrer aos pés do meu mestre!\""},
+	"guarda_costas": {"arquivo": "res://assets/modelos/criaturas/cavaleiro_negro.glb", "nome": "Guarda-costas do Feiticeiro",
+		"escala": 1.15, "vida": 320.0, "dano": 17.0, "vel": 3.0, "golpe": 1.1, "alcance": 2.2, "raio": 0.42, "pesado": 0.5,
+		"alerta": 13.0, "volta": 30.0, "firme": true},
+	"demonio": {"arquivo": "res://assets/modelos/criaturas/monstro_2.glb", "nome": "Demônio", "escala": 1.3,
+		"vida": 220.0, "dano": 18.0, "vel": 3.2, "golpe": 1.1, "alcance": 2.2, "raio": 0.45, "pesado": 0.5, "alerta": 20.0, "firme": true},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -180,10 +192,11 @@ func _ready() -> void:
 	if dados.get("flutua", false):   # luz azulada fraca em volta do fantasma
 		var lf := OmniLight3D.new(); lf.light_color = Color(0.45, 0.62, 1.0); lf.light_energy = 0.7; lf.omni_range = 3.2
 		lf.shadow_enabled = false; lf.position = Vector3(0, 1.2, 0.3); modelo.add_child(lf)
-	if tipo == "bruxa":   # brilho roxo da magia (e na mão quando conjura)
-		var lb := OmniLight3D.new(); lb.light_color = Color(0.7, 0.35, 1.0); lb.light_energy = 1.0; lb.omni_range = 4.5
+	if tipo == "bruxa" or tipo == "feiticeiro":   # brilho da magia (roxo / verde) da magia (e na mão quando conjura)
+		var cm: Color = dados.get("cor_magia", Color(0.7, 0.35, 1.0))
+		var lb := OmniLight3D.new(); lb.light_color = cm; lb.light_energy = 1.0; lb.omni_range = 4.5
 		lb.shadow_enabled = false; lb.position = Vector3(0, 2.0, 0.5); modelo.add_child(lb)
-		_mao = OmniLight3D.new(); _mao.light_color = Color(0.8, 0.4, 1.0); _mao.light_energy = 0.0; _mao.omni_range = 3.0
+		_mao = OmniLight3D.new(); _mao.light_color = cm.lightened(0.15); _mao.light_energy = 0.0; _mao.omni_range = 3.0
 		_mao.shadow_enabled = false; _mao.position = Vector3(0.35, 1.9, 0.4); modelo.add_child(_mao)
 	if tipo == "tita":   # brilho da lava nas rachaduras (só luz; o modelo fica como é)
 		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.42, 0.12); lt.light_energy = 2.6; lt.omni_range = 9.0
@@ -220,7 +233,7 @@ func acordar() -> void:
 	estado = "luta"; add_to_group("alvos")
 	if dados.get("levanta", false): _subir = 1.0; modelo.visible = true
 	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
-	if dados.get("invencivel", false): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
+	if dados.get("invencivel", false) or (dados.has("grito") and dados.get("chefe", false)): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
 	_espera_ataque = randf_range(0.6, 1.8) if not dados.get("investida", false) else 0.25   # touro já começa investindo
 	if bando != "":
 		for o in get_tree().get_nodes_in_group("criaturas"):
@@ -261,9 +274,10 @@ func lancar_raizes() -> void:
 ## Rainha-aranha / Druida com metade da vida chamam ajuda (duas aranhas / dois duendes).
 func _invocar() -> void:
 	_invocou = true
-	Events.toast.emit("%s chama %s!" % [nome, {"duende": "os duendes", "aranha": "as filhas", "fantasma": "os fantasmas"}.get(dados.invoca, "ajuda")], "aviso")
-	for k in 2:
-		var a := TAU * k / 2.0 + randf()
+	Events.toast.emit("%s chama %s!" % [nome, {"duende": "os duendes", "aranha": "as filhas", "fantasma": "os fantasmas", "demonio": "um demônio"}.get(dados.invoca, "ajuda")], "aviso")
+	var n: int = dados.get("invoca_n", 2)
+	for k in n:
+		var a := TAU * k / float(n) + randf()
 		var pos := global_position + Vector3(cos(a), 0.0, sin(a)) * 3.0 + Vector3(0, 0.5, 0)
 		var c := Criatura.new(dados.invoca, pos, randf() * TAU, bando)
 		c.heroi = heroi; get_parent().add_child(c)
@@ -362,7 +376,7 @@ func _physics_process(dt: float) -> void:
 					_lancar_feitico(); _conjuro = -1.0
 					if _mao: _mao.light_energy = 0.0
 				_aplicar_movimento(dt, Vector3.ZERO, alvo_yaw, dist_cam); return
-			elif _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
+			elif dados.has("teleporta") and _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
 				_teletransportar(); _tele_t = dados.teleporta * (0.7 if _invocou else 1.0)
 			elif _feitico_t <= 0.0 and dist > 2.6:
 				_conjuro = 0.0; anim.play("golpe3", 1.6); _feitico_t = dados.feitico * (0.65 if _invocou else 1.0)
@@ -440,7 +454,7 @@ func _lancar_feitico() -> void:
 	var alvo := heroi.global_position + Vector3(0, 1.0, 0)
 	var dir_base := (alvo - origem).normalized()
 	for ang in ([0.0] if not _invocou else [-0.28, 0.0, 0.28]):
-		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang); f.flecha = dados.has("flecha")
+		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang); f.flecha = dados.has("flecha"); f.cor = dados.get("cor_magia", f.cor)
 		get_parent().add_child(f); f.global_position = origem
 
 ## Bruxa: some numa fumaça roxa e aparece em outro canto do porão (longe do herói).
@@ -466,7 +480,7 @@ func _fumaca(pos: Vector3) -> void:
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
 	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); p2.color_ramp = g
 	get_parent().add_child(p2); p2.global_position = pos + Vector3(0, 1.0, 0); p2.emitting = true
-	var l := OmniLight3D.new(); l.light_color = Color(0.7, 0.35, 1.0); l.light_energy = 2.5; l.omni_range = 5.0; p2.add_child(l)
+	var l := OmniLight3D.new(); l.light_color = dados.get("cor_magia", Color(0.7, 0.35, 1.0)); l.light_energy = 2.5; l.omni_range = 5.0; p2.add_child(l)
 	get_tree().create_timer(1.5, false).timeout.connect(p2.queue_free)
 
 func _voltar() -> void:

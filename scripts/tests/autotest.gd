@@ -52,6 +52,7 @@ func _run() -> void:
 		"cabana_bruxa": await _cabana_bruxa()
 		"piramide": await _piramide()
 		"piramide_tumulo": await _piramide_tumulo()
+		"piramide_feiticeiro": await _piramide_feiticeiro()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1320,3 +1321,75 @@ func _piramide_tumulo() -> void:
 func _relatar(lista: Array) -> void:
 	for x in lista:
 		if x.estado != "morto": print("    vivo: %s %s %s vida %.0f" % [x.tipo, x.estado, x.global_position - Piramide.INT, x.vida])
+
+## Feiticeiro sem Cabeça (Prompt 5.3): selo verde fecha o caminho do trono; Feiticeiro e guarda-costas acordam juntos;
+## magia verde com aviso; some e reaparece; com metade da vida invoca um demônio; vencido, o selo se quebra.
+func _piramide_feiticeiro() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var p: Piramide = main.iniciar_piramide("guerreiro_6")
+	await _fisica(0.6)
+	var h: Heroi = p.heroi
+	p._entrar(); await _fisica(0.4)
+	for cr in p.criaturas:   # as salas de antes já foram vencidas
+		if not (cr as Criatura).bando in ["feiticeiro", "cao"]: (cr as Criatura).receber_dano(99999.0)
+	await _fisica(0.3)
+	var fe: Criatura = p.feiticeiro
+	var gc: Criatura = p.criaturas.filter(func(x): return x.tipo == "guarda_costas")[0]
+	check(fe != null and fe.estado == "dormindo", "Feiticeiro sem Cabeça espera no salão dele")
+	# o selo não deixa passar (mesmo pelo lado do corredor do cão, com o Feiticeiro dormindo)
+	fe.set_physics_process(false); gc.set_physics_process(false)
+	h.spawn(Piramide.INT + Vector3(0, 0.1, -103.0), PI); await _fisica(0.2)
+	Input.action_press("move_forward"); await _fisica(1.5); Input.action_release("move_forward")
+	check(h.global_position.z < Piramide.INT.z - 100.2, "o selo verde fecha a porta do trono (z %.1f)" % (h.global_position.z - Piramide.INT.z))
+	fe.set_physics_process(true); gc.set_physics_process(true)
+	# entrar no salão: os dois acordam
+	h.alternar_lanterna()
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -80.5), 0.0); await _fisica(0.6)
+	check(fe.estado == "luta" and gc.estado == "luta", "Feiticeiro e guarda-costas acordam juntos")
+	check(p.barra_chefe.visible and p._barra_nome.text == fe.nome, "barra do chefe: %s" % p._barra_nome.text)
+	# magia verde com aviso (o herói fica invulnerável para o teste não depender de sorte)
+	h.invulneravel = 99.0
+	var viu_conjuro := false; var viu_bola := false
+	for k in 180:
+		await _fisica(1.0 / 30.0)
+		if fe._conjuro >= 0.0: viu_conjuro = true
+		for f in get_tree().get_nodes_in_group("feiticos"):
+			if not f.flecha and f.cor.g > 0.8: viu_bola = true
+		if viu_bola: break
+	check(viu_conjuro and viu_bola, "magia verde com aviso (ergue os braços antes)")
+	await shot("feiticeiro_magia")
+	# some na fumaça e reaparece num dos cantos
+	fe._tele_t = 0.0; fe._conjuro = -1.0; fe._feitico_t = 5.0
+	var antes := fe.global_position; var tele := false
+	for k in 60:
+		await _fisica(1.0 / 30.0)
+		if fe.global_position.distance_to(antes) > 2.5: tele = true; break
+	check(tele, "some na fumaça e reaparece em outro canto")
+	# metade da vida: invoca o demônio
+	var n0 := p.criaturas.size()
+	fe.receber_dano(fe.dados.vida * 0.55); await _fisica(0.4)
+	var dem: Array = p.criaturas.filter(func(x): return x.tipo == "demonio")
+	check(p.criaturas.size() == n0 + 1 and dem.size() == 1 and dem[0].estado == "luta", "com metade da vida invoca um demônio")
+	h.alvo_travado = dem[0]; await _fisica(0.8)
+	await shot("feiticeiro_demonio")
+	h.alvo_travado = null
+	# luta de verdade: guarda-costas primeiro, depois o Feiticeiro
+	h.invulneravel = 0.0
+	var tl := await _lutar(h, [gc], 60.0)
+	check(gc.estado == "morto", "vencer o guarda-costas (%.0f s)" % tl)
+	var m_luta := await _medir("luta com o Feiticeiro")
+	tl = await _lutar(h, [fe], 120.0)
+	check(fe.estado == "morto", "vencer o Feiticeiro sem Cabeça (%.0f s)" % tl)
+	_relatar([fe, gc] + dem)
+	await _fisica(1.2)
+	check(dem[0].estado == "morto", "o demônio cai junto com o mestre")
+	check(not is_instance_valid(p.selo), "o selo verde se quebra")
+	await shot("feiticeiro_vencido")
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -98.0), 0.0); await _fisica(0.2)
+	p.criaturas.filter(func(x): return x.tipo == "cao")[0].set_physics_process(false)
+	Input.action_press("move_forward"); await _fisica(1.2); Input.action_release("move_forward")
+	check(h.global_position.z < Piramide.INT.z - 101.0, "o caminho do trono fica aberto (z %.1f)" % (h.global_position.z - Piramide.INT.z))
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m_luta.x <= lim.x and m_luta.y <= lim.y, "desempenho na luta (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m_luta.x, m_luta.y / 1000])
+	main.voltar_menu()

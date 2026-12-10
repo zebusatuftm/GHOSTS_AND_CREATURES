@@ -137,6 +137,13 @@
   `piramide_tumulo` 19/19 (Médio e Baixo); pior ponto: Médio 413 chamadas / 241 mil, Baixo 318 / 152 mil.
   Autocrítica da sala do trono: 6/10 (`docs/capturas/piramide/AUTOCRITICA_5.2.md`).
 
+- 2026-12-10 — **Prompt 5.3**: o Feiticeiro sem Cabeça (`feiticeiro_sem_cabeca`, modelo original com brilho verde)
+  no salão dele, com o guarda-costas (`cavaleiro_negro`). Fala ao acordar, magia verde com aviso (ergue os braços e
+  a mão brilha; 3 bolas em leque na segunda metade), some numa fumaça e reaparece em outro canto do salão, e com
+  metade da vida invoca um demônio (`monstro_2`). Um selo verde fecha a porta do corredor do trono até ele cair;
+  vencido, o demônio e o guarda-costas caem junto e o selo se quebra. Teste `piramide_feiticeiro` 13/13; luta: Médio
+  172 chamadas / 186 mil, Baixo 114 / 115 mil. Capturas: `docs/capturas/inimigos/feiticeiro_5.3.jpg`.
+
 ## PENDENTE
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
   as estátuas de museu são pequenas e escuras de perto.
@@ -156,4 +163,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 5 (Pirâmide): 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.
+1. Bloco 5 (Pirâmide): 5.4 Anúbis e final.

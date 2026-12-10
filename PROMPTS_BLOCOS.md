@@ -33,7 +33,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 
 ## Bloco 5 — Fase 4: Pirâmide
 - **5.1** Acampamento do Feiticeiro (por fora) + titã. ✅ **5.2** Túmulo (múmias, esqueletos, armadilhas) + autocrítica
-  com a sala do trono. ✅ **5.3** Feiticeiro sem Cabeça. **5.4** Anúbis (chefe final) e final no vilarejo ensolarado.
+  com a sala do trono. ✅ **5.3** Feiticeiro sem Cabeça. ✅ **5.4** Anúbis (chefe final) e final no vilarejo ensolarado.
 
 ## Bloco 6 — Os outros 8 heróis
 - **6.1** `elfa_4` (arqueira) e `Elfo` (mago). **6.2** os outros 6, cada um com ataque e poder próprios.
