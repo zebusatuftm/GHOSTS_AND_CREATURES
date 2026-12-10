@@ -84,6 +84,32 @@ const TIPOS := {
 		"vida": 1.0, "dano": 40.0, "vel": 5.2, "golpe": 1.6, "alcance": 4.0, "raio": 1.1, "pesado": 1.0,
 		"alerta": 14.0, "desiste": 22.0, "firme": true, "invencivel": true, "patrulha": Vector2(34, 0),
 		"grito": "Corra! O Titã de lava não pode ser vencido — passe por ele!"},
+	# Prompt 5.2 — túmulo (dentro da pirâmide): múmias lentas e fortes, sacerdote que ergue as múmias caídas,
+	# esqueletos (os arqueiros atiram flechas de longe, com aviso: puxam o arco), cão de três cabeças na porta do trono.
+	"mumia": {"arquivo": "res://assets/modelos/criaturas/mumia_2.glb", "nome": "Múmia", "escala": 1.0,
+		"vida": 100.0, "dano": 13.0, "vel": 1.7, "golpe": 1.2, "alcance": 1.8, "raio": 0.38, "pesado": 0.35, "alerta": 8.0},
+	"mumia_elite": {"arquivo": "res://assets/modelos/criaturas/mumia_3.glb", "nome": "Múmia de elite", "escala": 1.05,
+		"vida": 170.0, "dano": 16.0, "vel": 2.2, "golpe": 1.1, "alcance": 1.9, "raio": 0.4, "pesado": 0.5, "alerta": 8.0, "firme": true},
+	"farao": {"arquivo": "res://assets/modelos/criaturas/mumia.glb", "nome": "Faraó guardião", "escala": 1.25,
+		"vida": 420.0, "dano": 19.0, "vel": 2.4, "golpe": 1.2, "alcance": 2.3, "raio": 0.45, "pesado": 0.5,
+		"alerta": 10.0, "volta": 24.0, "firme": true, "chefe": true},
+	"sacerdote": {"arquivo": "res://assets/modelos/criaturas/monstro_12.glb", "nome": "Sacerdote de Anúbis", "escala": 1.0,
+		"vida": 110.0, "dano": 10.0, "vel": 2.4, "golpe": 1.0, "alcance": 1.8, "raio": 0.38, "pesado": 0.3,
+		"alerta": 11.0, "ressuscita": 6.0},
+	"templario": {"arquivo": "res://assets/modelos/criaturas/esqueleto_templario.glb", "nome": "Guardião esqueleto",
+		"escala": 1.05, "vida": 170.0, "dano": 16.0, "vel": 2.6, "golpe": 1.1, "alcance": 2.0, "raio": 0.4, "pesado": 0.5,
+		"alerta": 10.0, "firme": true},
+	"esqueleto": {"arquivo": "res://assets/modelos/criaturas/esqueleto_espada.glb", "nome": "Esqueleto", "escala": 1.0,
+		"vida": 70.0, "dano": 11.0, "vel": 3.2, "golpe": 0.9, "alcance": 1.8, "raio": 0.33, "pesado": 0.3, "alerta": 10.0},
+	"arqueiro": {"arquivo": "res://assets/modelos/criaturas/esqueleto_arqueiro.glb", "nome": "Esqueleto arqueiro",
+		"escala": 1.0, "vida": 60.0, "dano": 8.0, "vel": 2.8, "golpe": 0.9, "alcance": 1.6, "raio": 0.33, "pesado": 0.2,
+		"alerta": 13.0, "feitico": 2.8, "flecha": true},
+	"arqueiro_2": {"arquivo": "res://assets/modelos/criaturas/esqueleto_arqueiro_2.glb", "nome": "Esqueleto arqueiro",
+		"escala": 1.0, "vida": 60.0, "dano": 8.0, "vel": 2.8, "golpe": 0.9, "alcance": 1.6, "raio": 0.33, "pesado": 0.2,
+		"alerta": 13.0, "feitico": 3.3, "flecha": true},
+	"cao": {"arquivo": "res://assets/modelos/criaturas/monstro_3_cabecas.glb", "nome": "Cão de três cabeças", "escala": 1.5,
+		"vida": 360.0, "dano": 18.0, "vel": 4.0, "golpe": 0.9, "alcance": 2.4, "raio": 0.6, "pesado": 0.5,
+		"alerta": 9.0, "volta": 20.0, "firme": true, "chefe": true},
 }
 const GOLPE_ACERTO := 0.58
 const GRAVIDADE := 22.0
@@ -126,6 +152,7 @@ var _feitico_t := 2.5
 var _conjuro := -1.0           # Bruxa preparando a magia (aviso)
 var _tele_t := 9.0
 var _mao: OmniLight3D          # brilho na mão durante o conjuro
+var _ress_t := 4.0             # sacerdote: tempo até erguer a próxima múmia
 var _carga := -1.0             # touro: investida em linha reta (com aviso: raspa o chão antes)
 var _carga_dir := Vector3.ZERO
 var mesmo_andar := false       # cabana: só acorda com o herói no mesmo andar (não pelo piso do porão)
@@ -161,6 +188,9 @@ func _ready() -> void:
 	if tipo == "tita":   # brilho da lava nas rachaduras (só luz; o modelo fica como é)
 		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.42, 0.12); lt.light_energy = 2.6; lt.omni_range = 9.0
 		lt.shadow_enabled = false; lt.position = Vector3(0, 2.2, 1.6); modelo.add_child(lt)
+	if tipo == "farao" or tipo == "sacerdote":   # brilho dourado/verde (sem ele somem no escuro do túmulo)
+		var lg := OmniLight3D.new(); lg.light_color = Color(1.0, 0.8, 0.35) if tipo == "farao" else Color(0.5, 1.0, 0.55)
+		lg.light_energy = 1.1; lg.omni_range = 4.5; lg.shadow_enabled = false; lg.position = Vector3(0, 2.0, 0.6); modelo.add_child(lg)
 	if tipo == "druida":   # brilho verde da magia escura (sem ele o Druida some no escuro)
 		var l := OmniLight3D.new(); l.light_color = Color(0.45, 1.0, 0.35); l.light_energy = 1.3; l.omni_range = 5.5
 		l.shadow_enabled = false; l.position = Vector3(0.5, 2.2, 0.6); modelo.add_child(l)
@@ -240,6 +270,13 @@ func _invocar() -> void:
 		if "criaturas" in get_parent(): get_parent().criaturas.append(c)
 		c.acordar()
 
+## Sacerdote: a múmia caída se levanta de novo (com menos vida).
+func ressuscitar() -> void:
+	estado = "luta"; _morto_t = 0.0; vida = dados.vida * 0.6; _golpe_t = -1.0
+	visible = true; set_physics_process(true); collision_layer = Camadas.INIMIGO; modelo.position.y = 0.0
+	anim.one_shot = ""; anim.set_state("idle"); anim.play("hurt", 0.6); add_to_group("alvos")
+	_fumaca(global_position)
+
 func _morrer() -> void:
 	estado = "morto"; _morto_t = 0.0
 	if dados.get("chefe", false): Events.toast.emit("%s foi derrotado!" % nome, "aviso")
@@ -306,11 +343,24 @@ func _physics_process(dt: float) -> void:
 				if atacante == self: atacante = null
 			elif dist > 4.0 and dist < 13.0 and _espera_ataque <= 0.0 and (atacante == null or atacante == self or not is_instance_valid(atacante)):
 				atacante = self; _carga = 0.0; _acertou = false
+		if dados.has("ressuscita") and _golpe_t < 0.0:
+			_ress_t -= dt
+			if _ress_t <= 0.0:
+				_ress_t = dados.ressuscita
+				for o in get_tree().get_nodes_in_group("criaturas"):
+					var cm := o as Criatura
+					if cm.estado == "morto" and cm.tipo.begins_with("mumia") and cm._morto_t > 1.5 and cm.global_position.distance_to(global_position) < 18.0:
+						cm.ressuscitar(); anim.play("golpe3", 1.2)
+						Events.toast.emit("O sacerdote ergue a múmia de novo! Derrube o sacerdote.", "aviso")
+						break
 		if dados.has("feitico") and _golpe_t < 0.0:
 			_feitico_t -= dt; _tele_t -= dt
 			if _conjuro >= 0.0:   # braços erguidos, mão brilhando: aviso de que a magia vem
-				_conjuro += dt; _mao.light_energy = _conjuro * 4.0
-				if _conjuro >= 0.85: _lancar_feitico(); _conjuro = -1.0; _mao.light_energy = 0.0
+				_conjuro += dt
+				if _mao: _mao.light_energy = _conjuro * 4.0
+				if _conjuro >= 0.85:
+					_lancar_feitico(); _conjuro = -1.0
+					if _mao: _mao.light_energy = 0.0
 				_aplicar_movimento(dt, Vector3.ZERO, alvo_yaw, dist_cam); return
 			elif _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
 				_teletransportar(); _tele_t = dados.teleporta * (0.7 if _invocou else 1.0)
@@ -332,7 +382,9 @@ func _physics_process(dt: float) -> void:
 			_espera_ataque -= dt
 			var minha_vez := atacante == null or atacante == self or not is_instance_valid(atacante) or not atacante.vivo()
 			if minha_vez and _espera_ataque <= 0.0:
-				if dist > dados.alcance: quer = dir * vel
+				if dados.has("flecha") and dist > dados.alcance:   # arqueiro: fica a uns 7 m e atira
+					quer = Vector3(dir.z, 0, -dir.x) * _lado * 0.8 + dir * clampf((dist - 7.0) * 1.5, -1.0, vel)   # recua devagar
+				elif dist > dados.alcance: quer = dir * vel
 				else:
 					atacante = self; _golpe_t = 0.0; _acertou = false
 					anim.play("golpe3" if randf() < dados.pesado else "golpe1", dur)
@@ -388,7 +440,7 @@ func _lancar_feitico() -> void:
 	var alvo := heroi.global_position + Vector3(0, 1.0, 0)
 	var dir_base := (alvo - origem).normalized()
 	for ang in ([0.0] if not _invocou else [-0.28, 0.0, 0.28]):
-		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang)
+		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang); f.flecha = dados.has("flecha")
 		get_parent().add_child(f); f.global_position = origem
 
 ## Bruxa: some numa fumaça roxa e aparece em outro canto do porão (longe do herói).

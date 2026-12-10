@@ -145,6 +145,16 @@ def espinhos_base():
     p.salvar()
 
 
+def espinhos():
+    """Lanças da armadilha (a parte que sobe do piso); 4 x 4 pontas de ferro sobre uma grade."""
+    p = Peca('espinhos')
+    p.caixa('Ferro', (0, 0, 0.03), (1.9, 1.9, 0.06))
+    for i in range(4):
+        for j in range(4):
+            p.cilindro('Ferro', (-0.75 + i * 0.5, -0.75 + j * 0.5, 0.42), 0.055, 0.0, 0.72, 6)
+    p.salvar()
+
+
 def fogueira():
     rnd = random.Random(9)
     p = Peca('fogueira')
@@ -163,4 +173,4 @@ if __name__ == '__main__':
     for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
     tenda(); tenda('tenda_grande', 5.0, 4.2, 3.0); braseiro(); pilar(); pilar('pilar_baixo', 3.2, 1.0); obelisco()
     sarcofago(); sarcofago('sarcofago_aberto', True); blocos_quebrados(); blocos_quebrados('blocos_quebrados_b', 4)
-    trono(); jaula(); estandarte(); portal(); espinhos_base(); fogueira()
+    trono(); jaula(); estandarte(); portal(); espinhos_base(); espinhos(); fogueira()

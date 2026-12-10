@@ -125,7 +125,21 @@
   (Médio e Baixo); pior ponto: Médio 409 chamadas / 127 mil, Baixo 213 / 82 mil.
   Capturas: `docs/capturas/piramide/acampamento_5.1.jpg`.
 
+- 2026-12-10 — **Prompt 5.2**: o túmulo dentro da pirâmide (entrada "Entrar na pirâmide": o deserto, a lua e o
+  acampamento somem e o túmulo aparece, só com luz de braseiros). Sete salas em fila: corredor da entrada (armadilha
+  de lanças que sobem do piso, com aviso, e dois comedores de cadáveres que saem da areia), salão das múmias (múmias,
+  múmia de elite e o sacerdote de Anúbis, que levanta as múmias caídas até ser derrubado), corredor dos esqueletos
+  (mais lanças, esqueletos e o guardião templário), galeria do Faraó (esqueletos arqueiros que atiram flechas com
+  aviso e o Faraó guardião, chefe com barra), salão do Feiticeiro (vazio até o 5.3), corredor do cão de três cabeças
+  (chefe) e a sala do trono (teto inclinado, pilares grossos, trono com escada, estátuas, braseiros, sarcófago
+  caído). Estátuas egípcias CC0 escaneadas de museus (Thoth, Ísis, Osíris, Sekhmet, Hórus, touro Ápis, tampa de
+  sarcófago), reduzidas no Blender. Cair no túmulo volta no começo da última sala alcançada. Teste
+  `piramide_tumulo` 19/19 (Médio e Baixo); pior ponto: Médio 413 chamadas / 241 mil, Baixo 318 / 152 mil.
+  Autocrítica da sala do trono: 6/10 (`docs/capturas/piramide/AUTOCRITICA_5.2.md`).
+
 ## PENDENTE
+- Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
+  as estátuas de museu são pequenas e escuras de perto.
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
 - Saqueadores: sem sons de golpe; a bandida ajoelhada mostra as foices um pouco tortas.
@@ -142,4 +156,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 5 (Pirâmide): 5.2 túmulo + autocrítica, 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.
+1. Bloco 5 (Pirâmide): 5.3 Feiticeiro sem Cabeça, 5.4 Anúbis e final.

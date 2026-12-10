@@ -15,3 +15,13 @@
 - `assets/cenario/cabana/` — peças geradas pelo projeto em Blender (`tools/cenario/cabana_pecas.py`); `assets/texturas/teia/teia.png` desenhada pelo projeto (CC0).
 - Poly Haven (CC0): texturas dense_sand e large_sandstone_blocks_01 (Pirâmide).
 - `assets/cenario/piramide/` — peças geradas pelo projeto em Blender (`tools/cenario/piramide_pecas.py`); `assets/texturas/hieroglifos/hieroglifos.png` desenhada pelo projeto (CC0).
+
+## Estátuas egípcias (Pirâmide, Prompt 5.2) — Sketchfab, CC0 Public Domain (escaneamentos de museus)
+Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam em `assets/cenario/estatuas/`.
+- `thoth.glb` — "Thoth, c. 644 BCE - 30 CE", Minneapolis Institute of Art (artsmia), sketchfab.com/3d-models/394a94722862460e8cefab54b4bed7bf
+- `sekhmet.glb` — "Goddess Sekhmet, 1320-656 BCE", artsmia, sketchfab.com/3d-models/160b5a18fa994fcdb4bef96e5c1f1c4a
+- `osiris.glb` — "God Osiris, 644-30 BCE", artsmia, sketchfab.com/3d-models/b765d64e642f4c09aeec8c4da384efca
+- `isis.glb` — "Goddess Isis, c. 664 BCE - 30 CE", artsmia, sketchfab.com/3d-models/8cd1f63c87a143c7b6c8cda8cf6b644f
+- `horus.glb` — "Horus, c. 2000-1570 BCE", artsmia, sketchfab.com/3d-models/839a29d2f176467991d6f5f2ccb6a410
+- `apis.glb` — "Apis Bull, c. 664 BCE - 30 CE", artsmia, sketchfab.com/3d-models/8f3c2abe63754b1cbb0f4010c4215538
+- `tampa_sarcofago.glb` — "Sarcophagus lid", danielpett, sketchfab.com/3d-models/d7fe1122c51941f59b81e96c2be341ed

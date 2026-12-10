@@ -51,6 +51,7 @@ func _run() -> void:
 		"cabana_inimigos": await _cabana_inimigos()
 		"cabana_bruxa": await _cabana_bruxa()
 		"piramide": await _piramide()
+		"piramide_tumulo": await _piramide_tumulo()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -957,7 +958,12 @@ func _lutar(h: Heroi, lista: Array, limite := 30.0) -> float:
 		h.alvo_travado = vivos[0]
 		var d: Vector3 = vivos[0].global_position - h.global_position
 		if Vector2(d.x, d.z).length() > 1.6 + vivos[0].dados.raio:
+			var antes := h.global_position
 			Input.action_press("move_forward"); await _fisica(0.2); Input.action_release("move_forward")
+			if h.global_position.distance_to(antes) < 0.15:   # preso num pilar: recua e dá a volta (lado alternado)
+				var lado := "move_right" if (Time.get_ticks_msec() / 2000) % 2 == 0 else "move_left"
+				Input.action_press("move_back"); await _fisica(0.3); Input.action_release("move_back")
+				Input.action_press(lado); await _fisica(0.7); Input.action_release(lado)
 		else:
 			await _apertar("attack"); await _fisica(0.25)
 	h.alvo_travado = null
@@ -1189,3 +1195,128 @@ func _piramide() -> void:
 	await _apertar("interact"); await _fisica(0.6)
 	check(main.fase is Vilarejo and (main.fase as Vilarejo).chegada == "norte", "placa do deserto volta ao vilarejo")
 	main.voltar_menu()
+
+
+## Túmulo (Prompt 5.2): entrar pela porta da pirâmide, armadilha de lanças, zumbis, múmias que o sacerdote ergue,
+## esqueletos e arqueiros (flechas), Faraó guardião, cão de três cabeças, sala do trono (vista da referência),
+## desempenho e volta dentro do túmulo ao cair.
+const VISTAS_TUMULO := [["referencia", Vector3(0.0, 1.3, -109.6), Vector3(0.0, 2.9, -127.0)],
+	["trono_perto", Vector3(0.0, 1.8, -117.5), Vector3(0.0, 2.6, -127.0)],
+	["estatuas", Vector3(0.5, 2.0, -26.5), Vector3(-7.2, 1.9, -28.5)],
+	["corredor", Vector3(0.0, 1.6, -1.0), Vector3(0.0, 1.2, -18.0)],
+	["mumias", Vector3(-1.5, 2.2, -19.0), Vector3(2.0, 0.8, -38.0)],
+	["esqueletos", Vector3(0.0, 1.6, -41.0), Vector3(0.0, 1.0, -58.0)],
+	["galeria", Vector3(2.0, 2.0, -59.0), Vector3(-1.0, 0.8, -77.0)],
+	["feiticeiro", Vector3(-3.0, 2.4, -79.0), Vector3(2.0, 1.5, -99.0)],
+	["trono_lado", Vector3(-4.5, 2.0, -111.0), Vector3(3.0, 2.0, -125.0)]]
+
+func _piramide_tumulo() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var p: Piramide = main.iniciar_piramide("guerreiro_6")
+	await _fisica(0.8)
+	var h: Heroi = p.heroi
+	for cr in p.inimigos_fora: if (cr as Criatura).bando == "portal": (cr as Criatura).receber_dano(9999.0)
+	h.spawn(Piramide.PORTAL + Vector3(0, 0.1, 2.2), 0.0); await _fisica(0.4)
+	check(p._perto == p.portal_entrada, "chegar à entrada da pirâmide")
+	await _apertar("interact"); await _fisica(0.6)
+	check(p.dentro and not p.lua.visible and p.ambiente.environment == p.amb_dentro, "entrar: túmulo escuro, sem lua")
+	check(h.global_position.distance_to(Piramide.INT + Piramide.ENTRADA_TUMULO) < 1.0 and h.is_on_floor(), "herói no começo do túmulo, no chão")
+	var m0 := await _medir("tumulo: câmera do herói")
+	h.alternar_lanterna(); await _fisica(0.2)
+	await shot("tumulo_heroi")
+	Input.action_press("move_forward"); await _fisica(1.2); Input.action_release("move_forward")
+	check(h.global_position.z < Piramide.INT.z - 4.0, "andar pelo corredor (z %.1f)" % (h.global_position.z - Piramide.INT.z))
+	# armadilha: ficar parado em cima das lanças machuca quando elas sobem
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(-1.05, 0.1, -9.0), 0.0)
+	var v0 := h.vida
+	for k in 120:
+		await _fisica(1.0 / 30.0)
+		if h.vida < v0: break
+	check(h.vida < v0, "armadilha de lanças fere quem fica em cima (%.0f)" % (v0 - h.vida))
+	await shot("tumulo_lancas")
+	# zumbis do corredor
+	var de := func(b): return p.criaturas.filter(func(x): return x.bando == b)
+	var corr: Array = de.call("corredor")
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -11.5), 0.0); await _fisica(2.0)
+	var tl := await _lutar(h, corr, 45.0)
+	check(corr.all(func(x): return x.estado == "morto"), "vencer os comedores de cadáveres (%.0f s)" % tl)
+	# salão das múmias: o sacerdote ergue uma múmia derrubada
+	var mum: Array = de.call("mumias")
+	var sac: Criatura = mum.filter(func(x): return x.tipo == "sacerdote")[0]
+	h.spawn(Piramide.INT + Vector3(0, 0.1, -20.0), 0.0); await _fisica(0.4)
+	check(mum.all(func(x): return x.estado == "luta"), "as múmias e o sacerdote acordam juntos")
+	h.alvo_travado = mum[0]; await _fisica(0.6)
+	await shot("tumulo_mumias")
+	h.alvo_travado = null
+	var m1: Criatura = mum[0]
+	m1.receber_dano(9999.0)
+	var ergueu := false
+	for k in 40:
+		await _fisica(0.25)
+		h.vida = h.vida_max
+		if m1.estado == "luta": ergueu = true; break
+	check(ergueu, "o sacerdote ergue a múmia caída")
+	var ordem: Array = [sac]; ordem.append_array(mum.filter(func(x): return x != sac))
+	h.invulneravel = 0.0
+	tl = await _lutar(h, [sac], 40.0)
+	check(sac.estado == "morto", "derrubar o sacerdote (%.0f s)" % tl)
+	tl = await _lutar(h, mum, 90.0)
+	check(mum.all(func(x): return x.estado == "morto"), "vencer as múmias (%.0f s)" % tl)
+	_relatar(mum)
+	# esqueletos
+	var esq: Array = de.call("esqueletos")
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -42.0), 0.0); await _fisica(0.3)
+	tl = await _lutar(h, esq, 60.0)
+	check(esq.all(func(x): return x.estado == "morto"), "vencer os esqueletos e o guardião (%.0f s)" % tl)
+	# galeria: arqueiros atiram flechas de longe
+	var gal: Array = de.call("galeria")
+	for x in gal: if not x.tipo.begins_with("arqueiro"): x.set_physics_process(false)
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -56.5), 0.0)
+	var viu_flecha := false
+	for k in 150:
+		await _fisica(1.0 / 30.0)
+		for f in get_tree().get_nodes_in_group("feiticos"): if f.flecha: viu_flecha = true
+		if viu_flecha: break
+	check(viu_flecha, "esqueletos arqueiros atiram flechas")
+	await _fisica(0.15)
+	await shot("tumulo_flecha")
+	for x in gal: x.set_physics_process(true)
+	var farao: Criatura = gal.filter(func(x): return x.tipo == "farao")[0]
+	h.alvo_travado = farao; await _fisica(0.3)
+	tl = await _lutar(h, gal, 120.0)
+	check(gal.all(func(x): return x.estado == "morto"), "vencer a galeria e o Faraó guardião (%.0f s)" % tl)
+	_relatar(gal)
+	check(p.volta.z - Piramide.INT.z < -50.0, "cair volta no começo da última sala alcançada (z %.0f)" % (p.volta.z - Piramide.INT.z))
+	# cão de três cabeças guarda a porta do trono
+	var cao: Array = de.call("cao")
+	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -99.0), 0.0); await _fisica(0.6)
+	check(cao[0].estado == "luta" and p.barra_chefe.visible, "o cão de três cabeças acorda (barra de chefe)")
+	h.alvo_travado = cao[0]; await _fisica(0.4)
+	await shot("tumulo_cao")
+	tl = await _lutar(h, cao, 90.0)
+	check(cao[0].estado == "morto", "vencer o cão de três cabeças (%.0f s)" % tl)
+	# subir a escada do trono
+	h.spawn(Piramide.INT + Vector3(0, 0.1, Piramide.TRONO_Z + 7.5), 0.0); await _fisica(0.2)
+	Input.action_press("move_forward"); await _fisica(1.5); Input.action_release("move_forward"); await _fisica(0.3)
+	check(h.global_position.y > 0.8, "subir os degraus do trono (y %.1f)" % h.global_position.y)
+	# vistas fixas
+	p.hud.visible = false; p.conversa.visible = false; h.visible = false
+	var cam := Camera3D.new(); cam.fov = 68; cam.far = 120; p.add_child(cam); cam.current = true
+	var pior := Vector2i.ZERO
+	for vista in VISTAS_TUMULO:
+		cam.global_position = Piramide.INT + vista[1]; cam.look_at(Piramide.INT + vista[2])
+		var m := await _medir(vista[0])
+		pior = Vector2i(maxi(pior.x, m.x), maxi(pior.y, m.y))
+		await shot("tumulo_%s" % vista[0])
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y and m0.x <= lim.x and m0.y <= lim.y, "desempenho (%s): pior ponto %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	cam.current = false; h.visible = true; p.conversa.visible = true; p.hud.visible = true
+	# cair dentro do túmulo: volta dentro
+	h.invulneravel = 0.0; h.receber_dano(9999.0); await _fisica(3.6)
+	check(not h.morto and h.global_position.x > 250.0, "cair no túmulo volta dentro do túmulo")
+	main.voltar_menu()
+
+func _relatar(lista: Array) -> void:
+	for x in lista:
+		if x.estado != "morto": print("    vivo: %s %s %s vida %.0f" % [x.tipo, x.estado, x.global_position - Piramide.INT, x.vida])
