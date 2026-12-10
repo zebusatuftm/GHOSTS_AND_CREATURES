@@ -1,5 +1,5 @@
 {
- "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 85\u00b0 abaixo da horizontal). Juntas corrigidas \u00e0 m\u00e3o (6.2): bra\u00e7o ia at\u00e9 o ch\u00e3o.",
+ "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 85\u00b0 abaixo da horizontal). Juntas corrigidas \u00e0 m\u00e3o (6.2): bra\u00e7o ia at\u00e9 o ch\u00e3o. Bra\u00e7o direito re-medido na revis\u00e3o 1 a 1 (estava \u00e0 frente do bra\u00e7o e n\u00e3o mexia).",
  "_braco_abaixar_graus": 0.0,
  "_cotovelo_abrir_graus": 0,
  "hips": [
@@ -101,37 +101,37 @@
  "shoulderR": [
   [
    -0.19,
-   0.05,
-   1.47
+   0.11,
+   1.46
   ],
   [
-   -0.24,
-   0.03,
-   1.2
+   -0.21,
+   0.14,
+   1.19
   ]
  ],
  "elbowR": [
   [
-   -0.24,
-   0.03,
-   1.2
+   -0.21,
+   0.14,
+   1.19
   ],
   [
-   -0.28,
-   0.0,
-   0.96
+   -0.25,
+   0.12,
+   0.98
   ]
  ],
  "handR": [
   [
-   -0.28,
-   0.0,
-   0.96
+   -0.25,
+   0.12,
+   0.98
   ],
   [
-   -0.29,
-   -0.02,
-   0.85
+   -0.22,
+   0.09,
+   0.8
   ]
  ],
  "thighL": [
@@ -204,6 +204,22 @@
    -0.11,
    -0.01,
    0.02
+  ]
+ ],
+ "_braco_raio": 0.065,
+ "_braco_caixas": [
+  [
+   "R",
+   [
+    -0.33,
+    0.06,
+    0.85
+   ],
+   [
+    -0.285,
+    0.14,
+    0.94
+   ]
   ]
  ]
 }

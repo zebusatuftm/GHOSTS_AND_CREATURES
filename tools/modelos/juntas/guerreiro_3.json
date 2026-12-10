@@ -1,5 +1,5 @@
 {
- "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 72\u00b0 abaixo da horizontal). Bra\u00e7os corrigidos \u00e0 m\u00e3o (6.2): a m\u00e3o ia s\u00f3 at\u00e9 o punho e os dedos ficavam no quadril.",
+ "_nota": "Gerado por juntas_auto.py (altura 1.90 m, bra\u00e7o 72\u00b0 abaixo da horizontal). Bra\u00e7os corrigidos \u00e0 m\u00e3o (6.2): a m\u00e3o ia s\u00f3 at\u00e9 o punho e os dedos ficavam no quadril. Bra\u00e7o direito re-medido na revis\u00e3o 1 a 1 (estava 15 cm \u00e0 frente e n\u00e3o mexia).",
  "hips": [
   [
    0.0,
@@ -137,37 +137,37 @@
  "_braco_raio": 0.095,
  "shoulderR": [
   [
-   -0.22,
-   -0.04,
+   -0.23,
+   0.05,
    1.47
   ],
   [
    -0.29,
-   -0.12,
+   0.11,
    1.18
   ]
  ],
  "elbowR": [
   [
    -0.29,
-   -0.12,
+   0.11,
    1.18
   ],
   [
-   -0.31,
-   -0.19,
-   0.95
+   -0.3,
+   0.04,
+   0.97
   ]
  ],
  "handR": [
   [
-   -0.31,
-   -0.19,
-   0.95
+   -0.3,
+   0.04,
+   0.97
   ],
   [
-   -0.31,
-   -0.22,
+   -0.27,
+   0.0,
    0.81
   ]
  ]
