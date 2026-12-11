@@ -558,5 +558,357 @@
  "357f93f7064ae37ff49938e166a2262b": {
   "quem": "Narrador",
   "texto": "Anúbis cai de joelhos. A pirâmide inteira treme."
+ },
+ "d97b0afb5e76ca81b6c31ba06fdc30eb": {
+  "quem": "Cavaleiro",
+  "texto": "Isso doeu... mas não vou cair!"
+ },
+ "a4db3740e98eb4b91fa0936bb1282dba": {
+  "quem": "Cavaleiro",
+  "texto": "A armadura aguenta. Eu também."
+ },
+ "407293e435232689127b5c1b3240faf7": {
+  "quem": "Cavaleiro",
+  "texto": "Pela honra do vilarejo, eu não recuo!"
+ },
+ "319a8c7ad4f07e7a1f23df625638ce91": {
+  "quem": "Cavaleiro",
+  "texto": "Então é você quem espalha essa maldição."
+ },
+ "3816bff49f00f81e45eae6ae499bb093": {
+  "quem": "Cavaleiro",
+  "texto": "Acabou. Que descanse em paz."
+ },
+ "106f866adf637fb9d1c830b5f482896b": {
+  "quem": "Cavaleiro",
+  "texto": "Mais um mal derrubado pela espada."
+ },
+ "dabd50f7837cefbcf8559ee1a57c0fcf": {
+  "quem": "Cavaleiro",
+  "texto": "Ainda... não..."
+ },
+ "d89566fd9c721efd2c9476f0a4c0f772": {
+  "quem": "Assassina da Katana",
+  "texto": "Rápido demais para você."
+ },
+ "1507b51846e07259b3fafbfd5503e3ee": {
+  "quem": "Assassina da Katana",
+  "texto": "Um corte. Basta um."
+ },
+ "1bdb373ff40cae2cc550a46fd1929477": {
+  "quem": "Assassina da Katana",
+  "texto": "Tch. Fui lenta."
+ },
+ "25cd6696f6d5a52af0f91f630efa7050": {
+  "quem": "Assassina da Katana",
+  "texto": "Não vou errar de novo."
+ },
+ "09c12e91dee7e03498fca30a5c6223f2": {
+  "quem": "Assassina da Katana",
+  "texto": "Fale enquanto pode. Minha lâmina não espera."
+ },
+ "8f2793cb35e5c3d611a95c4dda3ca2bf": {
+  "quem": "Assassina da Katana",
+  "texto": "Você tem um pescoço? Ótimo."
+ },
+ "ddb24a9fffb1bef3b923208ec09fc702": {
+  "quem": "Assassina da Katana",
+  "texto": "Silêncio. Como eu gosto."
+ },
+ "42b253845dfe06d4f2e9ae5cd332e69c": {
+  "quem": "Assassina da Katana",
+  "texto": "Limpo e rápido."
+ },
+ "7a10152bbf6c82d44c36d5232cdf3b97": {
+  "quem": "Assassina da Katana",
+  "texto": "Fui... descuidada..."
+ },
+ "3d20d87cdfddda205bba808b69b28860": {
+  "quem": "Gladiador",
+  "texto": "Escudo erguido!"
+ },
+ "54d05c73a0ea6fc4cee33efc9becb220": {
+  "quem": "Gladiador",
+  "texto": "Venha, bata mais forte!"
+ },
+ "a2003e1282467cb51c57790438c7e1a7": {
+  "quem": "Gladiador",
+  "texto": "Já levei golpe pior na arena!"
+ },
+ "d4ea43da9143120d739865d174e2e1b8": {
+  "quem": "Gladiador",
+  "texto": "Ha! É só isso?"
+ },
+ "398b3fc01ed978703367e854adb218ba": {
+  "quem": "Gladiador",
+  "texto": "Uma plateia de mortos? Vou dar um bom espetáculo."
+ },
+ "28552d431f44ad933cadf80dc2539488": {
+  "quem": "Gladiador",
+  "texto": "Enfrentei leões maiores que você."
+ },
+ "c469e6017c13fedf22e8bb8d149b0927": {
+  "quem": "Gladiador",
+  "texto": "E o povo vai ao delírio!"
+ },
+ "a6ecbb6571a51593691ef3486ef79747": {
+  "quem": "Gladiador",
+  "texto": "Mais uma vitória para contar."
+ },
+ "64688fd1ecefabbf827f1a526fb26a63": {
+  "quem": "Gladiador",
+  "texto": "A arena... venceu..."
+ },
+ "18c1bce52a770f7de9f98df45c80d629": {
+  "quem": "Templário",
+  "texto": "Que a luz me guarde!"
+ },
+ "97705a6f2ebaa02c95c8cd7df87e7b42": {
+  "quem": "Templário",
+  "texto": "Afaste-se, criatura das trevas!"
+ },
+ "45e44bd9410a9d392dd40a01cb9b3aa5": {
+  "quem": "Templário",
+  "texto": "Minha fé é mais forte que a dor."
+ },
+ "85b25abe21d93794d3c1f4dcb278e9c9": {
+  "quem": "Templário",
+  "texto": "Senhor, dai-me forças."
+ },
+ "51f6cdf1f9191390df3404508f96b911": {
+  "quem": "Templário",
+  "texto": "Criatura maldita, volte ao abismo de onde saiu!"
+ },
+ "7a47cd7fd70d657410461e3f8b066fbb": {
+  "quem": "Templário",
+  "texto": "A luz não teme a sua escuridão."
+ },
+ "4965fce4403434ba046bb7487bb7de39": {
+  "quem": "Templário",
+  "texto": "Que sua alma encontre paz."
+ },
+ "670a98fb8af568a01a6804880ff28cd4": {
+  "quem": "Templário",
+  "texto": "A luz prevalece."
+ },
+ "03fe0f1ca2452642647523c92a84e01a": {
+  "quem": "Templário",
+  "texto": "Perdoai... a minha fraqueza..."
+ },
+ "5e548e905d9409b120c5a857bfd39710": {
+  "quem": "Viking",
+  "texto": "Rrraaah! Para trás!"
+ },
+ "d5883d496585612bed563db7a0e511ca": {
+  "quem": "Viking",
+  "texto": "Ouçam o grito do norte!"
+ },
+ "4db95c6b9ba8fe6eba821f850437ab4a": {
+  "quem": "Viking",
+  "texto": "Ha! Faz cócegas!"
+ },
+ "551a0011cd494bf28ab57177576361d7": {
+  "quem": "Viking",
+  "texto": "Agora você me deixou bravo!"
+ },
+ "d5ae9c37add7718156b01ca35152bc76": {
+  "quem": "Viking",
+  "texto": "Finalmente, um inimigo digno do meu machado!"
+ },
+ "5565e9a4eb44bd68398c6717d16c1804": {
+  "quem": "Viking",
+  "texto": "Hoje alguém vai para o salão dos mortos. Não serei eu!"
+ },
+ "8cdd1056e509063e632480e696d1dc96": {
+  "quem": "Viking",
+  "texto": "Alguém traga hidromel!"
+ },
+ "e67dddd56dbf038c58191ff2c4843253": {
+  "quem": "Viking",
+  "texto": "Bom combate! Quem é o próximo?"
+ },
+ "3e6c78daf0129f25f2f893c6e4e0de47": {
+  "quem": "Viking",
+  "texto": "Os deuses... me chamam..."
+ },
+ "1a87b2b264ea4e4b9daa5a52dabfbd0b": {
+  "quem": "Elfa Arqueira",
+  "texto": "Vejo vocês... todos vocês."
+ },
+ "9fb73c4a0f58ba64e5fb97121fb2ec56": {
+  "quem": "Elfa Arqueira",
+  "texto": "Nada se esconde dos meus olhos."
+ },
+ "8100876f82d85858a4fcd8467f533b33": {
+  "quem": "Elfa Arqueira",
+  "texto": "Preciso manter distância."
+ },
+ "72cb36e749a68a81bb9b79dde9ac2f66": {
+  "quem": "Elfa Arqueira",
+  "texto": "Ai! Esse chegou perto demais."
+ },
+ "4148f02f9a6254f97af15408a3b552e7": {
+  "quem": "Elfa Arqueira",
+  "texto": "A floresta inteira chora por sua causa."
+ },
+ "939981f2094bb643bb5a26fa788076d7": {
+  "quem": "Elfa Arqueira",
+  "texto": "Uma flecha para cada mal que você causou."
+ },
+ "545422e0622b4ee460f6bf3d3f62f574": {
+  "quem": "Elfa Arqueira",
+  "texto": "Minha flecha encontrou o caminho."
+ },
+ "a73841389ef53ec59e9ec4cb0b4bf7c4": {
+  "quem": "Elfa Arqueira",
+  "texto": "Que a floresta volte a cantar."
+ },
+ "ede11f8febfb07d33a896dd8daeaa2e5": {
+  "quem": "Elfa Arqueira",
+  "texto": "As estrelas... se apagam..."
+ },
+ "164facd7406e59804f726ca280df86eb": {
+  "quem": "Caçador",
+  "texto": "Armadilha armada."
+ },
+ "c0f9b5c52aaf81ab6b0333cb22f3dd67": {
+  "quem": "Caçador",
+  "texto": "Pise aqui, bicho."
+ },
+ "e7cce5c236e235a84fcf79848658fa3d": {
+  "quem": "Caçador",
+  "texto": "Esse bicho morde forte!"
+ },
+ "fcf3b96af555570304ad8443af6b4916": {
+  "quem": "Caçador",
+  "texto": "Hora de recuar e mirar melhor."
+ },
+ "9c7247381f26b9c16dfb516e9fd00558": {
+  "quem": "Caçador",
+  "texto": "Já cacei feras grandes. Você é só mais uma."
+ },
+ "2248d35057643072ae8afb714d81d557": {
+  "quem": "Caçador",
+  "texto": "Fique paradinho aí..."
+ },
+ "9c8b8534681f434041dc382ae4386d47": {
+  "quem": "Caçador",
+  "texto": "Caça abatida."
+ },
+ "06d39bffa07619dcfd6fc96829075cb3": {
+  "quem": "Caçador",
+  "texto": "Esse troféu vai para a parede da taverna."
+ },
+ "750197a52ef8a23f91b498f277a03f7c": {
+  "quem": "Caçador",
+  "texto": "Virei... a caça..."
+ },
+ "b45dd523caf6c19494d10e378ae40c4a": {
+  "quem": "Ágil das Facas",
+  "texto": "Chuva de facas!"
+ },
+ "b6e3b6da4d61d7c0e60b4c946839648e": {
+  "quem": "Ágil das Facas",
+  "texto": "Quem quer uma lâmina?"
+ },
+ "5e4a8f1638ec176e28afd7d7edb8677d": {
+  "quem": "Ágil das Facas",
+  "texto": "Ei! Isso foi falta!"
+ },
+ "2d1dd64c9d7248ab1a61fa73e54f5bdc": {
+  "quem": "Ágil das Facas",
+  "texto": "Ai, ai! Preciso ser mais rápida."
+ },
+ "f96f92f02079cc07c56f693a7de2ef99": {
+  "quem": "Ágil das Facas",
+  "texto": "Uau, que feio! Vamos ver se você é rápido."
+ },
+ "fb2576992df214e15a8f97e77eb2a636": {
+  "quem": "Ágil das Facas",
+  "texto": "Tenho uma faca com o seu nome."
+ },
+ "fd1ffbb50f248b0305b78b91aa9b40aa": {
+  "quem": "Ágil das Facas",
+  "texto": "Nem suei!"
+ },
+ "9d9cc7ff1cdd7162eaad0c93b2e47a31": {
+  "quem": "Ágil das Facas",
+  "texto": "Alguém viu minha faca preferida?"
+ },
+ "d57ab7e058ef555fee3c073dc47be388": {
+  "quem": "Ágil das Facas",
+  "texto": "Não... era o meu dia..."
+ },
+ "c57f572ec0fc1f7127438e382ba36a0f": {
+  "quem": "Mago de Fogo",
+  "texto": "Que as chamas se ergam!"
+ },
+ "25c77fdc730653747a3324599f3a9477": {
+  "quem": "Mago de Fogo",
+  "texto": "Queimem!"
+ },
+ "b5b7ea35f7348a640457045370bba66a": {
+  "quem": "Mago de Fogo",
+  "texto": "Minha magia não protege de tudo..."
+ },
+ "758b7558a26bc03cf5311e2b41f92770": {
+  "quem": "Mago de Fogo",
+  "texto": "Preciso de um instante para me recompor."
+ },
+ "1cf1e977a92e5628764f3a4db49f3e43": {
+  "quem": "Mago de Fogo",
+  "texto": "Sinto o poder escuro em você. Mas o fogo purifica."
+ },
+ "7a38e7e6a0e53444788ea791c6fa21ec": {
+  "quem": "Mago de Fogo",
+  "texto": "Já li sobre criaturas como você. Nenhuma sobreviveu ao fogo."
+ },
+ "25ad8300fe26557dcf3513ac1e2459bc": {
+  "quem": "Mago de Fogo",
+  "texto": "Cinzas. Como deve ser."
+ },
+ "84f98ec00481bc470c2e3e960414bf95": {
+  "quem": "Mago de Fogo",
+  "texto": "O fogo cumpriu seu papel."
+ },
+ "b64a5b46151c5ef494e19b8df2205dd4": {
+  "quem": "Mago de Fogo",
+  "texto": "A chama... se apaga..."
+ },
+ "00baf2f60cbdc7f922566c304008c151": {
+  "quem": "Paladino da Luz",
+  "texto": "Luz sagrada, cure-nos!"
+ },
+ "aef353d01ea7653c28829f666e07d5d1": {
+  "quem": "Paladino da Luz",
+  "texto": "Que a luz desça sobre nós!"
+ },
+ "cb857369b672cde4210bb6ab887118e1": {
+  "quem": "Paladino da Luz",
+  "texto": "A luz me sustenta."
+ },
+ "e3174909345fd705888ac090fe20c348": {
+  "quem": "Paladino da Luz",
+  "texto": "Ainda estou de pé."
+ },
+ "f88e4a2f59d6305633efe8aa94cbda81": {
+  "quem": "Paladino da Luz",
+  "texto": "Em nome da luz, eu vou libertar este lugar!"
+ },
+ "179dc4c33f6a48472776949256709d91": {
+  "quem": "Paladino da Luz",
+  "texto": "Nenhuma maldição resiste à luz."
+ },
+ "864b1716a662e3980679b8d2a39ff020": {
+  "quem": "Paladino da Luz",
+  "texto": "A escuridão recua."
+ },
+ "06b67f8729d2dc323663c6e37c230117": {
+  "quem": "Paladino da Luz",
+  "texto": "Este lugar está livre agora."
+ },
+ "c7c95c76a564e60470aa3b96224444b2": {
+  "quem": "Paladino da Luz",
+  "texto": "A luz... me espera..."
  }
 }

@@ -472,7 +472,10 @@ func _physics_process(dt: float) -> void:
 	if ana: (ana.get_meta("anim") as Object).call("update", dt, 0.0)
 	if heroi == null or heroi.morto: return
 	_sustos(dt)
-	if conversa.ocupada() or Cinematica.ativa != null: conversa.mostrar_dica(""); return
+	if conversa.ocupada() or Cinematica.ativa != null:
+		conversa.mostrar_dica("")
+		if Cinematica.ativa != null: barra_chefe.visible = false
+		return
 	var perto: Node3D = null
 	for n2 in get_tree().get_nodes_in_group("interagiveis"):
 		if (n2 as Node3D).global_position.distance_to(heroi.global_position) < 2.4: perto = n2

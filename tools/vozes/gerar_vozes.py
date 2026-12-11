@@ -39,6 +39,17 @@ VOZES = {
     'Davi': ('pm_santa', 0.5, 1.0, ''),
     'Tiago': ('pm_alex', 2.5, 1.08, ''),
     'Lira': ('pf_dora', 4.0, 1.05, 'brilho'),
+    # heróis (pedido do usuário: cada um com voz própria)
+    'Cavaleiro': ('pm_alex', -0.5, 0.97, ''),
+    'Assassina da Katana': ('pf_dora', -1.0, 1.08, ''),
+    'Gladiador': ('pm_santa', -2.5, 1.0, ''),
+    'Templário': ('mix', -1.5, 0.93, 'eco_leve'),
+    'Viking': ('mix', -3.0, 1.02, ''),
+    'Elfa Arqueira': ('pf_dora', 2.5, 1.0, ''),
+    'Caçador': ('mix', 1.5, 1.0, ''),
+    'Ágil das Facas': ('pf_dora', 1.0, 1.12, ''),
+    'Mago de Fogo': ('pm_alex', -3.5, 0.9, 'eco_leve'),
+    'Paladino da Luz': ('pm_santa', -0.5, 0.95, 'brilho'),
     'Druida Corrompido': ('pm_santa', -5.0, 0.9, 'eco'),
     'A Bruxa': ('pf_dora', -3.0, 0.9, 'eco'),
     'Feiticeiro sem Cabeça': ('pm_alex', -6.0, 0.9, 'eco_forte'),
@@ -120,6 +131,13 @@ def coletar():
         f = re.search(r'"fala": ' + STR, resto); q = re.search(r'"queda": ' + STR, resto)
         if f: add(CHEFE_NOME.get(tipo, 'Narrador'), _txt(f.group(1)))
         if q: add('Narrador', _txt(q.group(1)))
+    # heróis (scripts/data/falas_herois.gd): nome pela lista de heróis
+    hd = ler('scripts/data/herois_data.gd')
+    nome_h = dict(re.findall(r'\{"id": ' + STR + r', "nome": ' + STR, hd))
+    fh = ler('scripts/data/falas_herois.gd')
+    for bloco in re.split(r'\n\t(?="[^"]+": \{)', fh.split('const FALAS')[1].split('static var')[0])[1:]:
+        hid = re.match(STR, bloco).group(1)
+        for t in _dentro_colchetes(bloco): add(nome_h[hid], t)
     # sem repetidas (a mesma frase, mesma voz)
     vistos, unicas = set(), []
     for x in falas:

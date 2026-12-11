@@ -218,11 +218,19 @@
   cenas, moradores, floresta_especiais, cabana_bruxa, menu e escolha passaram de novo. Amostra:
   `docs/audio/amostra_vozes_7.2.mp3`.
 
+- 2026-12-11 — **Vozes dos heróis** (pedido do usuário): os 10 heróis falam com voz própria
+  (`scripts/data/falas_herois.gd`, 88 frases, cada um com seu jeito: Cavaleiro honrado, Assassina fria, Gladiador
+  orgulhoso, Templário solene, Viking barulhento, Elfa calma, Caçador rústico, Ágil brincalhona, Mago intenso,
+  Paladino protetor). Falam ao usar o poder (às vezes), ao levar golpe forte ou com pouca vida (no máximo a cada
+  10 s), ao cair, e nas cenas dos chefes: respondem ao chefe na chegada e comentam a vitória na queda (câmera no
+  rosto do herói). Total: 228 falas dubladas (13 min). Teste `vozes` 9/9; cenas 65/65; cabana_bruxa e herois OK.
+  Amostra: `docs/audio/amostra_vozes_herois.mp3`.
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Vozes (7.2): só 3 vozes-base em português (os personagens se diferenciam por tom e velocidade); não deu para
   conferir a pronúncia por reconhecimento de fala aqui (o modelo Whisper não baixa nesta rede) nem ouvir: falta o
-  usuário escutar; os heróis ainda não falam. Cenas (7.1): sem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
+  usuário escutar. Cenas (7.1): sem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
   queda (usam a de derrota); no final os moradores pulam no lugar (sem dança/aplausos). O Anúbis fica de pé no
   trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);

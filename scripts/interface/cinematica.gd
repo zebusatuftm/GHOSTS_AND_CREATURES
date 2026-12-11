@@ -314,7 +314,25 @@ static func chegada_chefe(cr: Node3D, tipo: String, heroi: Node3D) -> Cinematica
 		var atras := sem_parede(mundo, ombro, (para_heroi * 1.0 + lado * 0.45 + Vector3(0, 0.15, 0)), 2.2)
 		tm.append({"de": [atras, rosto - Vector3(0, alt * 0.25, 0)], "ate": [atras.lerp(ombro, 0.2), rosto - Vector3(0, alt * 0.2, 0)],
 			"t": 3.0, "nome": String(cr.get("nome")), "texto": d.fala, "luz": true})
+		var resp := _tomada_heroi(heroi, cr.global_position + Vector3(0, alt * 0.5, 0), "chefe")
+		if not resp.is_empty(): tm.append(resp)
 	return tocar(fase_, tm)
+
+## Tomada no rosto do herói (ele se vira para `alvo`) com uma fala dele (FalasHerois). Vazio se não houver fala.
+static func _tomada_heroi(heroi: Node3D, alvo: Vector3, categoria: String) -> Dictionary:
+	if heroi == null or not is_instance_valid(heroi) or not ("nome_heroi" in heroi): return {}
+	var id: String = heroi.nome_heroi
+	var t := FalasHerois.frase(id, categoria)
+	if t == "": return {}
+	var d := alvo - heroi.global_position; d.y = 0
+	if d.length() < 0.1: d = Vector3(0, 0, 1)
+	var yaw := atan2(d.x, d.z)
+	var frente := Vector3(sin(yaw), 0, cos(yaw)); var lado := frente.cross(Vector3.UP)
+	var cabeca: Vector3 = heroi.global_position + Vector3(0, 1.62, 0)
+	var cam := sem_parede(heroi.get_world_3d(), cabeca, frente + lado * 0.45 + Vector3(0, 0.05, 0), 1.9)
+	return {"ao_iniciar": func(): if is_instance_valid(heroi): heroi.direcao = yaw,
+		"de": [cam, cabeca - Vector3(0, 0.05, 0)], "ate": [cabeca.lerp(cam, 0.85), cabeca], "t": 2.6, "luz": true,
+		"nome": FalasHerois.nome(id), "texto": t}
 
 ## Queda do chefe: a câmera gira devagar em volta dele enquanto ele cai.
 static func queda_chefe(cr: Node3D, tipo: String) -> Cinematica:
@@ -331,5 +349,8 @@ static func queda_chefe(cr: Node3D, tipo: String) -> Cinematica:
 		var dd := p.distance_to(c + Vector3(0, alt * 0.6, 0))
 		if dd > livre: livre = dd; melhor = a
 	raio = minf(raio, livre * 0.95)
-	return tocar(cr.get_parent(), [{"orbita": [c, raio, alt * 0.5, melhor - 0.35, melhor + 0.35, alt * 0.12], "t": 4.0, "luz": true,
-		"titulo": "VENCIDO", "sub": String(cr.get("nome")), "texto": d.queda}])
+	var tm: Array = [{"orbita": [c, raio, alt * 0.5, melhor - 0.35, melhor + 0.35, alt * 0.12], "t": 4.0, "luz": true,
+		"titulo": "VENCIDO", "sub": String(cr.get("nome")), "texto": d.queda}]
+	var resp := _tomada_heroi(cr.get("heroi"), c, "vitoria")
+	if not resp.is_empty(): tm.append(resp)
+	return tocar(cr.get_parent(), tm)

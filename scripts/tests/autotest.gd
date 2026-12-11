@@ -1717,6 +1717,10 @@ func _vozes() -> void:
 		textos.append_array(d.get("fala_missao", []))
 	for id in MoradoresData.FALAS_CLIMA:
 		for k in MoradoresData.FALAS_CLIMA[id]: textos.append_array(MoradoresData.FALAS_CLIMA[id][k])
+	var n_herois := 0
+	for hid in FalasHerois.FALAS:
+		for k in FalasHerois.FALAS[hid]: textos.append_array(FalasHerois.FALAS[hid][k]); n_herois += FalasHerois.FALAS[hid][k].size()
+	check(FalasHerois.FALAS.size() == 10, "os 10 heróis têm falas (%d frases)" % n_herois)
 	for t in Cinematica.CHEFES:
 		var c: Dictionary = Cinematica.CHEFES[t]
 		if c.has("fala"): textos.append(c.fala)
@@ -1725,7 +1729,7 @@ func _vozes() -> void:
 		if not (t as String).strip_edges().trim_prefix(".").is_empty() and t != "...":
 			total += 1
 			if not ResourceLoader.exists(Audio.PASTA_VOZES % (t as String).md5_text()): faltam.append(t)
-	check(faltam.is_empty(), "todas as %d falas de moradores e chefes têm voz (faltam %d: %s)" % [total, faltam.size(), str(faltam.slice(0, 3))])
+	check(faltam.is_empty(), "todas as %d falas de moradores, heróis e chefes têm voz (faltam %d: %s)" % [total, faltam.size(), str(faltam.slice(0, 3))])
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/vozes/vozes.json"))
 	var ruins := 0; var dur := 0.0
 	for ch in man:
@@ -1743,6 +1747,23 @@ func _vozes() -> void:
 	check(v.conversa.caixa.visible and Audio.falando(), "falar com o Irmão Bento toca a voz dele")
 	await _conversar_ate_fim(v); await _fisica(0.2)
 	check(not Audio.falando(), "a voz para quando a conversa fecha")
+	# herói fala ao usar o poder e ao levar um golpe forte (Elfa: poder Visão élfica)
+	var tr: ArenaTreino = main.iniciar_treino("elfa_4"); await _fisica(0.5)
+	FalasHerois._ultima.clear(); seed(1)
+	var ok_poder := false
+	for k in 6:
+		tr.heroi.poder_recarga = 0.0; FalasHerois._ultima.clear(); Audio.parar_voz()
+		tr.heroi.usar_poder(); await _fisica(0.2)
+		if Audio.falando(): ok_poder = true; break
+	check(ok_poder, "a Elfa fala ao usar o poder")
+	await _fisica(3.5); Audio.parar_voz()
+	var ok_dor := false
+	for k in 6:
+		tr.heroi.invulneravel = 0.0; tr.heroi.vida = tr.heroi.vida_max; FalasHerois._ultima.clear(); Audio.parar_voz()
+		tr.heroi.receber_dano(20.0); await _fisica(0.2)
+		if Audio.falando(): ok_dor = true; break
+	check(ok_dor, "a Elfa reclama ao levar um golpe forte")
+	Audio.parar_voz()
 	# cena de abertura: a narração é falada e a tomada espera a fala acabar
 	Missoes.reiniciar()
 	Cinematica.desligada = false

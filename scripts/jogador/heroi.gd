@@ -387,6 +387,7 @@ func usar_poder() -> bool:
 	golpe_i = -1; tiro_t = -1.0; _proximo_golpe = false
 	if not Poderes.usar(self, poder): return false
 	poder_recarga = Poderes.RECARGA.get(poder, 15.0)
+	FalasHerois.dizer(nome_heroi, "poder", 6.0, 0.7)   # voz do herói (Prompt 7.2)
 	if dash_t <= 0.0: anim.play("golpe3", 0.6)
 	return true
 
@@ -439,8 +440,10 @@ func receber_dano(n: float, de := Vector3.INF) -> bool:
 	if de != Vector3.INF:
 		var k := global_position - de; k.y = 0
 		if k.length() > 0.01: velocity += k.normalized() * 5.0
-	if vida <= 0.0: _morrer()
-	else: anim.play("hurt", 0.35)
+	if vida <= 0.0: _morrer(); FalasHerois.dizer(nome_heroi, "morte", 0.0)
+	else:
+		anim.play("hurt", 0.35)
+		if n >= 15.0 or vida < vida_max * 0.3: FalasHerois.dizer(nome_heroi, "dor", 10.0, 0.6)
 	return true
 
 func curar() -> bool:
