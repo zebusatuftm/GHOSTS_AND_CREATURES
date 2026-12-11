@@ -47,6 +47,17 @@ var invert_y := false
 var fullscreen := false
 var difficulty := "normal"   # facil / normal / dificil
 const DIFFICULTIES := {"facil": "Fácil (exploração)", "normal": "Normal", "dificil": "Difícil"}
+## O que cada dificuldade muda (8.1). Normal = o jogo como foi aprovado (tudo 1.0 e 3 poções).
+## dano: dano que o herói recebe · vida: vida dos inimigos · pocoes: poções no começo de cada fase ·
+## oleo: quanto a lanterna gasta · espera: tempo entre os ataques dos inimigos (maior = mais calmo)
+const DIFICULDADE := {
+	"facil": {"dano": 0.6, "vida": 0.75, "pocoes": 5, "oleo": 0.7, "espera": 1.35},
+	"normal": {"dano": 1.0, "vida": 1.0, "pocoes": 3, "oleo": 1.0, "espera": 1.0},
+	"dificil": {"dano": 1.4, "vida": 1.3, "pocoes": 2, "oleo": 1.25, "espera": 0.75},
+}
+func dif(chave: String) -> float:
+	var tabela: Dictionary = DIFICULDADE.get(difficulty, DIFICULDADE.normal)
+	return float(tabela[chave])
 var binds := DEFAULT_BINDS.duplicate()
 
 func _ready() -> void:

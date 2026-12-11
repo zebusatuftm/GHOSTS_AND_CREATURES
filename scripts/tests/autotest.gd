@@ -65,6 +65,10 @@ func _run() -> void:
 		"interiores": await _interiores()
 		"igreja": await _igreja()
 		"casas": await _casas()
+		"mapa": await _mapa()
+		"dificuldade": await _dificuldade()
+		"rapido": await _rapido()
+		"percurso": await _percurso(OS.get_environment("GC_FASES").split(",") if OS.has_environment("GC_FASES") else ["vilarejo", "floresta", "cabana", "piramide"])
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -2109,4 +2113,247 @@ func _casas() -> void:
 	cam2.queue_free(); v.hud.set_meta("mostrar", true); h.visible = true
 	h.spawn(it3.to_global(it3.entrada), PI); await _fisica(0.3); v.interagir(it3.saida); await _fisica(1.2)
 	check(v.dentro == null and not rosa.visible, "saindo, a Dona Rosa continua em casa (não aparece na rua)")
+	main.voltar_menu()
+
+# ------------------------------------------------------------------ 8.1 PERCURSOS
+## Andador: o herói anda DE VERDADE (teclas de andar e correr, câmera virada para o próximo ponto) por uma lista de
+## pontos. Se ficar 2 s sem sair do lugar, ou demorar demais, anota "preso" e é posto no ponto seguinte para continuar.
+## Os inimigos ficam parados e escondidos e o herói não toma dano: aqui só importa se o caminho dá passagem.
+func _sem_inimigos(fase: Node) -> void:
+	for c in fase.find_children("*", "Criatura", true, false):
+		c.process_mode = Node.PROCESS_MODE_DISABLED; c.visible = false; (c as CollisionObject3D).collision_layer = 0
+
+func _percorrer(h: Heroi, pontos: Array, nome: String, raio := 1.3) -> Array:
+	var problemas: Array = []
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	for i in pontos.size():
+		var alvo: Vector3 = pontos[i]
+		var t := 0.0; var marco := h.global_position; var t_marco := 0.0
+		var limite := 12.0 + Vector2(alvo.x - h.global_position.x, alvo.z - h.global_position.z).length() / 2.0
+		Input.action_press("move_forward"); Input.action_press("run")
+		while true:
+			h.invulneravel = 999.0; h.estamina = h.estamina_max
+			var d := alvo - h.global_position; d.y = 0.0
+			if d.length() < raio: break
+			h.cam_yaw = atan2(-d.x, -d.z)
+			await get_tree().physics_frame
+			t += dt; t_marco += dt
+			if t_marco > 2.0:
+				if h.global_position.distance_to(marco) < 0.6:
+					problemas.append("%s: preso em (%.1f, %.1f, %.1f) indo para o ponto %d (%.1f, %.1f)" % [nome, h.global_position.x, h.global_position.y, h.global_position.z, i, alvo.x, alvo.z])
+					break
+				marco = h.global_position; t_marco = 0.0
+			if t > limite:
+				problemas.append("%s: não chegou ao ponto %d (%.1f, %.1f) em %.0f s; parou em (%.1f, %.1f)" % [nome, i, alvo.x, alvo.z, limite, h.global_position.x, h.global_position.z])
+				break
+			if h.morto:
+				problemas.append("%s: herói morreu (caiu?) indo para o ponto %d" % [nome, i]); break
+		Input.action_release("move_forward"); Input.action_release("run")
+		var d2 := alvo - h.global_position; d2.y = 0.0
+		if d2.length() >= raio:   # continua do ponto seguinte (para achar todos os problemas de uma vez)
+			h.spawn(alvo + Vector3(0, 0.6, 0), h.cam_yaw); await _fisica(0.3)
+	return problemas
+
+## Mapa de passagem: varre o chão a cada `passo` m (raio para achar o chão + cápsula do tamanho do herói) e acha a rota
+## com A*. Devolve os pontos da rota (a cada ~2 m) ou [] se não houver caminho.
+var _grade: AStarGrid2D
+var _grade_area: Rect2
+var _grade_alt := {}
+func _montar_grade(fase: Node3D, area: Rect2, passo := 0.5) -> void:
+	var esp := fase.get_world_3d().direct_space_state
+	_grade = AStarGrid2D.new(); _grade_area = area
+	_grade.region = Rect2i(0, 0, int(area.size.x / passo), int(area.size.y / passo)); _grade.cell_size = Vector2(passo, passo)
+	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; _grade.update()
+	var forma := CapsuleShape3D.new(); forma.radius = 0.4; forma.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = forma; q.collision_mask = Camadas.MUNDO
+	_grade_alt.clear()
+	for gx in _grade.region.size.x:
+		for gz in _grade.region.size.y:
+			var x := area.position.x + (gx + 0.5) * passo; var z := area.position.y + (gz + 0.5) * passo
+			var r := PhysicsRayQueryParameters3D.create(Vector3(x, 30, z), Vector3(x, -10, z), Camadas.MUNDO)
+			var hit := esp.intersect_ray(r)
+			if hit.is_empty(): _grade.set_point_solid(Vector2i(gx, gz)); continue
+			var y: float = hit.position.y
+			_grade_alt[Vector2i(gx, gz)] = y
+			q.transform = Transform3D(Basis(), Vector3(x, y + 0.2 + 0.75, z))   # cápsula de 0,2 m a 1,7 m acima do chão
+			if not esp.intersect_shape(q, 1).is_empty() or hit.normal.y < 0.7: _grade.set_point_solid(Vector2i(gx, gz))
+	# degraus altos (caixotes baixos, base das casas): um salto de mais de 25 cm entre vizinhos vira parede
+	for c in _grade_alt:
+		for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if _grade_alt.has(n) and absf(float(_grade_alt[n]) - float(_grade_alt[c])) > 0.25:
+				_grade.set_point_solid(c if float(_grade_alt[c]) > float(_grade_alt[n]) else n)
+
+func _rota(de: Vector3, ate: Vector3) -> Array:
+	var passo := _grade.cell_size.x
+	var a := Vector2i(int((de.x - _grade_area.position.x) / passo), int((de.z - _grade_area.position.y) / passo))
+	var b := Vector2i(int((ate.x - _grade_area.position.x) / passo), int((ate.z - _grade_area.position.y) / passo))
+	for p0 in [a, b]:
+		if not _grade.is_in_boundsv(p0): return []
+	# ponto de chegada dentro de algo (porta, placa): usa a célula livre mais perto
+	if _grade.is_point_solid(b):
+		var melhor := b; var md := 99.0
+		for dx in range(-4, 5):
+			for dz in range(-4, 5):
+				var c := b + Vector2i(dx, dz)
+				if _grade.is_in_boundsv(c) and not _grade.is_point_solid(c) and Vector2(dx, dz).length() < md: md = Vector2(dx, dz).length(); melhor = c
+		b = melhor
+	var cam := _grade.get_id_path(a, b)
+	if cam.is_empty(): return []
+	var pts: Array = []
+	for i in range(0, cam.size(), 4):
+		var c2: Vector2i = cam[i]
+		pts.append(Vector3(_grade_area.position.x + (c2.x + 0.5) * passo, 0, _grade_area.position.y + (c2.y + 0.5) * passo))
+	var ult: Vector2i = cam[cam.size() - 1]
+	pts.append(Vector3(_grade_area.position.x + (ult.x + 0.5) * passo, 0, _grade_area.position.y + (ult.y + 0.5) * passo))
+	return pts
+
+func _relatar_percurso(nome: String, problemas: Array, pontos: int) -> void:
+	for pr in problemas: print("    ", pr)
+	check(problemas.is_empty(), "percurso %s: %d pontos, %d problemas" % [nome, pontos, problemas.size()])
+
+func _percurso(fases: Array) -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	for fz in fases:
+		match fz:
+			"vilarejo":
+				var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+				_sem_inimigos(v)
+				for m in v.moradores.values(): (m as Node).process_mode = Node.PROCESS_MODE_DISABLED   # moradores parados (quem anda mudaria o caminho)
+				_montar_grade(v, Rect2(-26, -42, 52, 76))
+				# destinos: a trilha da floresta (norte), as placas da cabana e do deserto e a porta de cada construção
+				var alvos: Array = [["trilha da floresta", v.placa_trilha.global_position + Vector3(0, 0, 1.6)],
+					["placa da cabana", v.placa_cabana.global_position + Vector3(0.5, 0, 1.3)], ["placa do deserto", v.placa_deserto.global_position + Vector3(0, 0, 1.5)]]
+				for id in Vilarejo.PORTAS:
+					var pt: Dictionary = Vilarejo.PORTAS[id]
+					alvos.append([id, pt.porta + pt.frente * 1.3])
+				var probs: Array = []; var n_pts := 0
+				var de := v.heroi.global_position
+				for al in alvos:
+					var rota := _rota(de, al[1])
+					if rota.is_empty(): probs.append("vilarejo: sem caminho livre até %s" % al[0]); continue
+					n_pts += rota.size()
+					var pr := await _percorrer(v.heroi, rota, "vilarejo → " + al[0], 0.8)
+					probs.append_array(pr)
+					de = v.heroi.global_position
+				_relatar_percurso("vilarejo (rotas pelas ruas até a trilha, as placas e as %d portas)" % Vilarejo.PORTAS.size(), probs, n_pts)
+			"floresta":
+				var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
+				_sem_inimigos(f)
+				var pts2: Array = []
+				for q in Floresta.TRILHAS[0]: pts2.append(Vector3(q.x, 0, q.y))
+				var pr2 := await _percorrer(f.heroi, pts2, "floresta")
+				_relatar_percurso("floresta (vilarejo → ponte → Druida)", pr2, pts2.size())
+				for k in [1, 2, 3]:   # desvios: ida e volta
+					var ida: Array = []
+					for q in Floresta.TRILHAS[k]: ida.append(Vector3(q.x, 0, q.y))
+					if k == 3: ida[ida.size() - 1] = Vector3(22.0, 0, -41.6)   # fim do desvio sem saída: para diante do tronco caído (de propósito)
+					f.heroi.spawn(ida[0] + Vector3(0, 0.8, 0), 0.0); await _fisica(0.3)
+					var volta := ida.duplicate(); volta.reverse()
+					var pr3 := await _percorrer(f.heroi, ida + volta.slice(1), "floresta desvio %d" % k)
+					_relatar_percurso("floresta desvio %d (ida e volta)" % k, pr3, ida.size() * 2 - 1)
+			"cabana":
+				var c: Cabana = main.iniciar_cabana("guerreiro_6"); await _fisica(0.8)
+				_sem_inimigos(c)
+				var pts4: Array = [Vector3(-2.5, 0, 11), Vector3(-2.5, 0, 6), Vector3(-2.0, 0, 0.5), Vector3(-1.8, 0, -4.0), Vector3(0.6, 0, -4.0),
+					Vector3(6.3, Cabana.PORAO_Y, -4.0), Vector3(4.0, Cabana.PORAO_Y, -6.5), Vector3(6.4, Cabana.PORAO_Y, -8.6)]
+				var pr4 := await _percorrer(c.heroi, pts4, "cabana", 0.9)
+				var y_fim: float = c.heroi.global_position.y
+				if y_fim > Cabana.PORAO_Y + 0.6: pr4.append("cabana: terminou fora do porão (altura %.1f)" % y_fim)
+				_relatar_percurso("cabana (quintal → sala → corredor → escada → porão)", pr4, pts4.size())
+			"piramide":
+				var p: Piramide = main.iniciar_piramide("guerreiro_6"); await _fisica(0.8)
+				_sem_inimigos(p)
+				var pts5: Array = [Vector3(0, 0, 28), Vector3(0, 0, 10), Vector3(0, 0, -10), Vector3(0, 0, -30), Vector3(0, 0, -45), Piramide.PORTAL + Vector3(0, 0, 2.2)]
+				var pr5 := await _percorrer(p.heroi, pts5, "pirâmide (fora)")
+				pr5.append_array(await _percorrer(p.heroi, [Piramide.PORTAL + Vector3(0, 0, 2.2)], "pirâmide (portal)", 0.5))
+				_relatar_percurso("pirâmide por fora (acampamento → portal)", pr5, pts5.size())
+				await _fisica(0.3)
+				var perto_portal: bool = p._perto == p.portal_entrada
+				if not perto_portal: p.heroi.spawn(Piramide.PORTAL + Vector3(0, 0.1, 2.2), 0.0); await _fisica(0.4)
+				if p._perto == p.portal_entrada: await _apertar("interact"); await _fisica(0.8)
+				check(perto_portal, "pirâmide: andando, chega a [E] Entrar na pirâmide")
+				check(p.dentro, "pirâmide: entra pelo portal no fim do percurso")
+				var I := Piramide.INT
+				var pts6: Array = []
+				for z in [-12.0, -24.0, -36.0, -48.0, -60.0, -72.0]: pts6.append(I + Vector3(0, 0, z))
+				pts6.append(I + Vector3(3.2, 0, -75.0)); pts6.append(I + Vector3(3.2, 0, -79.0))   # contorna o sarcófago do meio
+				for z in [-86.0, -96.0, -105.0, -114.0, -122.0]: pts6.append(I + Vector3(0, 0, z))
+				p._feiticeiro_vencido(null); await _fisica(1.2)   # o selo verde só abre quando o Feiticeiro cai (de propósito)
+				var pr6 := await _percorrer(p.heroi, pts6, "túmulo")
+				_relatar_percurso("túmulo (entrada → múmias → galeria → feiticeiro → cão → trono)", pr6, pts6.size())
+	main.voltar_menu()
+
+## Foto de cima (ortográfica, norte para cima) para planejar percursos: vilarejo inteiro e o fim do desvio da floresta.
+func _mapa() -> void:
+	var main := get_parent()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+	v.hud.set_meta("mostrar", false); v.heroi.visible = false
+	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 74.0; v.add_child(cam)
+	cam.position = Vector3(0, 70, -4); cam.look_at(Vector3(0, 0, -4), Vector3(0, 0, -1)); cam.current = true
+	await _fisica(0.5); await shot("mapa_vilarejo")
+	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
+	f.heroi.visible = false
+	var cam2 := Camera3D.new(); cam2.projection = Camera3D.PROJECTION_ORTHOGONAL; cam2.size = 24.0; f.add_child(cam2)
+	cam2.position = Vector3(18, 60, -42); cam2.look_at(Vector3(18, 0, -42), Vector3(0, 0, -1)); cam2.current = true
+	await _fisica(0.5); await shot("mapa_floresta_desvio")
+	main.voltar_menu()
+
+## 8.1: dificuldades. Normal fica exatamente como antes; Fácil e Difícil mudam dano recebido, vida dos inimigos,
+## poções, gasto do óleo e o ritmo dos ataques.
+func _dificuldade() -> void:
+	var main := get_parent()
+	var antes := Settings.difficulty
+	for d in ["normal", "facil", "dificil"]:
+		Settings.difficulty = d
+		var tb: Dictionary = Settings.DIFICULDADE[d]
+		var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.6)
+		var h := f.heroi
+		var cr: Criatura = f.find_children("*", "Criatura", true, false)[0]
+		var base: float = Criatura.TIPOS[cr.tipo].vida
+		check(h.pocoes == int(tb.pocoes), "%s: começa com %d poções (%d)" % [d, int(tb.pocoes), h.pocoes])
+		check(absf(cr.dados.vida - base * float(tb.vida)) < 0.01 and absf(cr.vida - cr.dados.vida) < 0.01, "%s: %s com %.0f de vida (base %.0f)" % [d, cr.nome, cr.dados.vida, base])
+		h.vida = 100.0; h.invulneravel = 0.0; h.receber_dano(10.0); await _fisica(0.1)
+		check(absf((100.0 - h.vida) - 10.0 * float(tb.dano)) < 0.01, "%s: golpe de 10 tira %.1f de vida" % [d, 100.0 - h.vida])
+		h.oleo = 100.0; h.alternar_lanterna(); await _fisica(3.0); if h.lanterna_ligada: h.alternar_lanterna()
+		var gasto := 100.0 - h.oleo
+		check(absf(gasto - Heroi.OLEO_GASTO * float(tb.oleo) * 3.0) < 0.35, "%s: lanterna gasta %.2f de óleo em 3 s" % [d, gasto])
+	check(Criatura.TIPOS["duende"].vida == 40.0, "a tabela original dos inimigos não muda")
+	Settings.difficulty = antes
+	main.voltar_menu()
+
+## 8.1: teste rápido (~1-2 min). Abre cada fase, confere se o herói está no chão, sem cair, e mede chamadas de
+## desenho e primitivas contra o limite do preset em uso (Baixo: 1.400 / 700 mil; Médio e Alto: 1.500 / 1 milhão).
+func _rapido() -> void:
+	var main := get_parent()
+	var baixo := OS.get_environment("GC_QUALITY") in ["", "baixo"]
+	var lim := Vector2i(1400, 700000) if baixo else Vector2i(1500, 1000000)
+	var pior := {}
+	var conferir := func(nome: String, h: Heroi) -> void:
+		await _fisica(0.8)
+		var m: Vector2i = await _medir(nome)
+		check(h.is_on_floor() and h.vida > 0.0, "%s: herói no chão e vivo" % nome)
+		check(m.x <= lim.x and m.y <= lim.y, "%s: %d chamadas e %d mil primitivas (limite %d / %d mil)" % [nome, m.x, m.y / 1000, lim.x, lim.y / 1000])
+		pior[nome] = m
+	Missoes.reiniciar()
+	for clima in ["dia", "noite"]:
+		var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", clima)
+		await conferir.call("vilarejo (%s)" % clima, v.heroi)
+		if clima == "dia":
+			v.entrar("igreja"); await _fisica(1.2)
+			await conferir.call("igreja por dentro", v.heroi)
+			v.sair(); await _fisica(1.2)
+			check(v.dentro == null and v.heroi.is_on_floor(), "sair da igreja de volta à rua")
+	var f: Floresta = main.iniciar_floresta("guerreiro_6")
+	await conferir.call("floresta", f.heroi)
+	var c: Cabana = main.iniciar_cabana("guerreiro_6")
+	await conferir.call("cabana", c.heroi)
+	var p: Piramide = main.iniciar_piramide("guerreiro_6")
+	await conferir.call("pirâmide (fora)", p.heroi)
+	for cr in p.inimigos_fora: if (cr as Criatura).bando == "portal": (cr as Criatura).receber_dano(9999.0)
+	p.heroi.spawn(Piramide.PORTAL + Vector3(0, 0.1, 2.2), 0.0); await _fisica(0.4)
+	await _apertar("interact"); await _fisica(0.6)
+	check(p.dentro, "entrar no túmulo")
+	await conferir.call("túmulo", p.heroi)
 	main.voltar_menu()

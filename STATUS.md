@@ -286,6 +286,14 @@
   chamadas, 75 mil primitivas; demais testes do vilarejo, `viloes`, `sons` e `cenas` OK.
   Capturas `docs/capturas/interiores/casas_resumo.jpg`; amostra `docs/audio/amostra_casas.mp3`.
 
+- 2026-12-11 — **Prompt 8.1**: teste rápido `tools/teste_rapido.sh` (suíte `rapido`, 16/16, ~30 s; Baixo: vilarejo
+  dia 649 chamadas / 651 mil, noite 601 / 501 mil, igreja 277 / 242 mil, floresta 118 / 494 mil, cabana 488 / 590
+  mil, pirâmide 226 / 87 mil, túmulo 367 / 177 mil). Suíte `percurso` (10/10): o herói anda sozinho por todas as
+  fases — vilarejo até as 7 portas, placas e trilha (rotas por A*), floresta (trilha e 3 desvios), cabana até o
+  porão, pirâmide até o portal e túmulo — sem ficar preso. **Dificuldades**: Fácil (dano recebido ×0,6, inimigos com
+  75% da vida, 5 poções, óleo dura mais, ataques mais espaçados), Normal (igual a antes), Difícil (dano ×1,4, vida
+  ×1,3, 2 poções, óleo ×1,25, ataques mais rápidos). Suíte `dificuldade` 13/13.
+
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
   estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
@@ -318,6 +326,7 @@
   não se mexe; o Caçador segura uma pecinha de pele na mão (é do modelo); capas e túnicas longas esticam um pouco com o
   joelho alto; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
+- Dificuldade: só muda números (dano, vida, poções, óleo, ritmo dos ataques); chefes não ganham golpes novos.
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto).
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 - Floresta: `duende` (pequeno com rabo) e `monstro_5` ficaram de fora (curvados demais para o esqueleto); aranha e
@@ -325,4 +334,5 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
+1. Bloco 8: 8.2 otimização final (vilarejo de dia no Baixo está em 651 mil primitivas, perto do limite de 700 mil).
+2. Bloco 8: 8.3 executável (.7z em volumes de 380 MB) + LEIAME.

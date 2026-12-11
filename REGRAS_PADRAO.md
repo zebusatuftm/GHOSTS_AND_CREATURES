@@ -22,7 +22,12 @@ Todo teste, captura e medição: **10 minutos** (`tools/limite.sh`). Estourou: e
 ## Testes
 - `tools/run_tests.sh <suíte> [pasta_capturas]` — suítes automáticas (renderização por software, 640×360;
   `GC_RES=1280x720` para capturas).
-- Teste rápido e medição de desempenho por fase: criados no Bloco 0 (ver `PROMPTS_BLOCOS.md`).
+- **Teste rápido**: `tools/teste_rapido.sh` (~30 s): abre todas as fases (vilarejo dia/noite, igreja por dentro,
+  floresta, cabana, pirâmide fora e túmulo), confere o herói no chão e mede chamadas de desenho e primitivas contra
+  o limite do preset (`GC_QUALITY=medio tools/teste_rapido.sh` para o Médio). Rodar depois de toda mudança.
+- **Percurso**: `tools/run_tests.sh percurso` (`GC_FASES=vilarejo,floresta` escolhe as fases): o herói anda sozinho
+  pelos caminhos de cada fase (rotas achadas por A* no vilarejo) e acusa onde fica preso.
+- **Dificuldade**: `tools/run_tests.sh dificuldade` confere Fácil/Normal/Difícil.
 
 ## Desempenho (notebook i5-1334U + Iris Xe)
 - 30 FPS com sincronia vertical (F4 → 60); preset Médio com FSR; FPS mínimo em menus (20) e fora de foco (5).

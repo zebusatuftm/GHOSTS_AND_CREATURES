@@ -98,6 +98,7 @@ var _dash_feridos: Array = []
 var _escudo_vis: Node3D = null
 
 func _ready() -> void:
+	pocoes = int(Settings.dif("pocoes"))
 	collision_layer = Camadas.JOGADOR
 	collision_mask = Camadas.MUNDO | Camadas.INIMIGO | Camadas.ALVO
 	floor_snap_length = 0.3
@@ -437,7 +438,7 @@ func travar_alvo() -> void:
 # ------------------------------------------------------------------ VIDA E CURA
 func receber_dano(n: float, de := Vector3.INF) -> bool:
 	if morto or invulneravel > 0.0: return false
-	n *= {"facil": 0.6, "normal": 1.0, "dificil": 1.4}.get(Settings.difficulty, 1.0)
+	n *= Settings.dif("dano")
 	if escudo_t > 0.0: n *= 0.2
 	vida = maxf(0.0, vida - n)
 	invulneravel = 0.5
@@ -487,7 +488,7 @@ func recarregar_oleo(n: float) -> void:
 
 func _atualizar_lanterna(dt: float) -> void:
 	if lanterna_ligada:
-		oleo = maxf(0.0, oleo - OLEO_GASTO * dt)
+		oleo = maxf(0.0, oleo - OLEO_GASTO * Settings.dif("oleo") * dt)
 		if oleo <= 0.0:
 			lanterna_ligada = false; Events.toast.emit("O óleo da lanterna acabou.", "aviso")
 	var forca := 0.0

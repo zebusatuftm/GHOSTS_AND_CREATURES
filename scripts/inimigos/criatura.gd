@@ -185,7 +185,8 @@ var _carga_dir := Vector3.ZERO
 var mesmo_andar := false       # cabana: só acorda com o herói no mesmo andar (não pelo piso do porão)
 
 func _init(tipo_: String, pos: Vector3, yaw := 0.0, bando_ := "") -> void:
-	tipo = tipo_; dados = TIPOS[tipo]; nome = dados.nome; bando = bando_
+	tipo = tipo_; dados = TIPOS[tipo].duplicate(); nome = dados.nome; bando = bando_
+	dados.vida = float(dados.vida) * Settings.dif("vida")   # dificuldade: vida dos inimigos (Normal = 1.0)
 	casa = pos; casa_yaw = yaw; name = "Criatura_" + tipo
 	collision_layer = Camadas.INIMIGO; collision_mask = Camadas.MUNDO | Camadas.JOGADOR
 	if dados.get("flutua", false): collision_mask = Camadas.JOGADOR   # fantasma atravessa paredes
@@ -227,7 +228,7 @@ func _ready() -> void:
 
 func reiniciar() -> void:
 	if estado == "morto": return
-	vida = dados.vida; estado = "dormindo"; _golpe_t = -1.0; _atordoado = 0.0; _espera_ataque = randf_range(0.8, 2.0)
+	vida = dados.vida; estado = "dormindo"; _golpe_t = -1.0; _atordoado = 0.0; _espera_ataque = randf_range(0.8, 2.0) * Settings.dif("espera")
 	_carga = -1.0; _invocou = false; _raiz_t = 3.0; _feitico_t = 2.5; _conjuro = -1.0; _tele_t = dados.get("teleporta", 9.0)
 	if _mao: _mao.light_energy = 0.0
 	global_position = casa; _yaw = casa_yaw; velocity = Vector3.ZERO
@@ -252,7 +253,7 @@ func acordar() -> void:
 	if dados.get("levanta", false): _subir = 1.0; modelo.visible = true
 	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
 	if dados.get("invencivel", false) or (dados.has("grito") and dados.get("chefe", false)): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
-	_espera_ataque = randf_range(0.6, 1.8) if not dados.get("investida", false) else 0.25   # touro já começa investindo
+	_espera_ataque = randf_range(0.6, 1.8) * Settings.dif("espera") if not dados.get("investida", false) else 0.25   # touro já começa investindo
 	if heroi and Cinematica.tem_chegada(tipo) and not Cinematica.vistas.has(tipo):   # Prompt 7.1: cena de chegada do chefe
 		Cinematica.vistas[tipo] = true; Cinematica.chegada_chefe(self, tipo, heroi)
 	if bando != "":
@@ -269,7 +270,7 @@ func receber_dano(n: float, de := Vector3.INF) -> void:
 	var firme: bool = dados.get("firme", false)
 	vida = maxf(0.0, vida - n)
 	_atordoado = maxf(_atordoado, 0.4 if not firme else 0.1); _golpe_t = -1.0 if not firme else _golpe_t
-	if _golpe_t < 0.0 and atacante == self: atacante = null; _espera_ataque = randf_range(0.8, 1.6)
+	if _golpe_t < 0.0 and atacante == self: atacante = null; _espera_ataque = randf_range(0.8, 1.6) * Settings.dif("espera")
 	if not firme or _golpe_t < 0.0: anim.play("hurt", 0.4)
 	if de != Vector3.INF:
 		var k := global_position - de; k.y = 0
@@ -395,7 +396,7 @@ func _physics_process(dt: float) -> void:
 						_acertou = true; heroi.receber_dano(dados.dano, global_position)
 					anim.set_state("run")
 					_aplicar_movimento(dt, _carga_dir * vel * 3.2, atan2(_carga_dir.x, _carga_dir.z), dist_cam); return
-				_carga = -1.0; _espera_ataque = randf_range(1.5, 2.5)
+				_carga = -1.0; _espera_ataque = randf_range(1.5, 2.5) * Settings.dif("espera")
 				if atacante == self: atacante = null
 			elif dist > 4.0 and dist < 13.0 and _espera_ataque <= 0.0 and (atacante == null or atacante == self or not is_instance_valid(atacante)):
 				atacante = self; _carga = 0.0; _acertou = false
@@ -436,7 +437,7 @@ func _physics_process(dt: float) -> void:
 				if dist < dados.alcance + 0.5 and rad_to_deg(frente.angle_to(dir)) < 70.0:
 					heroi.receber_dano(dados.dano, global_position)
 			if f >= 1.0:
-				_golpe_t = -1.0; _espera_ataque = randf_range(1.2, 2.4)
+				_golpe_t = -1.0; _espera_ataque = randf_range(1.2, 2.4) * Settings.dif("espera")
 				if atacante == self: atacante = null
 		elif _atordoado <= 0.0:
 			_espera_ataque -= dt
