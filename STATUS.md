@@ -257,7 +257,23 @@
   Teste `interiores` 16/16 OK (Médio: pior 403 chamadas, 203 mil primitivas); `vilarejo`, `moradores`, `treino`,
   `sons` e `viloes` OK. Capturas em `docs/capturas/interiores/`; amostra do som em `docs/audio/amostra_taverna.mp3`.
 
+- 2026-12-11 — **V.2 (igreja por dentro)**: porta da igreja ("[E] Entrar na igreja") e interior gótico pela
+  referência `referencias/interior_igreja.jpg`: nave alta com abóbada pontuda e nervuras, arcadas de colunas para os
+  dois corredores laterais, galeria de arquinhos, vitrais coloridos com santos (desenhados por código) nas laterais,
+  no clerestório e no fundo, duas rosáceas, presbitério elevado com degraus, altar com toalha, cruz dourada, velas e
+  castiçais, grade de madeira, púlpito, pia batismal, nichos com dezenas de velas, 18 bancos, 7 lustres,
+  estandartes e feixes de luz do dia entrando pelas janelas. De dia: Irmão Bento no altar (conversa e cura, como
+  lá fora), Henrique e Marta rezando nas velas. À noite: só o Irmão Bento, à luz de velas e vitrais azulados.
+  Som ambiente novo: órgão e coro distantes com eco (dia) e vento, órgão desafinado e sussurros (noite)
+  (`tools/audio/gerar_interiores.py`, que agora gera também o da taverna).
+  Ajuste pequeno: o Irmão Bento ficava em cima da porta da igreja; agora fica ao lado da escadaria (2,3 m).
+  Teste `igreja` 15/15 OK (Médio: pior 462 chamadas, 272 mil primitivas; Baixo: 277 / 269 mil); `interiores`,
+  `vilarejo`, `moradores`, `treino`, `viloes`, `sons` e `cenas` OK. Capturas em `docs/capturas/interiores/`
+  (`igreja_resumo.jpg`); amostra do som em `docs/audio/amostra_igreja.mp3`.
+
 ## PENDENTE
+- Igreja (V.2): os arcos são mais redondos que os da referência e a abóbada não tem as nervuras em X; sem estátuas
+  de santos; os vitrais são desenhos simples (losangos e uma figura); a pedra ainda puxa para o marrom.
 - Taverna (V.1): as portas do andar de cima são só enfeite; os raios de sol pelas janelas quase não aparecem;
   a lareira é menor que a da referência; os moradores lá dentro ficam parados (sem animação de beber/servir).
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
@@ -291,6 +307,5 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. V.2: igreja por dentro (referência `referencias/interior_igreja.jpg`).
-2. V.3: casas dos moradores por dentro (`referencias/interior_casas.jpg`).
-3. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
+1. V.3: casas dos moradores por dentro (`referencias/interior_casas.jpg`).
+2. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.

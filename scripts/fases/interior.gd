@@ -23,6 +23,7 @@ func _init(tipo_: String, clima_: String) -> void:
 func _ready() -> void:
 	match tipo:
 		"taverna": _taverna()
+		"igreja": _igreja()
 	_ambiente()
 
 func _process(_dt: float) -> void:
@@ -369,6 +370,320 @@ func _taverna() -> void:
 	lugares = [[Vector3(-1.5, 0.05, -4.6), 0.0], [Vector3(-1.2, 0.05, 3.5), PI], [Vector3(2.6, 0.05, 2.3), 0.4],
 		[Vector3(1.4, 0.05, 0.5), PI + 0.3], [Vector3(5.0, 0.05, -2.7), -2.4]]
 
+# ------------------------------------------------------------------ IGREJA
+## Igreja gótica (referência `referencias/interior_igreja.jpg`): nave alta com abóbada pontuda e nervuras, arcadas de
+## colunas que dão para os corredores laterais, vitrais (lancetas) e rosácea no fundo, presbitério elevado com altar e
+## velas, púlpito, pia batismal, nichos de velas, bancos de madeira em duas fileiras, lustres e feixes de luz do dia.
+const IGR := Vector2(7.0, 12.0)   # meia largura (com os corredores) e meia profundidade
+const IGR_ARC := 6.0              # altura das arcadas (teto dos corredores)
+const IGR_MOLA := 10.0            # onde a abóbada da nave começa
+const IGR_TOPO := 13.2            # ponto mais alto da abóbada
+const IGR_NAVE := 3.5             # meia largura da nave (eixo das colunas)
+const IGR_PRESB := 0.6            # altura do presbitério (altar)
+
+## Contorno de arco gótico (pontudo), do pé esquerdo ao pé direito, com o pé em y = 0 (vai até `base`, abaixo de 0).
+static func arco(meia: float, mola: float, topo: float, n := 7, base := -0.6) -> PackedVector2Array:
+	var h := topo - mola
+	var xc := maxf((h * h - meia * meia) / (2.0 * meia), 0.0); var r := xc + meia
+	var a_topo := atan2(h, -xc)
+	var esq: Array[Vector2] = []
+	for i in n + 1:
+		var a := lerpf(PI, a_topo, float(i) / n)
+		esq.append(Vector2(xc + r * cos(a), mola + r * sin(a)))
+	var pts := PackedVector2Array([Vector2(-meia, base)])
+	for p in esq: pts.append(p)
+	for i in range(n - 1, -1, -1): pts.append(Vector2(-esq[i].x, esq[i].y))
+	pts.append(Vector2(meia, base))
+	return pts
+
+static func circulo(c: Vector2, r: float, n := 20) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n: pts.append(c + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r)
+	return pts
+
+## Parede de pedra com aberturas (arcos, janelas) recortadas: CSG que vira uma malha só, com colisão.
+## tam = (comprimento, altura, espessura); os furos são contornos no plano da parede (x ao longo, y a partir do pé).
+func parede(centro: Vector3, tam: Vector3, rot_y: float, furos: Array, mat: Material) -> CSGCombiner3D:
+	var cb := CSGCombiner3D.new(); cb.position = centro + Vector3(0, tam.y / 2, 0); cb.rotation.y = rot_y
+	cb.use_collision = true; cb.collision_layer = Camadas.MUNDO; cb.collision_mask = 0
+	var bx := CSGBox3D.new(); bx.size = tam; bx.material = mat; cb.add_child(bx)
+	for f in furos:
+		var pg := CSGPolygon3D.new(); pg.operation = CSGShape3D.OPERATION_SUBTRACTION
+		var pts := PackedVector2Array()
+		for p in (f as PackedVector2Array): pts.append(p - Vector2(0, tam.y / 2))
+		pg.polygon = pts; pg.depth = tam.z + 1.0; pg.position.z = (tam.z + 1.0) / 2; pg.material = mat
+		cb.add_child(pg)
+	add_child(cb); return cb
+
+## Casca de abóbada pontuda (ou nervura, se for fina), estendida ao longo de z.
+func abobada(centro: Vector3, meia: float, mola: float, topo: float, esp: float, comp: float, mat: Material, colide := false) -> CSGPolygon3D:
+	var fora := arco(meia + esp, mola, topo + esp, 12, mola)
+	var dentro := arco(meia, mola, topo, 12, mola)
+	var pts := PackedVector2Array()
+	for i in range(1, fora.size() - 1): pts.append(fora[i])
+	for i in range(dentro.size() - 2, 0, -1): pts.append(dentro[i])
+	var pg := CSGPolygon3D.new(); pg.polygon = pts; pg.depth = comp; pg.material = mat
+	pg.position = centro + Vector3(0, 0, comp / 2); pg.use_collision = colide
+	pg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pg); return pg
+
+## Colisão invisível (colunas, bancos, rampa dos degraus).
+func colisao(centro: Vector3, tam: Vector3, rot_x := 0.0) -> void:
+	var c := StaticBody3D.new(); c.collision_layer = Camadas.MUNDO; c.collision_mask = 0; c.position = centro; c.rotation.x = rot_x
+	var f := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = tam; f.shape = s; c.add_child(f); add_child(c)
+
+## Textura de vitral feita por código: losangos coloridos com chumbo escuro e uma figura de santo no meio.
+static func textura_vitral(semente: int, rosa := false) -> ImageTexture:
+	var rnd := RandomNumberGenerator.new(); rnd.seed = semente
+	var paleta := [Color(0.12, 0.25, 0.75), Color(0.7, 0.1, 0.1), Color(0.85, 0.62, 0.15), Color(0.15, 0.5, 0.25),
+		Color(0.45, 0.15, 0.55), Color(0.2, 0.45, 0.8)]
+	var w := 128 if rosa else 48; var h := 128 if rosa else 160
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var chumbo := Color(0.03, 0.025, 0.02)
+	for y in h:
+		for x in w:
+			var c: Color
+			if rosa:
+				var d := Vector2(x - w / 2.0 + 0.5, y - h / 2.0 + 0.5) / (w / 2.0); var r := d.length()
+				var ang := fposmod(atan2(d.y, d.x), TAU); var setor := int(ang / (TAU / 12.0))
+				var anel := 0 if r < 0.2 else (1 if r < 0.52 else 2)
+				c = paleta[(setor * (anel + 1) + anel * 2) % paleta.size()] if anel > 0 else Color(0.95, 0.75, 0.3)
+				if anel == 2 and setor % 2 == 1: c = paleta[(setor + 3) % paleta.size()]
+				var borda_setor := fposmod(ang, TAU / 12.0) * r * w / 2.0
+				if r > 0.96 or absf(r - 0.2) < 0.025 or absf(r - 0.52) < 0.025 or (r > 0.2 and borda_setor < 1.2):
+					c = chumbo
+				if anel == 2 and r > 0.6 and r < 0.9:   # pétalas: círculos claros
+					var a_meio := (setor + 0.5) * TAU / 12.0
+					var pc := Vector2(cos(a_meio), sin(a_meio)) * 0.75
+					var dp := d.distance_to(pc)
+					if dp < 0.13: c = paleta[(setor + 1) % paleta.size()].lightened(0.2)
+					if absf(dp - 0.13) < 0.02: c = chumbo
+			else:
+				var u := x + y; var v := x - y + h
+				var cel := (int(u / 10) * 7 + int(v / 10) * 13 + semente) % paleta.size()
+				c = paleta[cel].darkened(rnd.randf() * 0.15)
+				if u % 10 == 0 or v % 10 == 0: c = chumbo
+				# figura: auréola dourada, rosto claro e manto de cor própria no meio da lanceta
+				var cx := w / 2.0
+				var cab := Vector2(x - cx, y - h * 0.3)
+				if cab.length() < 7.5: c = Color(0.92, 0.75, 0.3) if cab.length() > 4.5 else Color(0.95, 0.85, 0.7)
+				elif y > h * 0.36 and y < h * 0.85 and absf(x - cx) < 4.0 + (y - h * 0.36) * 0.12:
+					c = paleta[(semente + 1) % paleta.size()].lightened(0.1)
+					if absf(absf(x - cx) - (4.0 + (y - h * 0.36) * 0.12)) < 1.0: c = chumbo
+				if x < 2 or x >= w - 2 or y >= h - 2: c = chumbo
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## Vidro de vitral (brilha com a luz de fora: forte de dia, fraquinho e azulado à noite).
+func vitral(centro: Vector3, normal: Vector3, tam: Vector2, semente: int, rosa := false) -> void:
+	var m := StandardMaterial3D.new(); var tx := textura_vitral(semente, rosa)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = tx   # o vidro mostra as cores da luz de fora
+	var dia := clima in ["dia", "amanhecer", "entardecer"]
+	m.albedo_color = (Color(1.0, 0.97, 0.9) if clima == "dia" else Color(1.0, 0.8, 0.6)) if dia else Color(0.22, 0.26, 0.5)
+	var mi := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = tam; mi.mesh = q; mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi); mi.position = centro; mi.rotation.y = atan2(normal.x, normal.z)
+
+## Feixe de luz do dia (poeira iluminada): cone transparente que soma luz, mais forte perto da janela.
+func feixe(de: Vector3, ate: Vector3, r0: float, r1: float, c: Color) -> void:
+	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r0; cm.bottom_radius = r1
+	cm.height = de.distance_to(ate); cm.radial_segments = 12; cm.rings = 1; cm.cap_top = false; cm.cap_bottom = false; mi.mesh = cm
+	var m := ShaderMaterial.new(); m.shader = _shader_feixe()
+	m.set_shader_parameter("cor", c)
+	mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var y := (de - ate).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized(); var z := x.cross(y)
+	mi.transform = Transform3D(Basis(x, y, z), (de + ate) / 2.0)
+	add_child(mi)
+
+static var _sh_feixe: Shader
+## Feixe suave: some nas bordas (onde o cone fica de lado para a câmera) e no pé, perto do chão.
+static func _shader_feixe() -> Shader:
+	if _sh_feixe == null:
+		_sh_feixe = Shader.new()
+		_sh_feixe.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 cor : source_color;
+void fragment() {
+	float frente = pow(abs(dot(NORMAL, VIEW)), 2.5);
+	ALBEDO = cor.rgb;
+	ALPHA = cor.a * frente * (1.0 - UV.y) * smoothstep(0.0, 0.15, UV.y);
+}"""
+	return _sh_feixe
+
+## Muitas velas juntas (nichos, altar, chão) num só desenho: corpos e chamas em MultiMesh.
+func velas(posicoes: Array, alt := 0.16) -> void:
+	var corpos: Array = []; var chamas: Array = []
+	for p in posicoes:
+		var a: float = alt * randf_range(0.6, 1.3)
+		corpos.append(Transform3D(Basis().scaled(Vector3(1, a / 0.16, 1)), p + Vector3(0, a / 2, 0)))
+		chamas.append(Transform3D(Basis(), p + Vector3(0, a + 0.025, 0)))
+	for k in 2:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		if k == 0:
+			var cm := CylinderMesh.new(); cm.top_radius = 0.028; cm.bottom_radius = 0.028; cm.height = 0.16; cm.radial_segments = 8; cm.rings = 1
+			cm.material = cor(Color(0.92, 0.86, 0.72)); mm.mesh = cm
+		else:
+			var s := SphereMesh.new(); s.radius = 0.018; s.height = 0.05; s.radial_segments = 6; s.rings = 3
+			s.material = cor(Color(1.0, 0.7, 0.3), 6.0); mm.mesh = s
+		var lista: Array = corpos if k == 0 else chamas
+		mm.instance_count = lista.size()
+		for i in lista.size(): mm.set_instance_transform(i, lista[i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+
+func _igreja() -> void:
+	var pedra := (Materiais.triplanar("PedraPoco", 2.2) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	pedra.albedo_color = Color(0.74, 0.74, 0.78)   # pedra mais cinza, como na referência
+	var parede_m := (Materiais.triplanar("Pedra", 2.8) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	parede_m.albedo_color = Color(0.7, 0.7, 0.76)
+	var piso := (Materiais.triplanar("Arenito", 3.0) as BaseMaterial3D).duplicate() as BaseMaterial3D   # lajes grandes
+	piso.albedo_color = Color(0.55, 0.52, 0.48)
+	var madeira := Materiais.triplanar("Madeira", 1.4)
+	var escura := Materiais.triplanar("TabuaEscura", 1.6)
+	var W := IGR.x; var D := IGR.y; var N := IGR_NAVE
+	var dia := clima in ["dia", "amanhecer", "entardecer"]
+	# ---- piso, paredes de fora (corredores) com janelas góticas, frente com portal e fundo com lancetas e rosácea
+	bloco(Vector3(0, -0.15, 0), Vector3(W * 2, 0.3, D * 2), piso)
+	var jan_lat: Array = []
+	for z in [-6.0, -2.0, 2.0, 6.0]: jan_lat.append(_desloca(arco(0.55, 3.4, 4.3, 5, 2.0), Vector2(-z, 0)))
+	for s in [-1.0, 1.0]:
+		parede(Vector3(s * (W + 0.3), 0, 0), Vector3(D * 2, IGR_ARC + 0.6, 0.6), PI / 2, jan_lat, parede_m)
+		for z in [-6.0, -2.0, 2.0, 6.0]:
+			vitral(Vector3(s * (W + 0.45), 3.15, z), Vector3(-s, 0, 0), Vector2(1.1, 2.5), int(z * 3 + s * 7 + 20))
+	var porta_fur := [arco(1.05, 2.6, 3.7, 6), circulo(Vector2(0, 8.0), 1.2)]
+	parede(Vector3(0, 0, D + 0.3), Vector3(W * 2 + 1.2, IGR_TOPO + 0.8, 0.6), 0.0, porta_fur, parede_m)
+	vitral(Vector3(0, 8.0, D + 0.45), Vector3(0, 0, -1), Vector2(2.5, 2.5), 5, true)
+	var fundo_fur := [arco(0.6, 5.4, 6.6, 5, 1.6), _desloca(arco(0.5, 4.6, 5.6, 5, 1.8), Vector2(-1.9, 0)),
+		_desloca(arco(0.5, 4.6, 5.6, 5, 1.8), Vector2(1.9, 0)), circulo(Vector2(0, 9.6), 1.5)]
+	parede(Vector3(0, 0, -D - 0.3), Vector3(W * 2 + 1.2, IGR_TOPO + 0.8, 0.6), 0.0, fundo_fur, parede_m)
+	vitral(Vector3(0, 4.3, -D - 0.45), Vector3(0, 0, 1), Vector2(1.3, 5.2), 11)
+	for s in [-1.0, 1.0]: vitral(Vector3(s * 1.9, 3.8, -D - 0.45), Vector3(0, 0, 1), Vector2(1.1, 4.0), 12 + int(s))
+	vitral(Vector3(0, 9.6, -D - 0.45), Vector3(0, 0, 1), Vector2(3.1, 3.1), 3, true)
+	# ---- arcadas: colunas com base e capitel, arcos pontudos e, em cima, o clerestório com lancetas
+	var arcos: Array = []; var lancetas: Array = []
+	for zc in [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]:
+		arcos.append(_desloca(arco(1.5, 3.6, 5.3, 7), Vector2(-zc, 0)))
+		lancetas.append(_desloca(arco(0.45, 2.0, 2.9, 5, 0.7), Vector2(-zc, 0)))
+	for s in [-1.0, 1.0]:
+		parede(Vector3(s * N, 0, 0), Vector3(D * 2, IGR_ARC, 0.7), PI / 2, arcos, pedra)
+		parede(Vector3(s * N, IGR_ARC, 0), Vector3(D * 2, IGR_MOLA - IGR_ARC + 0.3, 0.7), PI / 2, lancetas, pedra)
+		for zc in [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]:
+			vitral(Vector3(s * (N + 0.3), 7.7, zc), Vector3(-s, 0, 0), Vector2(1.0, 2.4), int(zc * 5 + s * 3 + 40))
+		# teto dos corredores (laje de pedra) e arcos transversais
+		bloco(Vector3(s * (N + W) / 2, IGR_ARC + 0.15, 0), Vector3(W - N, 0.3, D * 2), pedra, false)
+		for z in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+			bloco(Vector3(s * (N + W) / 2, IGR_ARC - 0.2, z), Vector3(W - N, 0.4, 0.45), pedra, false)
+			# colunas (fuste, base, capitel) e a meia-coluna que sobe até a abóbada
+			cilindro(Vector3(s * N, IGR_ARC / 2, z), 0.48, IGR_ARC, pedra)
+			bloco(Vector3(s * N, 0.2, z), Vector3(1.25, 0.4, 1.25), pedra, false)
+			bloco(Vector3(s * N, 3.45, z), Vector3(1.2, 0.35, 1.2), pedra, false, false)
+			cilindro(Vector3(s * (N - 0.42), (IGR_ARC + IGR_MOLA) / 2, z), 0.17, IGR_MOLA - IGR_ARC, pedra)
+			bloco(Vector3(s * (N - 0.42), IGR_MOLA - 0.1, z), Vector3(0.5, 0.25, 0.5), pedra, false, false)
+			colisao(Vector3(s * N, IGR_ARC / 2, z), Vector3(1.0, IGR_ARC, 1.0))
+		# galeria (trifório): faixa de pedra e arquinhos cegos sobre as arcadas
+		bloco(Vector3(s * (N - 0.42), IGR_ARC + 0.1, 0), Vector3(0.3, 0.2, D * 2), pedra, false, false)
+		var colunetas: Array = []
+		for k in 48: colunetas.append(Vector3(s * (N - 0.4), IGR_ARC + 0.55, -D + 0.25 + k * 0.5))
+		varias(Vector3(0.12, 0.8, 0.12), pedra, colunetas)
+	# ---- abóbada da nave com nervuras em cada vão
+	abobada(Vector3(0, 0, 0), N, IGR_MOLA, IGR_TOPO, 0.35, D * 2, pedra)
+	for z in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+		abobada(Vector3(0, 0, z), N - 0.3, IGR_MOLA, IGR_TOPO - 0.3, 0.3, 0.34, pedra)
+	for z in [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]:   # nervuras diagonais (simples): fecho de pedra no meio de cada vão
+		cilindro(Vector3(0, IGR_TOPO - 0.05, z), 0.28, 0.2, pedra)
+	# ---- presbitério elevado com degraus, altar com toalha, cruz, castiçais e grade
+	var zp := -7.6
+	bloco(Vector3(0, IGR_PRESB / 2, (zp - D) / 2), Vector3(N * 2 - 0.7, IGR_PRESB, D + zp), pedra)
+	for k in 4:
+		var topo_d := IGR_PRESB * (4 - k) / 5.0
+		bloco(Vector3(0, topo_d / 2, zp + 0.15 + 0.3 * k), Vector3(5.2, topo_d, 0.3), pedra, false)
+	colisao(Vector3(0, 0.17, zp + 0.55), Vector3(5.2, 0.3, 1.45), atan2(IGR_PRESB, 1.2))   # rampa invisível nos degraus
+	var alt := Vector3(0, IGR_PRESB, -10.2)
+	bloco(alt + Vector3(0, 0.5, 0), Vector3(2.6, 1.0, 1.0), pedra)
+	bloco(alt + Vector3(0, 1.02, 0), Vector3(2.75, 0.04, 1.1), cor(Color(0.9, 0.88, 0.82)), false)
+	bloco(alt + Vector3(0, 0.75, 0.56), Vector3(2.0, 0.5, 0.02), cor(Color(0.55, 0.08, 0.06)), false, false)
+	var ouro := cor(Color(0.85, 0.65, 0.25), 0.0, 0.35); ouro.metallic = 0.8
+	bloco(alt + Vector3(0, 1.55, -0.25), Vector3(0.07, 1.0, 0.07), ouro, false); bloco(alt + Vector3(0, 1.75, -0.25), Vector3(0.55, 0.07, 0.07), ouro, false)
+	var no_altar: Array = []
+	for k in 6: no_altar.append(alt + Vector3(-1.1 + k * 0.44 + (0.0 if k < 3 else 0.0), 1.04, 0.2))
+	velas(no_altar, 0.26)
+	for s in [-1.0, 1.0]:   # castiçais altos de ferro
+		cilindro(alt + Vector3(s * 1.8, 0.7, 0.4), 0.04, 1.4, Materiais.pegar("Ferro"))
+		vela(alt + Vector3(s * 1.8, 1.4, 0.4), 0.3, true)
+		var grade: Array = []
+		for k in 9: grade.append(Vector3(s * (0.95 + k * 0.25), IGR_PRESB + 0.45, zp - 0.15))
+		varias(Vector3(0.08, 0.9, 0.08), madeira, grade)
+		bloco(Vector3(s * 2.0, IGR_PRESB + 0.92, zp - 0.15), Vector3(2.2, 0.1, 0.16), madeira, false)
+	luz(alt + Vector3(0, 1.8, 1.2), Color(1.0, 0.7, 0.4), 2.2, 8.0, true, true)
+	# ---- bancos em duas fileiras (corredor no meio)
+	var assento: Array = []; var encosto: Array = []; var lados: Array = []
+	for i in 9:
+		var z := -5.6 + i * 1.3
+		for s in [-1.0, 1.0]:
+			var x: float = s * 1.95
+			assento.append(Vector3(x, 0.45, z)); encosto.append(Vector3(x, 0.78, z + 0.22))
+			for e in [-1.0, 1.0]: lados.append(Vector3(x + e * 1.15, 0.45, z + 0.04))
+			colisao(Vector3(x, 0.5, z + 0.05), Vector3(2.35, 1.0, 0.5))
+	varias(Vector3(2.3, 0.07, 0.42), escura, assento, true)
+	varias(Vector3(2.3, 0.6, 0.06), escura, encosto, true)
+	varias(Vector3(0.08, 0.95, 0.55), escura, lados, true)
+	# ---- púlpito na coluna da esquerda, pia batismal na entrada, nichos de velas, lustres, estandartes
+	var pp := Vector3(-N + 0.9, 0, -4.0)
+	cilindro(pp + Vector3(0, 0.8, 0), 0.18, 1.6, madeira)
+	var pul := cilindro(pp + Vector3(0, 2.05, 0), 0.62, 0.9, escura); (pul.mesh as CylinderMesh).radial_segments = 6
+	(pul.mesh as CylinderMesh).bottom_radius = 0.45
+	var dossel := cilindro(pp + Vector3(0, 4.0, 0), 0.8, 0.14, escura); (dossel.mesh as CylinderMesh).radial_segments = 6
+	for k in 5: bloco(pp + Vector3(0.55 + k * 0.05, 0.16 + k * 0.33, 0.55 + k * 0.22), Vector3(0.6, 0.08, 0.3), madeira, false)
+	var pia := Vector3(-N - 1.6, 0, 8.5)
+	cilindro(pia + Vector3(0, 0.45, 0), 0.22, 0.9, pedra)
+	var bacia := cilindro(pia + Vector3(0, 1.0, 0), 0.6, 0.3, pedra); (bacia.mesh as CylinderMesh).bottom_radius = 0.4
+	cilindro(pia + Vector3(0, 1.14, 0), 0.5, 0.03, cor(Color(0.2, 0.28, 0.3), 0.0, 0.1))
+	colisao(pia + Vector3(0, 0.6, 0), Vector3(1.1, 1.2, 1.1))
+	for nz in [[-W + 0.5, -6.0, 1.0], [W - 0.5, -6.0, -1.0], [-W + 0.5, 2.0, 1.0], [W - 0.5, 4.0, -1.0]]:
+		var base := Vector3(nz[0], 0, nz[1])
+		bloco(base + Vector3(0, 0.45, 0), Vector3(0.7, 0.9, 1.6), pedra)
+		var lista: Array = []
+		for k in 14: lista.append(base + Vector3(randf_range(-0.25, 0.25), 0.9, randf_range(-0.7, 0.7)))
+		velas(lista, 0.14)
+		luz(base + Vector3(nz[2] * 0.6, 1.3, 0), Color(1.0, 0.65, 0.3), 1.3, 5.0, false, true)
+		bloco(base + Vector3(-nz[2] * 0.25, 2.2, 0), Vector3(0.06, 0.8, 0.06), madeira, false, false)   # cruz na parede
+		bloco(base + Vector3(-nz[2] * 0.25, 2.35, 0), Vector3(0.06, 0.06, 0.45), madeira, false, false)
+	var chao: Array = []   # velas no chão perto da entrada
+	for k in 7: chao.append(Vector3(-N - 0.9 + randf_range(-0.3, 0.3), 0.0, 10.4 + randf_range(-0.3, 0.3)))
+	velas(chao, 0.2)
+	for z in [-6.0, -1.0, 4.0]: lustre(Vector3(0, 7.2, z), 0.9, IGR_TOPO - 0.2)
+	for zl in [-4.0, 4.0]:
+		for s in [-1.0, 1.0]: lustre(Vector3(s * (N + W) / 2, 4.6, zl), 0.5, IGR_ARC)
+	estandarte(Vector3(-N + 0.4, 8.0, -6.0), Vector3(1, 0, 0), Color(0.45, 0.07, 0.06), 2.4)
+	estandarte(Vector3(N - 0.4, 8.0, 2.0), Vector3(-1, 0, 0), Color(0.1, 0.16, 0.38), 2.4)
+	for p in [Vector3(W - 0.6, 0, 9.0), Vector3(W - 0.9, 0, -9.5)]: objeto("wooden_stool_01", p, randf() * 90, 1.0, true, true, false)
+	for k in 3: bloco(Vector3(W - 0.7, 0.06 + k * 0.08, 8.2), Vector3(0.35, 0.07, 0.26), cor(Color(0.35 + k * 0.08, 0.18, 0.12)), false, false)   # livros
+	# ---- porta de entrada (de madeira, por dentro) e luz do dia
+	objeto("porta_velha", Vector3(-0.55, 0, D + 0.05), 180, 1.05, false, false)
+	objeto("porta_velha", Vector3(0.55, 0, D + 0.05), 180, 1.05, false, false)
+	bloco(Vector3(0, 3.1, D + 0.1), Vector3(2.1, 1.2, 0.12), escura, false)
+	saida = marca(Vector3(0, 1.0, D - 0.3), "Sair da igreja")
+	entrada = Vector3(0, 0.1, D - 1.5); entrada_yaw = 0.0
+	if dia:
+		var quente := Color(1.0, 0.88, 0.65) if clima == "dia" else Color(1.0, 0.65, 0.4)
+		feixe(Vector3(N + 0.2, 8.2, -6.0), Vector3(-0.8, 0.0, -2.8), 0.5, 1.4, Color(quente, 0.16))
+		feixe(Vector3(N + 0.2, 8.2, 2.0), Vector3(-0.8, 0.0, 5.2), 0.5, 1.4, Color(quente, 0.14))
+		feixe(Vector3(0, 4.5, -D), Vector3(0, IGR_PRESB, -8.2), 0.5, 1.1, Color(quente, 0.12))
+		for z in [-6.0, 2.0]:
+			var sp := SpotLight3D.new(); sp.position = Vector3(N + 0.3, 8.2, z); add_child(sp)
+			sp.look_at(to_global(Vector3(-0.8, 0.0, z + 3.2)), Vector3.UP)
+			sp.light_color = quente; sp.light_energy = 6.0; sp.spot_range = 14.0; sp.spot_angle = 14.0
+			sp.shadow_enabled = Settings.quality != "baixo"
+	else:
+		luz(Vector3(0, 6.0, -6.0), Color(0.45, 0.5, 0.85), 0.6, 12.0)   # luar azulado que entra pelos vitrais
+	lugares = [[Vector3(0, IGR_PRESB + 0.05, -11.2), PI], [Vector3(-5.6, 0.05, -6.4), PI / 2], [Vector3(-5.6, 0.05, -5.3), PI / 2 + 0.2]]
+
+static func _desloca(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
+	var r := PackedVector2Array()
+	for p in pts: r.append(p + d)
+	return r
+
 # ------------------------------------------------------------------ AMBIENTE
 func _ambiente() -> void:
 	var e := Environment.new()
@@ -380,4 +695,8 @@ func _ambiente() -> void:
 	e.fog_enabled = true; e.fog_light_color = Color(0.18, 0.12, 0.08); e.fog_density = 0.012; e.fog_sky_affect = 0.0
 	e.glow_enabled = Settings.quality != "baixo"; e.glow_intensity = 0.6; e.glow_hdr_threshold = 1.2
 	e.adjustment_enabled = true; e.adjustment_saturation = 1.0; e.adjustment_contrast = 1.08
+	if tipo == "igreja":   # pedra cinza, luz fria de dia e quase escuro à noite (só velas e vitrais)
+		e.ambient_light_color = Color(0.4, 0.39, 0.38) if clima in ["dia", "amanhecer", "entardecer"] else Color(0.07, 0.075, 0.1)
+		e.fog_light_color = Color(0.2, 0.18, 0.15) if clima in ["dia", "amanhecer", "entardecer"] else Color(0.04, 0.045, 0.07)
+		e.fog_density = 0.016; e.adjustment_saturation = 0.92
 	ambiente = e

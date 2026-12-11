@@ -39,11 +39,15 @@ var pontos_bruxa: Array = [Vector3(12.5, 0.1, 9.0), Vector3(9.0, 0.1, -8.0), Vec
 ## Portas que dão para dentro: posição da porta (chão), para onde ela olha (rua) e o título da interação.
 const PORTAS := {
 	"taverna": {"porta": Vector3(6.6, 0.0, 14.75), "frente": Vector3(-1, 0, 0), "titulo": "Entrar na taverna"},
+	"igreja": {"porta": Vector3(2.0, 0.45, -13.75), "frente": Vector3(0, 0, 1), "titulo": "Entrar na igreja"},
 }
 ## Quem está lá dentro ("dia" = dia, entardecer e amanhecer; "noite" = noite e maldição).
 const DENTRO := {
 	"taverna": {"dia": ["npc_13", "viking"], "noite": ["npc_13", "viking", "npc_10"]},
+	"igreja": {"dia": ["npc_monge", "npc_5", "npc_6"], "noite": ["npc_monge"]},
 }
+## Música lá dentro ("" = só o ambiente: na igreja, órgão e coro fazem parte do som ambiente).
+const MUSICA_DENTRO := {"taverna": "vilarejo", "igreja": ""}
 const INTERIOR_ORIGEM := Vector3(0, 100, 0)   # interiores ficam longe (acima) do vilarejo: abaixo de -30 o herói "cai no vazio"
 var interiores := {}                     # id -> Interior (montado na primeira visita)
 var dentro: Interior = null
@@ -153,7 +157,8 @@ func entrar(id: String) -> void:
 	_env_fora = ambiente.environment; ambiente.environment = it.ambiente
 	_levar_heroi(it.to_global(it.entrada), it.entrada_yaw)
 	dentro = it
-	Audio.trilha("vilarejo", id)
+	var amb := id + ("_noite" if clima in ["noite", "maldicao"] and ResourceLoader.exists("res://assets/audio/ambiente/%s_noite.ogg" % id) else "")
+	Audio.trilha(MUSICA_DENTRO.get(id, "vilarejo"), amb)
 	await _escurecer(false)
 	_trocando = false
 

@@ -63,6 +63,7 @@ func _run() -> void:
 		"sons": await _sons()
 		"viloes": await _viloes()
 		"interiores": await _interiores()
+		"igreja": await _igreja()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1963,4 +1964,73 @@ func _interiores() -> void:
 	var cam2 := Camera3D.new(); cam2.fov = 62; v.dentro.add_child(cam2); cam2.current = true
 	cam2.position = Vector3(5.6, 1.8, 5.4); cam2.look_at(v.dentro.to_global(Vector3(-2.0, 2.6, -4.0)))
 	await _fisica(0.3); await shot("taverna_noite")
+	main.voltar_menu()
+
+## V.2: igreja por dentro (entrar, Irmão Bento no altar, subir os degraus do altar, sair, vistas e desempenho, noite).
+func _igreja() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+	var h := v.heroi
+	var porta: Node3D = v.get_node("Porta_igreja")
+	var f: Vector3 = Vilarejo.PORTAS.igreja.frente
+	h.spawn(Vilarejo.PORTAS.igreja.porta + f * 1.3 + Vector3(0, 0.1, 0), atan2(f.x, f.z)); await _fisica(0.5)
+	check(v._perto == porta, "na frente da igreja aparece [E] Entrar na igreja (%s)" % (v._titulo(v._perto) if v._perto else "nada"))
+	await shot("igreja_porta_fora")
+	h.vida = 60.0
+	v.interagir(porta); await _fisica(1.2)
+	var it := v.dentro
+	check(it != null and it.tipo == "igreja" and h.global_position.distance_to(it.to_global(it.entrada)) < 1.0, "entrar: o herói aparece dentro da igreja")
+	check(absf(h.vida - 60.0) < 0.1 and h.is_on_floor(), "entrar: vida igual e herói no chão (y %.2f)" % (h.global_position.y - it.global_position.y))
+	var bento: Morador = v.moradores["npc_monge"]
+	check(bento.visible and bento.global_position.distance_to(it.to_global(it.lugares[0][0])) < 0.3, "Irmão Bento está no altar")
+	check(v.moradores["npc_5"].visible and v.moradores["npc_6"].visible, "Henrique e Marta rezam no nicho de velas")
+	await _fisica(0.4); await shot("igreja_heroi")
+	var pior := await _medir("igreja: câmera do herói")
+	# andar pelo corredor até o altar (sobe os degraus)
+	Input.action_press("move_forward"); await _fisica(4.6); Input.action_release("move_forward"); await _fisica(0.3)
+	var rel := it.to_local(h.global_position)
+	check(rel.z < -7.0 and rel.y > Interior.IGR_PRESB - 0.15, "andar pelo corredor e subir os degraus do altar (z %.1f, altura %.2f)" % [rel.z, rel.y])
+	v.interagir(bento); await _fisica(0.3)
+	check(v.conversa.caixa.visible, "conversa com o Irmão Bento abre")
+	await _conversar_ate_fim(v); await _fisica(0.2)
+	# vistas (câmera fixa, sem interface)
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(it.to_global(Vector3(0, 0.1, 0)), 0.0)
+	var cam := Camera3D.new(); cam.fov = 64; it.add_child(cam); cam.current = true
+	var vistas := [["igreja_nave", Vector3(0, 1.7, 11.0), Vector3(0, 4.0, -12.0)], ["igreja_altar", Vector3(1.6, 1.8, -5.0), Vector3(-0.5, 2.0, -11.5)],
+		["igreja_corredor", Vector3(5.6, 1.7, 10.0), Vector3(4.6, 2.4, -10.0)], ["igreja_abobada", Vector3(0, 1.6, 4.0), Vector3(0, 12.0, -6.0)],
+		["igreja_entrada", Vector3(-1.0, 2.2, -7.0), Vector3(0.0, 4.0, 12.0)], ["igreja_pulpito", Vector3(1.5, 1.7, 1.0), Vector3(-3.0, 2.2, -4.0)]]
+	for vs in vistas:
+		cam.position = vs[1]; cam.look_at(it.to_global(vs[2]))
+		await _fisica(0.3); await shot(vs[0])
+		var mm := await _medir(vs[0])
+		pior = Vector2i(maxi(pior.x, mm.x), maxi(pior.y, mm.y))
+	cam.queue_free(); v.hud.set_meta("mostrar", true); h.visible = true
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho na igreja (%s): pior %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	# sair
+	h.spawn(it.to_global(it.entrada), PI); await _fisica(0.3); h.vida = 60.0   # (conversar com o Irmão Bento cura)
+	check(v._perto == it.saida, "perto da porta aparece [E] Sair da igreja")
+	v.interagir(it.saida); await _fisica(1.2)
+	check(v.dentro == null and h.global_position.distance_to(Vilarejo.PORTAS.igreja.porta) < 2.2, "sair: o herói volta para a frente da igreja")
+	check(not it.visible and absf(h.vida - 60.0) < 0.1, "a igreja some e a vida continua igual (visível %s, vida %.0f)" % [it.visible, h.vida])
+	# entrar na taverna depois da igreja também funciona (dois interiores)
+	h.spawn(Vilarejo.PORTAS.taverna.porta + Vilarejo.PORTAS.taverna.frente * 1.3 + Vector3(0, 0.1, 0), 0.0); await _fisica(0.3)
+	v.interagir(v.get_node("Porta_taverna")); await _fisica(1.2)
+	check(v.dentro != null and v.dentro.tipo == "taverna" and not it.visible, "depois da igreja, a taverna abre normalmente")
+	v.interagir(v.dentro.saida); await _fisica(1.2)
+	# à noite: só o Irmão Bento, à luz de velas
+	Missoes.estado["floresta"] = "concluida"; Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.6)
+	h = v.heroi
+	h.spawn(Vilarejo.PORTAS.igreja.porta + f * 1.3 + Vector3(0, 0.1, 0), atan2(f.x, f.z)); await _fisica(0.3)
+	v.interagir(v.get_node("Porta_igreja")); await _fisica(1.2)
+	check(v.dentro != null and v.dentro.tipo == "igreja" and v.moradores["npc_monge"].visible, "à noite dá para entrar e o Irmão Bento está lá")
+	check(v.criaturas.all(func(c): return c.process_mode == Node.PROCESS_MODE_DISABLED), "o padre e o vampiro ficam parados lá fora")
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(v.dentro.to_global(Vector3(0, 0.1, 0)), 0.0)
+	var cam2 := Camera3D.new(); cam2.fov = 64; v.dentro.add_child(cam2); cam2.current = true
+	cam2.position = Vector3(0, 1.7, 11.0); cam2.look_at(v.dentro.to_global(Vector3(0, 4.0, -12.0)))
+	await _fisica(0.3); await shot("igreja_noite")
+	var mn := await _medir("igreja_noite")
+	check(mn.x <= lim.x and mn.y <= lim.y, "desempenho à noite: %d chamadas, %d mil primitivas" % [mn.x, mn.y / 1000])
 	main.voltar_menu()

@@ -31,7 +31,7 @@ const LISTA := [
 		"pos": Vector3(-0.3, 0, 1.4), "rot": -120.0,
 		"falas": {"dia": ["Não chegue perto da jaula sem um guarda.", "O homem lá dentro não é mais o mesmo desde que voltou da expedição."]}},
 	{"id": "npc_monge", "nome": "Irmão Bento", "papel": "monge da igreja", "anda": false,
-		"pos": Vector3(2.0, 0, -12.6), "rot": 0.0, "missao": "floresta",
+		"pos": Vector3(-0.3, 0, -12.0), "rot": 0.0, "missao": "floresta",
 		"fala_missao": ["O Druida da floresta foi o primeiro a cair. Liberte a floresta, e a maldição perde força.",
 			"Leve a lanterna sempre cheia. Lá dentro, a escuridão tem dentes."],
 		"falas": {"dia": [
