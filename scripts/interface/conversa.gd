@@ -81,6 +81,7 @@ func falar(nome: String, linhas: Array, ao_fim := Callable()) -> void:
 
 func _mostrar_linha() -> void:
 	rotulo_texto.text = _linhas[_i]; _letras = 0.0; rotulo_texto.visible_characters = 0
+	Audio.falar(_linhas[_i])   # dublagem (Prompt 7.2)
 
 func _avancar() -> void:
 	if rotulo_texto.visible_characters < rotulo_texto.text.length() and rotulo_texto.visible_characters >= 0:
@@ -88,6 +89,7 @@ func _avancar() -> void:
 	_i += 1
 	if _i < _linhas.size(): _mostrar_linha(); return
 	caixa.visible = false
+	Audio.parar_voz()
 	if heroi: heroi.congelado = false
 	var f := _ao_fim; _ao_fim = Callable()
 	fechou_ms = Time.get_ticks_msec()

@@ -59,6 +59,7 @@ func _run() -> void:
 		"piramide_feiticeiro": await _piramide_feiticeiro()
 		"piramide_anubis": await _piramide_anubis()
 		"cenas": await _cenas()
+		"vozes": await _vozes()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1703,3 +1704,54 @@ func _cenas() -> void:
 	check(_pior_cena.x <= lim.x and _pior_cena.y <= lim.y, "desempenho nas cenas (%s): pior %d chamadas, %d mil primitivas" % [Settings.quality, _pior_cena.x, _pior_cena.y / 1000])
 	main.voltar_menu(); await _fisica(0.3)
 	check(Audio.tocando_musica() != null, "música do tema toca no menu")
+
+
+## Dublagem (Prompt 7.2): toda fala de morador, da Lira e dos chefes tem gravação; a conversa e a cena tocam a voz;
+## a música abaixa enquanto alguém fala.
+func _vozes() -> void:
+	var faltam: Array = []
+	var total := 0
+	var textos: Array = []
+	for d in MoradoresData.LISTA:
+		for k in d.falas: textos.append_array(d.falas[k])
+		textos.append_array(d.get("fala_missao", []))
+	for id in MoradoresData.FALAS_CLIMA:
+		for k in MoradoresData.FALAS_CLIMA[id]: textos.append_array(MoradoresData.FALAS_CLIMA[id][k])
+	for t in Cinematica.CHEFES:
+		var c: Dictionary = Cinematica.CHEFES[t]
+		if c.has("fala"): textos.append(c.fala)
+		if c.has("queda"): textos.append(c.queda)
+	for t in textos:
+		if not (t as String).strip_edges().trim_prefix(".").is_empty() and t != "...":
+			total += 1
+			if not ResourceLoader.exists(Audio.PASTA_VOZES % (t as String).md5_text()): faltam.append(t)
+	check(faltam.is_empty(), "todas as %d falas de moradores e chefes têm voz (faltam %d: %s)" % [total, faltam.size(), str(faltam.slice(0, 3))])
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/vozes/vozes.json"))
+	var ruins := 0; var dur := 0.0
+	for ch in man:
+		var st: AudioStream = load(Audio.PASTA_VOZES % ch)
+		if st == null or st.get_length() < 0.6: ruins += 1
+		else: dur += st.get_length()
+	check(ruins == 0, "%d gravações carregam no Godot (%.0f s de fala no total)" % [man.size(), dur])
+	# conversa no vilarejo toca a voz do morador
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6"); await _fisica(0.5)
+	var bento: Morador = v.moradores["npc_monge"]
+	v.heroi.spawn(bento.global_position + Vector3(0, 0.1, 1.5), 0.0); await _fisica(0.4)
+	v.interagir(bento); await _fisica(0.3)
+	check(v.conversa.caixa.visible and Audio.falando(), "falar com o Irmão Bento toca a voz dele")
+	await _conversar_ate_fim(v); await _fisica(0.2)
+	check(not Audio.falando(), "a voz para quando a conversa fecha")
+	# cena de abertura: a narração é falada e a tomada espera a fala acabar
+	Missoes.reiniciar()
+	Cinematica.desligada = false
+	v = main.iniciar_vilarejo("guerreiro_6", "dia", "sul", true); await _fisica(0.5)
+	var c: Cinematica = v.cena
+	check(c != null and Audio.falando(), "a narração da abertura é falada")
+	if c:
+		var st: AudioStream = Audio._voice.stream
+		check(st and c._dur >= st.get_length(), "a tomada dura o tempo da fala (%.1f s ≥ %.1f s)" % [c._dur, st.get_length() if st else 0.0])
+		c.pular(); await _fisica(1.0)
+	Cinematica.desligada = true
+	main.voltar_menu()

@@ -1,0 +1,562 @@
+{
+ "6c789257eb3f1eedfb4858c446701c65": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Então você é o forasteiro que veio pela estrada do sul. Chegou numa hora difícil."
+ },
+ "49f4f0ad2c2f753c833cc2409a6b7409": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Desde que a expedição voltou daquele túmulo, coisas estranhas rondam o vilarejo à noite."
+ },
+ "cc8eecd3211bc81a190b6291e53b2690": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Antes de mandar alguém para a floresta, quero ver como você luta."
+ },
+ "7052d48f2e64cce3314571882e8a1457": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Dois saqueadores foram pegos roubando a feira. Estão presos no campo de treino, depois da taverna. Enfrente-os — sem matar."
+ },
+ "472c913aa15b64cefc42f8fc7f07ee06": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Vá ao campo de treino, depois da taverna, a sudeste. Mostre do que é capaz."
+ },
+ "cc19f11101f3d03dea459feb0e9fe1bf": {
+  "quem": "Guarda Tomé",
+  "texto": "Portão sul, tudo calmo."
+ },
+ "c266d04661f03f5003c12c2a5161f8f5": {
+  "quem": "Guarda Tomé",
+  "texto": "Calmo demais, se quer saber. Nem os corvos cantam mais."
+ },
+ "6cf8e0ff867dbca5982e74fe7f5bb9ff": {
+  "quem": "Guarda Martim",
+  "texto": "A maldição? Dizem que começou quando abriram o túmulo do deserto."
+ },
+ "befb28daf6f850841b7be3e59412c78e": {
+  "quem": "Guarda Martim",
+  "texto": "Um feiticeiro sem cabeça guarda aquele lugar. E algo pior dorme no trono, lá dentro."
+ },
+ "87830c80cd42cb38d19f9e1f7cb27143": {
+  "quem": "Guarda Martim",
+  "texto": "Aqui no vilarejo ainda estamos seguros. De dia, pelo menos."
+ },
+ "a6ed57cf2f19ff8e652cbaf970aa6451": {
+  "quem": "Guarda Duarte",
+  "texto": "Eu e a Inês patrulhamos a praça e a jaula do prisioneiro."
+ },
+ "0ab963c6d5ae3338dfa09f83e34beb88": {
+  "quem": "Guarda Duarte",
+  "texto": "Se precisar de trabalho, olhe o quadro de avisos perto do poço."
+ },
+ "c84bf1f13d2bdfaa55e85b29313020de": {
+  "quem": "Guarda Inês",
+  "texto": "Não chegue perto da jaula sem um guarda."
+ },
+ "e261a8e1b24dc99ae332deab0c5eb9f2": {
+  "quem": "Guarda Inês",
+  "texto": "O homem lá dentro não é mais o mesmo desde que voltou da expedição."
+ },
+ "ef0f0ab697ac931c18b8ffda1e40d533": {
+  "quem": "Irmão Bento",
+  "texto": "O Druida da floresta foi o primeiro a cair. Liberte a floresta, e a maldição perde força."
+ },
+ "a418e689231f27b30e4b73d407fcbaac": {
+  "quem": "Irmão Bento",
+  "texto": "Leve a lanterna sempre cheia. Lá dentro, a escuridão tem dentes."
+ },
+ "67b80e2e57687908fc66f42ba8202cb5": {
+  "quem": "Irmão Bento",
+  "texto": "Que a luz te acompanhe, viajante."
+ },
+ "bc1adf630907e6a336565c6ff6aef760": {
+  "quem": "Irmão Bento",
+  "texto": "Há muito tempo, um feiticeiro serviu ao senhor dos mortos do deserto. Perdeu a cabeça — e a alma — nesse serviço."
+ },
+ "5fd91c63765db31588ceb70e8b92853e": {
+  "quem": "Irmão Bento",
+  "texto": "Quando a expedição abriu o túmulo, acordou os dois. A maldição se espalha a partir da floresta."
+ },
+ "3a91431164c03b636c9cf1e29025a254": {
+  "quem": "Irmão Bento",
+  "texto": "Se o capitão confiar em você, volte aqui. Precisarei de alguém corajoso para ir até o Druida."
+ },
+ "d9c25c1557eff9d317547830a8249e82": {
+  "quem": "Dona Clara",
+  "texto": "Bem-vindo à Taverna do Poço! Sopa quente cura qualquer cansaço."
+ },
+ "7cfadf5b0e57005a44968dfef3c8b6fb": {
+  "quem": "Dona Clara",
+  "texto": "Meu marido, o Gaspar, é o coveiro. Anda trabalhando demais lá no cemitério, atrás da igreja."
+ },
+ "dda1e896040132cf493dad83974bc951": {
+  "quem": "Dona Clara",
+  "texto": "Boatos? Dizem que um nobre estrangeiro anda fazendo perguntas pelo vilarejo à noite..."
+ },
+ "9f8498203f0ab1734458e7f044a973b0": {
+  "quem": "Gaspar",
+  "texto": "Mais uma cova esta semana. Ninguém sabe do que o velho Abel morreu."
+ },
+ "3cd9029f1ca59d429b41ad29a9b1cbd6": {
+  "quem": "Gaspar",
+  "texto": "Tenho a chave do cemitério. Por enquanto, ninguém precisa entrar lá."
+ },
+ "ea94d2f35b90e591219a07f030ac1bc8": {
+  "quem": "Gaspar",
+  "texto": "A Clara se preocupa comigo. Diga a ela que volto antes de escurecer."
+ },
+ "94efcd0d72d7d1f475887017d558fada": {
+  "quem": "Ragnar",
+  "texto": "Eu estava lá. Na pirâmide. Vi os mortos se levantarem com um gesto daquele... daquela coisa com cabeça de chacal."
+ },
+ "2794b39619eb795e9a1ba95cae2dffde": {
+  "quem": "Ragnar",
+  "texto": "Dica de quem sobreviveu: não lute com tudo. Às vezes, correr é a melhor arma."
+ },
+ "105f519b8809674e8523d50a8c980f4b": {
+  "quem": "Ragnar",
+  "texto": "E nunca, nunca deixe sua lanterna apagar."
+ },
+ "28a73ac7852b212c8124aede1d6dda6c": {
+  "quem": "Sir Aurélio",
+  "texto": "A estrada do deserto começa na placa ao lado da trilha da floresta."
+ },
+ "641e075f589db3e8f2847c053aaf0d7e": {
+  "quem": "Sir Aurélio",
+  "texto": "O exército dele acampou na frente da pirâmide. E cuidado com o gigante de fogo: ninguém vence aquilo. Passe escondido."
+ },
+ "b2994e3f5944f5e371ace4589cc78b0e": {
+  "quem": "Sir Aurélio",
+  "texto": "Fui eu quem liderou a expedição. Fui eu quem mandou abrir aquela porta."
+ },
+ "195fef1093b16ac76aea3c0c0cae0f7f": {
+  "quem": "Sir Aurélio",
+  "texto": "Queríamos ouro. Trouxemos uma maldição."
+ },
+ "fe11dcb42e154bbf115f358cf942a936": {
+  "quem": "Sir Aurélio",
+  "texto": "Se você vai mesmo atrás do Feiticeiro, leve meus mapas. Um dia vou ter coragem de ir junto."
+ },
+ "00448b831efe79e809df050f14caa59c": {
+  "quem": "Mestre Ferro",
+  "texto": "Essa espada aí é de lata! Com ela você não corta nem manteiga."
+ },
+ "64481c64dc50a04012b06676d3c055a1": {
+  "quem": "Mestre Ferro",
+  "texto": "Traga-me ferro antigo — dizem que há armaduras velhas na floresta — e eu forjo algo decente."
+ },
+ "e1b9e1b393694e4f3cbf5f5fbf24864a": {
+  "quem": "Mestre Ferro",
+  "texto": "Ferro antigo. Na floresta. Não esqueça."
+ },
+ "3111548ad9b03500ce47b77a6b6d48d6": {
+  "quem": "Prisioneiro",
+  "texto": "Ele... me chama... do deserto..."
+ },
+ "8c2dfc172056add8b7f0e7334479efff": {
+  "quem": "Prisioneiro",
+  "texto": "Não abram... a porta..."
+ },
+ "dbe432e7c84644f06e94e4b8ce6c8a8c": {
+  "quem": "Seu Joaquim",
+  "texto": "Lá do moinho, no alto do morro, eu vejo a floresta inteira."
+ },
+ "2189a87d3a6696d95b682a42bb1d2cd5": {
+  "quem": "Seu Joaquim",
+  "texto": "Toda noite a neblina avança um pouco mais. Já chegou no riacho."
+ },
+ "14261bf15fb2bf90d105e8cd865d3f80": {
+  "quem": "Lucas",
+  "texto": "A cabana fica além do pântano. Siga a placa ao lado da trilha da floresta."
+ },
+ "ce7faff96e76cbeee974d37b90393f71": {
+  "quem": "Lucas",
+  "texto": "Traga a Ana de volta. Por favor."
+ },
+ "a863958ff4c30f95bdc7dfbcb9faf001": {
+  "quem": "Lucas",
+  "texto": "Eu e a Ana vamos casar na primavera!"
+ },
+ "e9c26a95d859f2bc2a7be68fd7ca40ed": {
+  "quem": "Lucas",
+  "texto": "Se a maldição deixar, né."
+ },
+ "28d99d4d310cb5712d18d1f5d7e6c38a": {
+  "quem": "Ana",
+  "texto": "O Lucas fala do casamento o tempo todo."
+ },
+ "6aa00699aa64b0a7d53aaaf2cf3ff71d": {
+  "quem": "Ana",
+  "texto": "Às vezes sonho com uma mulher de branco me chamando da floresta..."
+ },
+ "abcb142d7ca5eb72bbb495b9cee6ae9a": {
+  "quem": "Dona Rosa",
+  "texto": "Pão fresquinho! O Pedro está na barraca, fale com ele."
+ },
+ "da2f8f387aefd6dfcfdfeb9757909584": {
+  "quem": "Dona Rosa",
+  "texto": "Farinha está acabando. O moinho trabalha pouco com esse medo todo."
+ },
+ "440d55946c4cd609cba34cad0e3e2a6a": {
+  "quem": "Pedro",
+  "texto": "Pão, queijo e maçãs! Tudo da fazenda do Tiago e do Davi."
+ },
+ "b6dc4b7987690e13ec5892344795943f": {
+  "quem": "Pedro",
+  "texto": "A Rosa faz o melhor pão de três vilarejos."
+ },
+ "86e6434f59e80b531ad6cc72f6b04528": {
+  "quem": "Henrique",
+  "texto": "Moramos perto do cemitério. Fomos os primeiros a ver a neblina verde."
+ },
+ "03a0ddf5fa3c1c19ad2bc6ef317419ff": {
+  "quem": "Henrique",
+  "texto": "Desde então, a Marta não dorme direito."
+ },
+ "f5bab83c4bc9bbadb6468e3996633b1e": {
+  "quem": "Marta",
+  "texto": "Ouvi passos no cemitério. De gente que não respira."
+ },
+ "cd4707cbd85a34de5fa5fb008d695b24": {
+  "quem": "Marta",
+  "texto": "O Irmão Bento diz que é só o vento. Não é."
+ },
+ "3c65564754b18023a9e9b1e6c9c386fd": {
+  "quem": "Davi",
+  "texto": "A fazenda fica logo na saída do vilarejo."
+ },
+ "38156b1a643ad8c648249fe561dd4650": {
+  "quem": "Davi",
+  "texto": "As vacas não querem pastar perto da floresta. Bicho sente as coisas."
+ },
+ "ee679580b56cc636f5ec19437e3f7b9d": {
+  "quem": "Tiago",
+  "texto": "Levo recados entre os vilarejos. Ou levava."
+ },
+ "9dd93b67cea09abc6735eb83a2ce3969": {
+  "quem": "Tiago",
+  "texto": "A estrada da floresta virou caminho de ninguém."
+ },
+ "fb0bb302b7f51d38cf28f29212cfec43": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Você voltou da floresta! Mas olhe em volta... a neblina veio junto."
+ },
+ "2ad34b2ef5c5ab5ae9bdbb45b66879dc": {
+  "quem": "Capitão Rodrigo",
+  "texto": "A filha do velho Abel, a Ana, sumiu ontem à tarde. O Lucas está desesperado."
+ },
+ "a84cd016d7840a3c16dac567633941ed": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Fique perto das luzes. Os mortos andam pelo cemitério."
+ },
+ "340fa67a2b614a7256ac631065534573": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Meus guardas não dão conta. O vilarejo depende de você agora."
+ },
+ "6af4f27d0118ff92b66767cb37bfa231": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Este é o fim, se você falhar."
+ },
+ "2aca9ffd5c1855855b2c106c6a62803b": {
+  "quem": "Capitão Rodrigo",
+  "texto": "Vá à pirâmide. Nós seguramos o portão o quanto der."
+ },
+ "a608ce19f65ddb703358523fef0d9888": {
+  "quem": "Irmão Bento",
+  "texto": "A floresta respira de novo, mas o mal mudou de casa."
+ },
+ "6ba17d27213133daccffc77dcae5d703": {
+  "quem": "Irmão Bento",
+  "texto": "Há uma cabana abandonada além do pântano. A Bruxa guarda lá o que roubou do túmulo."
+ },
+ "fe0eb025c28647be37512b5e868ccd33": {
+  "quem": "Irmão Bento",
+  "texto": "Os moradores estão dentro da igreja comigo. Aqui eles ficam a salvo."
+ },
+ "f3c8c80bf16fef612a44334fb86ffd3d": {
+  "quem": "Irmão Bento",
+  "texto": "O padre... o nosso velho padre... não é mais o mesmo. Cuidado se o vir."
+ },
+ "096ccda361f82467934a1966a40e6359": {
+  "quem": "Irmão Bento",
+  "texto": "Rezo por você. Vá, e traga a luz de volta."
+ },
+ "7631b3879d3e7c7ba4919a09ca0f3f45": {
+  "quem": "Lucas",
+  "texto": "A Ana sumiu! Ela falava de uma mulher de branco na floresta..."
+ },
+ "92bcef8acd2325bc06dabb48c21a0b6d": {
+  "quem": "Lucas",
+  "texto": "Por favor, se encontrar a Ana, traga ela de volta."
+ },
+ "bbdc57eb941b643a404ebf856dc2a5ed": {
+  "quem": "Lucas",
+  "texto": "Procurei a Ana a noite inteira. Ouvi alguém cantando perto da cabana."
+ },
+ "74a27d90b73f9a95624ac27c80f85363": {
+  "quem": "Lucas",
+  "texto": "Não desisto dela."
+ },
+ "198577956674be1abe972743cbc8c364": {
+  "quem": "Lucas",
+  "texto": "Você trouxe a Ana de volta! Não tenho como pagar isso."
+ },
+ "b94d7b823ea0fa912d173ca0d101316c": {
+  "quem": "Lucas",
+  "texto": "Fique com isto no coração: aqui você sempre terá amigos."
+ },
+ "937f81e24c2cc580744e8aa7780c18d8": {
+  "quem": "Ana",
+  "texto": "A Bruxa falava de um Feiticeiro sem cabeça e de uma pirâmide no deserto."
+ },
+ "6fd27ee5c0dc702b83a4dc59f277b878": {
+  "quem": "Ana",
+  "texto": "Obrigada por me salvar. Tome cuidado lá."
+ },
+ "12da01de5f37c426c070e8b6372b7d6a": {
+  "quem": "Dona Clara",
+  "texto": "Gaspar não voltou do cemitério. Já devia ter chegado..."
+ },
+ "aca17fe545bef7b8aae80b423ae27ad7": {
+  "quem": "Dona Clara",
+  "texto": "Fecho a taverna cedo hoje. Ninguém quer ficar na rua."
+ },
+ "291bc649ca092271462295e4b83d5a53": {
+  "quem": "Dona Clara",
+  "texto": "Fique um pouco, aqui tem fogo e sopa."
+ },
+ "eb9c4975b41c570ab61f3d77dd25a42c": {
+  "quem": "Dona Clara",
+  "texto": "Lá fora... ouvi arranhões na porta."
+ },
+ "1edc2e18c615c105f65056debdce157a": {
+  "quem": "Guarda Martim",
+  "texto": "A neblina chegou ao portão norte. Ontem não estava aqui."
+ },
+ "d6c2d7cd408b5bca06e0c958f0f6c222": {
+  "quem": "Guarda Martim",
+  "texto": "Zumbis no cemitério. Antes eram nossos vizinhos."
+ },
+ "27607b6dcb4aa580f6d8e80e331a1bcd": {
+  "quem": "Guarda Martim",
+  "texto": "Está tudo verde... até o ar tem gosto de túmulo."
+ },
+ "b4885ae766649dda5bea06d35783265e": {
+  "quem": "Ragnar",
+  "texto": "Eu avisei. Isso só começou."
+ },
+ "7a2f81be26a4d7a88eccf51e2c402a25": {
+  "quem": "Ragnar",
+  "texto": "Mantenha a lanterna cheia. A noite vem aí."
+ },
+ "22250ee8fd3bccfdd7bfe4939b6792bd": {
+  "quem": "Ragnar",
+  "texto": "Vi um nobre de capa vermelha perto da igreja. Ninguém viaja à noite assim por acaso."
+ },
+ "f2b85a847b8100396fceaacc99412c8a": {
+  "quem": "Narrador",
+  "texto": "O sol nasce sobre o vilarejo pela primeira vez em muito tempo."
+ },
+ "33f3e9f0bd54762d18099bf075d9877e": {
+  "quem": "Narrador",
+  "texto": "Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. A maldição acabou."
+ },
+ "ab15c5ae9c67587795f70e36d1ec2b8a": {
+  "quem": "Narrador",
+  "texto": "Os moradores saem das casas. Alguém toca o sino da igreja."
+ },
+ "15ca86cea9472b18a450b34dc1e98dc9": {
+  "quem": "Narrador",
+  "texto": "Obrigado por jogar Ghosts and Creatures!"
+ },
+ "1a77edfb50014dc6ff8b455725445773": {
+  "quem": "Narrador",
+  "texto": "\"Floresta — não entre depois do anoitecer.\""
+ },
+ "1d8eb374ae624dc95e3054f0d9150c0f": {
+  "quem": "Narrador",
+  "texto": "Melhor falar com o Irmão Bento antes de seguir por aqui."
+ },
+ "92bb209fd341972b51322d8a380e53e8": {
+  "quem": "Narrador",
+  "texto": "\"Cabana — pelo pântano.\" Alguém riscou embaixo: NÃO VÁ."
+ },
+ "f8bbd4ede202b36b35d161c938d6d943": {
+  "quem": "Narrador",
+  "texto": "Sem um motivo, melhor não seguir por aqui."
+ },
+ "121dc23eb6b31941d80055c8ba2429af": {
+  "quem": "Narrador",
+  "texto": "\"Deserto — três dias de caminhada.\" Embaixo, um desenho de uma pirâmide."
+ },
+ "a98ef56362f5857508d77c2a76e72862": {
+  "quem": "Narrador",
+  "texto": "Sir Aurélio, o líder da expedição, sabe o caminho. Fale com ele antes."
+ },
+ "b08f6ac8469421c9428f6e3669860695": {
+  "quem": "Narrador",
+  "texto": "Há séculos, Anúbis, o senhor dos mortos, foi selado no fundo de uma pirâmide, além da floresta."
+ },
+ "618d4404402b1c553d9ff3c99e4e0f90": {
+  "quem": "Narrador",
+  "texto": "Um feiticeiro que buscava a imortalidade perdeu a cabeça... e, em troca de uma nova vida, virou servo de Anúbis."
+ },
+ "f29ab806c110866d4a2b5f16daf221f6": {
+  "quem": "Narrador",
+  "texto": "Quando uma expedição abriu o túmulo por engano, o Feiticeiro sem Cabeça foi libertado. E a maldição começou a se espalhar."
+ },
+ "fa267ade38609d00144d7f47b14d94d7": {
+  "quem": "Narrador",
+  "texto": "Na beira da floresta, um vilarejo ainda tranquilo não sabe o que está por vir."
+ },
+ "a605744ec56e379492975d0574f237b7": {
+  "quem": "Narrador",
+  "texto": "Você chega pela estrada do sul. Os moradores têm histórias para contar... e pedidos de ajuda."
+ },
+ "af8667fccfd83954d6b796c3ffd273a1": {
+  "quem": "Narrador",
+  "texto": "Converse com os moradores e leia o quadro de avisos, ao lado do poço. O Capitão Rodrigo espera logo na entrada."
+ },
+ "7652992c0586c6108dbc75ba0c9d652e": {
+  "quem": "Narrador",
+  "texto": "O Druida caiu. Mas, quando você volta da floresta, o sol já está baixo e a primeira neblina desce dos morros."
+ },
+ "60d2950ba3aff895ca52599bcb586aae": {
+  "quem": "Lucas",
+  "texto": "Você voltou! A Ana sumiu ontem à tarde... Ela falava de uma mulher de branco na floresta. Por favor, me ajude!"
+ },
+ "4ec6dc8f643be421ff5d1331ba6259a4": {
+  "quem": "Narrador",
+  "texto": "Os moradores trancam as portas mais cedo. Fale com o Lucas e veja o quadro de avisos: há uma cabana além do pântano."
+ },
+ "8729cd618c07a6a225fec297a5011070": {
+  "quem": "Narrador",
+  "texto": "É noite quando você volta da cabana com a Ana. Só as janelas acesas seguram o escuro."
+ },
+ "1ea29785bef7e8f994a99875dabee084": {
+  "quem": "Lucas",
+  "texto": "Ana! Você está viva! Eu procurei por você a noite inteira..."
+ },
+ "624f13ac91a28a05456f04fde9a5cbec": {
+  "quem": "Ana",
+  "texto": "A Bruxa falava de um Feiticeiro sem cabeça... e de uma pirâmide no deserto. Ele está juntando poder para acordar alguém."
+ },
+ "20a5092b3277641e953fa35a632bd70a": {
+  "quem": "Narrador",
+  "texto": "Sir Aurélio, o líder da expedição que abriu o túmulo, conhece o caminho da pirâmide. Ele espera por você no vilarejo."
+ },
+ "041c25b35c03aab0605926ab72db7479": {
+  "quem": "Narrador",
+  "texto": "Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. O sino da igreja toca de novo."
+ },
+ "eb3c80274f0865f38ed7c753e50903f2": {
+  "quem": "Narrador",
+  "texto": "Os moradores saem das casas e se juntam na praça. A maldição acabou."
+ },
+ "15e69510489a60344e93e32ae3f1bff7": {
+  "quem": "Sir Aurélio",
+  "texto": "Você fez o que a minha expedição não conseguiu. Este vilarejo deve a vida a você."
+ },
+ "e4409330e8c7257a1de16dc0222d1e16": {
+  "quem": "Ana",
+  "texto": "Vamos nos casar na primavera. E você vai ser o convidado de honra!"
+ },
+ "24ce408d40cabfd0f5c912371c4e33c8": {
+  "quem": "Irmão Bento",
+  "texto": "Enquanto houver quem enfrente o escuro, a luz sempre volta."
+ },
+ "77801966ecf1c0f30a4e0cbd04efa2e7": {
+  "quem": "Ana",
+  "texto": "Você... você me achou! A Bruxa me levou da floresta, disse que eu seria a noiva dela no túmulo."
+ },
+ "85dabb2cb251f2474d9fd8f9cc474ac0": {
+  "quem": "Ana",
+  "texto": "Ela falava de um Feiticeiro sem cabeça... e de uma pirâmide no deserto. O mal vem de lá."
+ },
+ "258f1ccad69c709453ad38c5d4504d40": {
+  "quem": "Ana",
+  "texto": "Me leve para casa, por favor. O Lucas deve estar desesperado."
+ },
+ "cc2544650831254ded8f6ae0d85ab127": {
+  "quem": "Lira",
+  "texto": "A floresta respira de novo... Obrigada! Volte ao vilarejo: o Irmão Bento precisa saber."
+ },
+ "db2a52a2075e41d2bf784aa524860fed": {
+  "quem": "Lira",
+  "texto": "Sou Lira. A floresta é perigosa à noite... fique na trilha, eu ilumino o caminho."
+ },
+ "89405ff454c3e273f31073a7f0067032": {
+  "quem": "Lira",
+  "texto": "Se você parar e ficar perdido, eu voo na frente e mostro por onde seguir."
+ },
+ "54f6b2955ac87ee9b753acfbe121cc1a": {
+  "quem": "Lira",
+  "texto": "Duendes! Andam em bando: se acordar um, acorda todos."
+ },
+ "650b15f9d2afa1c3a557d04b73d3de20": {
+  "quem": "Lira",
+  "texto": "Lute com as costas livres e esquive quando eles erguerem a arma."
+ },
+ "a6096bcf65abdf6e9a2bd13532256907": {
+  "quem": "Lira",
+  "texto": "O troll guarda a ponte. É forte e lento: espere o golpe passar e ataque depois."
+ },
+ "e317d547bc199055c56fe7a262484eed": {
+  "quem": "Lira",
+  "texto": "Não dá para atravessar o riacho de outro jeito."
+ },
+ "b856011d9cfaf631cdc0196d8a8abae3": {
+  "quem": "Lira",
+  "texto": "Cuidado com o gigante que ronda aqui. Ele não pode ser vencido!"
+ },
+ "92fd341fa04c964e234e27e0dcfd5f5f": {
+  "quem": "Lira",
+  "texto": "Se ele vir você, corra para o norte até ele desistir."
+ },
+ "5f05d39f8ebfdadbd59e0809adc8802e": {
+  "quem": "Lira",
+  "texto": "O ninho das aranhas fica a leste. A rainha chama as filhas quando se machuca."
+ },
+ "0c54ca55981d6dabd0a66a316a3b4ab4": {
+  "quem": "Lira",
+  "texto": "O Druida está logo à frente. Sinto a magia escura dele daqui..."
+ },
+ "4833f60afa929dd4b110f424ee94dd6d": {
+  "quem": "Lira",
+  "texto": "Lira: Você conseguiu! A maldição do Druida se quebrou. Vamos voltar ao vilarejo."
+ },
+ "bb94af323921dfe1cb4aeec26c87bd2a": {
+  "quem": "Lira",
+  "texto": "Lira: Corra! Esse gigante não pode ser vencido!"
+ },
+ "ebb2131c988eb2956f271fb22d3eae37": {
+  "quem": "Druida Corrompido",
+  "texto": "A floresta era minha para proteger... agora ela serve ao Feiticeiro. E você vai virar raiz!"
+ },
+ "599a7e640f3a948ace4eb87fdb26c23f": {
+  "quem": "Narrador",
+  "texto": "As raízes secam. A floresta respira de novo."
+ },
+ "033324f200ea98ef5e3ee0f042c49120": {
+  "quem": "A Bruxa",
+  "texto": "Uma visita! Faz tanto tempo... A menina fica comigo. E você fica no porão para sempre."
+ },
+ "426a8ec40d08e26e777e114f960a9e5b": {
+  "quem": "Narrador",
+  "texto": "A Bruxa se desfaz numa fumaça roxa. O porão fica em silêncio."
+ },
+ "ee3b885625fff83831a693b4c78e7c3c": {
+  "quem": "Feiticeiro sem Cabeça",
+  "texto": "Você veio até aqui para morrer aos pés do meu mestre!"
+ },
+ "12fa8f6c73a54140d647e41b28628192": {
+  "quem": "Narrador",
+  "texto": "O corpo sem cabeça desaba. O selo verde começa a rachar."
+ },
+ "56b90008f708303054112766e1a1a7d0": {
+  "quem": "Anúbis",
+  "texto": "Mortal... você atravessou o meu túmulo. Agora vai ficar nele para sempre."
+ },
+ "357f93f7064ae37ff49938e166a2262b": {
+  "quem": "Narrador",
+  "texto": "Anúbis cai de joelhos. A pirâmide inteira treme."
+ }
+}

@@ -39,7 +39,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **6.1** `elfa_4` (arqueira) e `Elfo` (mago). ✅ **6.2** os outros 6, cada um com ataque e poder próprios. ✅ (Bloco 6 completo)
 
 ## Bloco 7 — História, cenas e som
-- **7.1** Cenas (abertura, voltas ao vilarejo, chefes, final). ✅ **7.2** Dublagem local (Kokoro) de todas as falas.
+- **7.1** Cenas (abertura, voltas ao vilarejo, chefes, final). ✅ **7.2** Dublagem local (Kokoro) de todas as falas. ✅
 - **7.3** Músicas, ambiente por fase e efeitos (CC0).
 
 ## Bloco 8 — Acabamento e entrega

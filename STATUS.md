@@ -209,9 +209,20 @@
   escolha, vilarejo, moradores, treino, controle, floresta_druida, floresta_especiais, cabana_bruxa,
   piramide_feiticeiro e piramide_anubis passaram de novo. Capturas: `docs/capturas/cenas/cenas_7.1.jpg`.
 
+- 2026-12-11 — **Prompt 7.2**: dublagem local de todas as falas com o **Kokoro** (kokoro-onnx, só processador, voz em
+  português do Brasil): 140 falas, 10 minutos de voz, 3,8 MB em `assets/audio/vozes/` (`tools/vozes/gerar_vozes.py`
+  lê as falas direto do código: moradores, conversas, placas, Lira, cenas, chefes e avisos da Lira). O Kokoro só tem
+  3 vozes em português (Dora, Alex, Santa); cada um dos 27 personagens ganhou tom, velocidade e mistura próprios, e os
+  chefes ganharam eco (Anúbis e o Feiticeiro bem graves). A voz toca junto com a caixa de fala, com a legenda das
+  cenas (a tomada espera a fala acabar) e nos avisos da Lira; a música abaixa enquanto alguém fala. Teste `vozes` 6/6;
+  cenas, moradores, floresta_especiais, cabana_bruxa, menu e escolha passaram de novo. Amostra:
+  `docs/audio/amostra_vozes_7.2.mp3`.
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
-- Cenas (7.1): ainda sem vozes (7.2) nem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
+- Vozes (7.2): só 3 vozes-base em português (os personagens se diferenciam por tom e velocidade); não deu para
+  conferir a pronúncia por reconhecimento de fala aqui (o modelo Whisper não baixa nesta rede) nem ouvir: falta o
+  usuário escutar; os heróis ainda não falam. Cenas (7.1): sem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
   queda (usam a de derrota); no final os moradores pulam no lugar (sem dança/aplausos). O Anúbis fica de pé no
   trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
@@ -235,4 +246,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 7: 7.2 dublagem local (Kokoro) de todas as falas.
+1. Bloco 7: 7.3 músicas, ambiente por fase e efeitos (CC0).

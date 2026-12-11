@@ -90,7 +90,7 @@ func _abertura() -> void:
 			"titulo": "GHOSTS AND CREATURES", "sub": "",
 			"texto": "Na beira da floresta, um vilarejo ainda tranquilo não sabe o que está por vir."},
 		{"de": [Vector3(5.5, 3.2, 31.0), Vector3(0.5, 1.3, 22.0)], "ate": [Vector3(3.2, 2.3, 26.8), Vector3(0.5, 1.4, 22.0)], "t": 5.0,
-			"texto": "%s chega pela estrada do sul. Os moradores têm histórias para contar... e pedidos de ajuda." % _nome_heroi()},
+			"texto": "Você chega pela estrada do sul. Os moradores têm histórias para contar... e pedidos de ajuda."},
 		{"de": [Vector3(1.6, 2.3, 25.6), Vector3(0.6, 2.2, 8.0)], "ate": [Vector3(1.3, 2.0, 24.4), Vector3(0.4, 2.0, 6.0)], "t": 5.0,
 			"texto": "Converse com os moradores e leia o quadro de avisos, ao lado do poço. O Capitão Rodrigo espera logo na entrada."},
 	])

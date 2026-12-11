@@ -15,6 +15,7 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new(); _music.bus = "Music"; add_child(_music)
 	_voice = AudioStreamPlayer.new(); _voice.bus = "Voice"; add_child(_voice)
 	apply_volumes()
+	Events.toast.connect(_ao_aviso)
 
 func _db(v: float) -> float:
 	return linear_to_db(maxf(v, 0.0001))
@@ -60,3 +61,23 @@ func tocar_tema(fade := 1.5) -> void: play_music(load(MUSICA_TEMA), fade)
 
 func play_voice(stream: AudioStream) -> void:
 	if stream: _voice.stream = stream; _voice.play()
+
+# ------------------------------------------------------------------ DUBLAGEM (Prompt 7.2)
+## Falas dubladas com o Kokoro (tools/vozes/gerar_vozes.py): o arquivo é o md5 do texto mostrado na tela.
+const PASTA_VOZES := "res://assets/audio/vozes/%s.ogg"
+
+## Toca a fala do texto (se houver gravação). Devolve a duração em segundos (0 se não tem voz).
+func falar(texto: String) -> float:
+	var caminho := PASTA_VOZES % texto.md5_text()
+	if not ResourceLoader.exists(caminho): parar_voz(); return 0.0
+	var st: AudioStream = load(caminho)
+	play_voice(st)
+	return st.get_length()
+
+func parar_voz() -> void:
+	if _voice.playing: _voice.stop()
+
+func falando() -> bool: return _voice.playing
+
+func _ao_aviso(texto: String, _tipo: String) -> void:
+	if texto.begins_with("Lira: "): falar(texto)   # avisos falados da fada

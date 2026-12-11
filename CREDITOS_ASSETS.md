@@ -29,3 +29,7 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 ## Música
 - `assets/audio/musica/the_room_that_isnt_there.mp3` — "The Room That Isn't There", enviada pelo autor do jogo
   (menu principal e cena final).
+
+## Vozes
+- `assets/audio/vozes/` — falas geradas pelo projeto com o Kokoro-82M (hexgrad, licença Apache 2.0), versão ONNX
+  (kokoro-onnx, thewh1teagle, MIT), vozes pf_dora, pm_alex e pm_santa; fonética pelo espeak-ng.

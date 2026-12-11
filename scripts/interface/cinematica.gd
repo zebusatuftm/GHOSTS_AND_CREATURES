@@ -151,6 +151,10 @@ func _proxima() -> void:
 	camera.cull_mask = 0 if preto else 0xFFFFF   # tela preta: não desenha o cenário (economia)
 	_preto.modulate.a = 1.0 if preto else (0.0 if _i > 0 and not (tomadas[_i - 1] as Dictionary).get("preto", false) else _preto.modulate.a)
 	if not preto and _preto.modulate.a > 0.0: create_tween().tween_property(_preto, "modulate:a", 0.0, 0.7)
+	if txt != "":   # dublagem (Prompt 7.2): a tomada dura pelo menos o tempo da fala
+		var d := Audio.falar(txt)
+		if d > 0.0: _dur = maxf(_dur, d + 0.7)
+	else: Audio.parar_voz()
 	_narracao.text = txt if preto else ""; _narracao.visible_characters = 0
 	_nome.text = "" if preto else String(tm.get("nome", "")); _texto.text = "" if preto else txt; _texto.visible_characters = 0
 	_titulo.text = tm.get("titulo", ""); _sub.text = tm.get("sub", "")
@@ -226,6 +230,7 @@ func _encerrar(ja := false) -> void:
 
 func _restaurar() -> void:
 	if ativa == self: ativa = null
+	Audio.parar_voz()
 	var h = fase.get("heroi") if is_instance_valid(fase) else null
 	if h and is_instance_valid(h):
 		h.congelado = false
