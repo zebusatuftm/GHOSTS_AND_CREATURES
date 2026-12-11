@@ -33,7 +33,11 @@ const CRIATURAS := [["duende", Vector2(3, -44), "trilha"], ["duende", Vector2(6.
 	["ogro", Vector2(21, -43), ""],
 	# Prompt 3.3: troll no meio da ponte, gigante (não dá para vencer: fugir) na ronda antes do Druida, rainha no ninho
 	["troll", Vector2(1, -95), ""], ["gigante", Vector2(4, -128), ""], ["rainha", Vector2(43, -133), "ninho"],
-	["druida", Vector2(0, -183), ""]]   # Prompt 3.4: chefe da fase
+	["druida", Vector2(0, -183), ""],   # Prompt 3.4: chefe da fase
+	# Reorganização (pedido do autor): vindos da cabana e da pirâmide
+	["zumbi", Vector2(-33, -66), "cruz"], ["zumbi", Vector2(-40, -57.5), "cruz"], ["zumbi_mulher", Vector2(-45, -63.5), "cruz"],
+	["zumbi", Vector2(-3, -87), "brejo"], ["zumbi_mulher", Vector2(3.5, -88), "brejo"], ["zumbi_mulher", Vector2(-1, -90.5), "brejo"],
+	["cria", Vector2(-19, -58.5), ""], ["palhaco", Vector2(-4, -27), ""], ["fada_ma", Vector2(-3, -147), ""]]
 ## Pontos de volta quando o herói cai (o mais adiantado já alcançado): z para alcançar, posição.
 const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -103)], [-158.0, Vector3(0, 0.6, -158)]]
 

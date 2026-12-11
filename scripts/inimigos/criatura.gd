@@ -58,8 +58,16 @@ const TIPOS := {
 	"fada_ma": {"arquivo": "res://assets/modelos/criaturas/fada_ma.glb", "modo": 2, "nome": "Fada sombria", "escala": 0.6,
 		"vida": 45.0, "dano": 8.0, "vel": 4.0, "golpe": 0.8, "alcance": 1.4, "raio": 0.25, "pesado": 0.2,
 		"alerta": 5.0, "flutua": true, "voo": 1.0},
-	"cria": {"arquivo": "res://assets/modelos/criaturas/monstro_7.glb", "nome": "Cria do porão", "escala": 1.05,
+	"cria": {"arquivo": "res://assets/modelos/criaturas/monstro_7.glb", "nome": "Cria das sombras", "escala": 1.05,
 		"vida": 130.0, "dano": 14.0, "vel": 2.8, "golpe": 1.1, "alcance": 1.9, "raio": 0.4, "pesado": 0.4, "alerta": 8.0},
+	# Reorganização (pedido do autor): vilarejo à noite — padre amaldiçoado na porta da igreja e o nobre vampiro,
+	# espião do Feiticeiro (mini-chefe: some num vulto de fumaça e reaparece em outro canto da praça).
+	"padre": {"arquivo": "res://assets/modelos/criaturas/monstro_10.glb", "nome": "Padre amaldiçoado", "escala": 1.0,
+		"vida": 150.0, "dano": 14.0, "vel": 2.2, "golpe": 1.2, "alcance": 2.0, "raio": 0.4, "pesado": 0.5,
+		"alerta": 8.0, "volta": 22.0, "firme": true},
+	"vampiro": {"arquivo": "res://assets/modelos/criaturas/vampiro.glb", "nome": "Nobre vampiro", "escala": 1.0,
+		"vida": 320.0, "dano": 16.0, "vel": 3.8, "golpe": 0.85, "alcance": 2.0, "raio": 0.4, "pesado": 0.4,
+		"alerta": 10.0, "volta": 28.0, "firme": true, "chefe": true, "teleporta": 7.0},
 	# Prompt 4.3 — chefe da cabana: cajado, bolas de magia roxa com aviso (braços erguidos e brilho na mão), some
 	# numa fumaça e reaparece em outro canto do porão; com metade da vida chama fantasmas.
 	"bruxa": {"arquivo": "res://assets/modelos/chefes/bruxa.glb", "nome": "A Bruxa", "escala": 1.05,
@@ -401,6 +409,10 @@ func _physics_process(dt: float) -> void:
 						cm.ressuscitar(); anim.play("golpe3", 1.2)
 						Events.toast.emit("O sacerdote ergue a múmia de novo! Derrube o sacerdote.", "aviso")
 						break
+		if dados.has("teleporta") and not dados.has("feitico") and _golpe_t < 0.0 and _atordoado <= 0.5:   # vampiro
+			_tele_t -= dt
+			if _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
+				_teletransportar(); _tele_t = dados.teleporta
 		if dados.has("feitico") and _golpe_t < 0.0 and _atordoado <= 0.5:
 			_feitico_t -= dt; _tele_t -= dt
 			if _conjuro >= 0.0:   # braços erguidos, mão brilhando: aviso de que a magia vem

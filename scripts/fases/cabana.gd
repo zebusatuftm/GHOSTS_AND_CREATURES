@@ -31,16 +31,12 @@ const PAREDES := [
 ]
 
 ## Inimigos (Prompt 4.2): [tipo, posição, bando]. Zumbis saem da terra no quintal; fantasmas aparecem nos cômodos
-## (atravessam paredes); o palhaço espera na cozinha escura; no porão, a cria e mais uma zumbi (a Bruxa no 4.3).
+## (atravessam paredes). Reorganização (pedido do autor): só fantasmas, a capa, o espectro e a Bruxa no porão;
+## zumbis, palhaço, fada sombria e a cria foram para a floresta.
 const CRIATURAS := [
-	["zumbi", Vector3(-8.5, 0, 12.5), "quintal"], ["zumbi_mulher", Vector3(5.5, 0, 13.0), "quintal"],
-	["zumbi", Vector3(10.5, 0, 9.5), "quintal"],
 	["fantasma", Vector3(-5.6, 0, 4.6), "sala"], ["fantasma_2", Vector3(2.2, 0, 5.0), "sala"],
-	["palhaco", Vector3(6.6, 0, 0.6), ""],
 	["capa", Vector3(-6.0, 0.4, -8.3), ""],
 	["espectro", Vector3(5.2, 0, -8.6), ""],
-	["fada_ma", Vector3(-1.8, 0, -8.0), ""],
-	["cria", Vector3(2.0, PORAO_Y, -8.4), "porao"], ["zumbi_mulher", Vector3(6.6, PORAO_Y, 0.6), "porao"],
 	["bruxa", Vector3(3.6, PORAO_Y, -6.2), "porao"],
 ]
 ## Cantos do porão onde a Bruxa reaparece depois de sumir na fumaça (Prompt 4.3).

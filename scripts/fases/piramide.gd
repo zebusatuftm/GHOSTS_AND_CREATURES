@@ -22,7 +22,6 @@ const SALAS := [["entrada", 0.0, -18.0, 4.4, 4.6], ["mumias", -18.0, -40.0, 16.0
 	["esqueletos", -40.0, -58.0, 4.6, 4.6], ["galeria", -58.0, -78.0, 14.0, 6.5],
 	["feiticeiro", -78.0, -100.0, 18.0, 8.0], ["cao", -100.0, -110.0, 5.0, 5.0], ["trono", -110.0, TRONO_Z, 18.0, 6.5]]
 const CRIATURAS_DENTRO := [
-	["zumbi", Vector3(-1.0, 0, -14.5), "corredor"], ["zumbi_mulher", Vector3(1.2, 0, -16.0), "corredor"],
 	["mumia", Vector3(-2.5, 0, -25), "mumias"], ["mumia", Vector3(2.5, 0, -26), "mumias"], ["mumia", Vector3(-2.6, 0, -33), "mumias"],
 	["mumia_elite", Vector3(2.4, 0, -33), "mumias"], ["sacerdote", Vector3(0, 0, -37.5), "mumias"],
 	["esqueleto", Vector3(-1.0, 0, -47.5), "esqueletos"], ["esqueleto", Vector3(1.2, 0, -49.0), "esqueletos"],

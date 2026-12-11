@@ -237,6 +237,13 @@
   ("Saia daqui...", "Não olhe para trás"..., feitos com o Kokoro e transformados em sopro por
   `tools/audio/gerar_sussurros.py`) bem perto do jogador e gritos de mulher ao longe; floresta com corvos, corujas
   e rajadas de vento vindos de direções aleatórias. Teste novo `sons` 15/15; amostra `docs/audio/amostra_sons_7.3b.mp3`.
+- 2026-12-11 — **Vilões reorganizados (pedido do autor)**: vilarejo à noite com o padre amaldiçoado (`monstro_10`, na
+  frente da igreja) e o nobre vampiro (`vampiro`, mini-chefe com barra de vida, música de luta e letreiro: some numa
+  fumaça e reaparece em outro canto da praça); vencidos, não voltam. Cabana só com assombrações (fantasma, alma penada,
+  capa, espectro) e a Bruxa. Floresta recebeu os 6 zumbis (cruz e brejo), a cria das sombras, o goblin palhaço e a fada
+  sombria. Pirâmide sem zumbis. Testes: `viloes` novo 23/23 (capturas em `docs/capturas/viloes/`); testes da cabana e do túmulo
+  atualizados; todos passam. Na cena "VENCIDO" de um chefe, os ajudantes que caíram com ele somem na hora (a cena da
+  Bruxa passava do limite do Baixo: 747 → 447 mil primitivas).
 
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
@@ -251,6 +258,8 @@
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
 - Sons (7.3): todos sintetizados por programa (não são gravações reais); não pude ouvi-los aqui, só medir; falta o
   usuário escutar e dizer o que trocar. Sem som de passos das criaturas nem de abrir baús/portas comuns.
+- Vilarejo à noite: o Irmão Bento fica parado na porta da igreja ao lado do padre amaldiçoado (o padre não ataca
+  moradores). O padre e o vampiro não têm cena/fala própria (só o letreiro do vampiro).
 - Saqueadores: a bandida ajoelhada mostra as foices um pouco tortas.
 - Cabana: falta sujeira da arte (manchas, sangue, poças, teias grossas); sala maior que a da referência.
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).

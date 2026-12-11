@@ -35,7 +35,13 @@ cumprida ele volta ao vilarejo — que está **cada vez mais escuro e amaldiçoa
 | Volta da cabana | noite | zumbis rondam o cemitério, o padre amaldiçoado surge na igreja; missão da pirâmide |
 | (final) | noite de maldição / amanhecer | depois de vencer Anúbis, o vilarejo volta a ter sol (cena final) |
 
-## Criaturas por fase (58 modelos — sugestão, ainda a aprovar)
+## Criaturas por fase (58 modelos)
+> **Reorganização pedida pelo autor (2026-12-11), vale sobre as tabelas abaixo:** vilarejo à noite = padre
+> amaldiçoado (porta da igreja) e nobre vampiro (rua do lado leste, mini-chefe); cabana = só fantasma, alma penada,
+> capa assombrada, espectro e a Bruxa; floresta recebe os 6 zumbis (3 na cruz, 3 no brejo antes da ponte), a cria das
+> sombras (desvio da cruz), o goblin palhaço (começo da trilha) e a fada sombria (depois do gigante); a pirâmide
+> fica sem zumbis.
+
 **Fase 1 — Vilarejo** (pouquíssimos inimigos; aparecem conforme escurece)
 | Papel | Modelo | Quando |
 |---|---|---|

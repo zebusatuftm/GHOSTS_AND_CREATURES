@@ -288,7 +288,13 @@ const CHEFES := {
 	"tita": {"titulo": "TITÃ DE LAVA", "sub": "não pode ser vencido — passe por ele!"},
 	"farao": {"titulo": "FARAÓ GUARDIÃO", "sub": "o rei que não descansa"},
 	"cao": {"titulo": "CÃO DE TRÊS CABEÇAS", "sub": "guarda a porta do trono"},
+	"vampiro": {"titulo": "O NOBRE VAMPIRO", "sub": "espião do Feiticeiro"},
 }
+
+static func _esconder_caidos(chefe: Node) -> void:
+	if not is_instance_valid(chefe): return
+	for o in chefe.get_tree().get_nodes_in_group("criaturas"):
+		if o != chefe and o.get("estado") == "morto": (o as Node3D).visible = false
 
 static func tem_chegada(tipo: String) -> bool: return CHEFES.has(tipo)
 static func tem_queda(tipo: String) -> bool: return CHEFES.has(tipo) and (CHEFES[tipo] as Dictionary).has("queda")
@@ -351,6 +357,8 @@ static func queda_chefe(cr: Node3D, tipo: String) -> Cinematica:
 	raio = minf(raio, livre * 0.95)
 	var tm: Array = [{"orbita": [c, raio, alt * 0.5, melhor - 0.35, melhor + 0.35, alt * 0.12], "t": 4.0, "luz": true,
 		"titulo": "VENCIDO", "sub": String(cr.get("nome")), "texto": d.queda}]
+	# os que já caíram (ajudantes que se desfazem junto com o chefe) somem logo: deixam a cena limpa e mais leve
+	_esconder_caidos.call_deferred(cr)   # depois que a fase derruba os ajudantes do chefe
 	var resp := _tomada_heroi(cr.get("heroi"), c, "vitoria")
 	if not resp.is_empty(): tm.append(resp)
 	return tocar(cr.get_parent(), tm)

@@ -19,10 +19,11 @@ const DADOS := {
 const ORDEM := ["treino", "floresta", "ferreiro", "prisioneiro", "cabana", "piramide"]
 
 static var estado := {}
+static var derrotados := {}      # vilões que não voltam (vampiro e padre do vilarejo, quando vencidos)
 static var final_visto := false   # cena final (vilarejo ao amanhecer depois de vencer Anúbis) já mostrada
 
 static func reiniciar() -> void:
-	estado.clear(); final_visto = false; Cinematica.vistas.clear()
+	estado.clear(); derrotados.clear(); final_visto = false; Cinematica.vistas.clear()
 	for id in ORDEM: estado[id] = "disponivel"
 	_atualizar()
 

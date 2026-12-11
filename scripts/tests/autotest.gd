@@ -61,6 +61,7 @@ func _run() -> void:
 		"cenas": await _cenas()
 		"vozes": await _vozes()
 		"sons": await _sons()
+		"viloes": await _viloes()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -714,43 +715,29 @@ func _cabana_inimigos() -> void:
 	var h: Heroi = c.heroi
 	var tipos := {}
 	for cr in c.criaturas: tipos[(cr as Criatura).tipo] = true
-	check(tipos.size() >= 9, "%d tipos de inimigo na cabana" % tipos.size())
-	var z1: Criatura = c.criaturas[0]
-	check(not z1.modelo.visible and z1.estado == "dormindo", "zumbi escondido embaixo da terra")
-	# chegar perto: o bando do quintal sai da terra
-	h.spawn(Vector3(-6.0, 0.1, 15.0), 0.0); await _fisica(0.2)
-	check(z1.estado == "luta" and z1.modelo.visible and z1.modelo.position.y < -0.3, "zumbi começa a sair da terra")
-	await _fisica(1.8)
-	check(absf(z1.modelo.position.y) < 0.05 and z1.collision_layer == Camadas.INIMIGO, "zumbi de pé e lutando")
-	h.alternar_lanterna(); h.alvo_travado = z1; await _fisica(0.5)
-	await shot("cabana_zumbis")
-	h.alvo_travado = null
-	var n0 := 0
-	for cr in c.criaturas: if (cr as Criatura).bando == "quintal" and (cr as Criatura).estado == "luta": n0 += 1
-	check(n0 == 3, "o bando do quintal acordou junto (%d)" % n0)
-	var quintal: Array = c.criaturas.filter(func(x): return x.bando == "quintal")
-	var sala: Array = c.criaturas.filter(func(x): return x.bando == "sala")
-	for x in sala: x.set_physics_process(false)   # a luta pode chegar perto da parede da sala: testa os fantasmas depois
-	var tl := await _lutar(h, quintal, 60.0)
-	for x in sala: x.set_physics_process(true)
-	check(quintal.all(func(x): return x.estado == "morto"), "vencer os zumbis do quintal lutando (%.0f s)" % tl)
+	check(tipos.keys().all(func(t): return t in ["fantasma", "fantasma_2", "capa", "espectro", "bruxa"]) and tipos.size() == 5,
+		"na cabana só fantasmas, capa, espectro e a Bruxa (%s)" % str(tipos.keys()))
+	var f1: Criatura = c.criaturas.filter(func(x): return x.tipo == "fantasma")[0]
+	check(not f1.modelo.visible and f1.estado == "dormindo", "fantasma invisível até acordar")
 	# sustos: a porta bate ao entrar; os fantasmas da sala aparecem
-	h.vida = h.vida_max; h.spawn(Vector3(-2.5, 0.1, 8.6), 0.0); await _fisica(0.3)
+	h.spawn(Vector3(-2.5, 0.1, 8.6), 0.0); await _fisica(0.3)
 	Input.action_press("move_forward"); await _fisica(1.0); Input.action_release("move_forward"); await _fisica(0.3)
 	check(c.sustos.has("porta"), "susto: a porta bate ao entrar")
-	var f1: Criatura = c.criaturas[3]
 	check(f1.estado == "luta" and f1.modelo.visible, "fantasma aparece na sala (%s, %s, %.1f m)" % [f1.tipo, f1.estado, f1.global_position.distance_to(h.global_position)])
+	if not h.lanterna_ligada: h.alternar_lanterna()
 	await _fisica(1.0)
-	h.visible = true
 	await shot("cabana_fantasmas")
-	# fantasma atravessa parede: puxar um para o outro lado da parede da sala
-	var x0 := f1.global_position
-	f1.global_position = Vector3(-5.0, 0.4, -1.2); f1.velocity = Vector3.ZERO
+	var sala: Array = c.criaturas.filter(func(x): return x.bando == "sala")
+	var tl := await _lutar(h, sala, 60.0)
+	check(sala.all(func(x): return x.estado == "morto"), "vencer os fantasmas da sala lutando (%.0f s)" % tl)
+	# fantasma atravessa parede: a capa (flutua) puxada para o outro lado da parede da sala
+	var capa: Criatura = c.criaturas.filter(func(x): return x.tipo == "capa")[0]
+	h.vida = h.vida_max; capa.acordar(); capa.global_position = Vector3(-5.0, 0.4, -1.2); capa.velocity = Vector3.ZERO
 	h.spawn(Vector3(-5.0, 0.1, -6.8), 0.0); await _fisica(0.8)
-	check(f1.global_position.z < -1.8, "fantasma atravessa a parede atrás do herói (z %.1f)" % f1.global_position.z)
-	for cr in c.criaturas: if (cr as Criatura).bando == "sala": (cr as Criatura).receber_dano(9999.0)
+	check(capa.global_position.z < -1.8, "assombração atravessa a parede atrás do herói (z %.1f)" % capa.global_position.z)
+	for cr in c.criaturas: if (cr as Criatura).tipo in ["capa", "espectro"]: (cr as Criatura).receber_dano(9999.0)
 	await _fisica(1.6)
-	check(not f1.is_in_group("alvos") and f1.estado == "morto", "fantasma vencido se desfaz")
+	check(not capa.is_in_group("alvos") and capa.estado == "morto", "assombração vencida se desfaz")
 	# corredor: a mulher de branco aparece e some
 	h.vida = h.vida_max; h.spawn(Vector3(-1.75, 0.1, -1.0), 0.0); await _fisica(0.2)
 	Input.action_press("move_forward"); await _fisica(0.9); Input.action_release("move_forward")
@@ -759,17 +746,14 @@ func _cabana_inimigos() -> void:
 	await shot("cabana_mulher_branco")
 	await _fisica(3.5)
 	check(not c.mulher_branco.raiz.visible, "a aparição some")
-	# porão: não acorda com o herói no andar de cima
-	var cria: Criatura = null
-	for cr in c.criaturas: if (cr as Criatura).tipo == "cria": cria = cr
+	# porão: a Bruxa não acorda com o herói no andar de cima
+	var bx: Criatura = c.bruxa
 	h.spawn(Vector3(2.0, 0.1, -8.0), 0.0); await _fisica(0.5)
-	check(cria.estado == "dormindo", "a cria do porão não acorda pelo piso de cima")
-	for cr in c.criaturas:   # deixa o caminho livre (testa o porão, não o banheiro)
-		if (cr as Criatura).bando == "" : (cr as Criatura).receber_dano(9999.0)
+	check(bx.estado == "dormindo", "a Bruxa não acorda pelo piso de cima")
 	h.spawn(Vector3(0.8, 0.2, -4.0), -PI / 2); await _fisica(0.2)
 	check(c.sustos.has("escada"), "susto: a lareira apaga ao chegar na escada")
 	Input.action_press("move_forward"); await _fisica(3.0); Input.action_release("move_forward"); await _fisica(0.6)
-	check(cria.estado == "luta", "no porão, a cria acorda")
+	check(bx.estado == "luta", "no porão, a Bruxa acorda")
 	await shot("cabana_porao_luta")
 	var m := await _medir("cabana: luta no porão")
 	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
@@ -777,7 +761,7 @@ func _cabana_inimigos() -> void:
 	# cair no porão: volta ao pé da escada e os inimigos voltam para casa
 	h.invulneravel = 0.0; h.receber_dano(9999.0); check(h.morto, "o herói cai na luta"); await _fisica(3.6)
 	check(not h.morto and h.global_position.distance_to(Cabana.ESCADA) < 1.8, "ao cair no porão, volta no alto da escada")
-	check(cria.estado == "dormindo", "inimigos voltam ao lugar quando o herói cai")
+	check(bx.estado == "dormindo", "inimigos voltam ao lugar quando o herói cai")
 	main.voltar_menu()
 
 ## Chefe da cabana (Prompt 4.3): a Bruxa no porão — magia com aviso que dá para desviar, some na fumaça e reaparece,
@@ -924,7 +908,7 @@ func _floresta_inimigos() -> void:
 	var h: Heroi = f.heroi
 	var tipos := {}
 	for c in f.criaturas: tipos[(c as Criatura).tipo] = true
-	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 9 and f.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()),
+	check(f.criaturas.size() == Floresta.CRIATURAS.size() and tipos.size() == 14 and f.criaturas.all(func(c): return c.estado == "dormindo" and (c.is_on_floor() or c.dados.get("flutua", false))),
 		"%d inimigos de %d tipos, dormindo e no chão" % [f.criaturas.size(), tipos.size()])
 	var trilha: Array = f.criaturas.filter(func(c): return c.bando == "trilha")
 	# chegar perto acorda; eles vêm e batem (herói parado)
@@ -1278,12 +1262,10 @@ func _piramide_tumulo() -> void:
 		if h.vida < v0: break
 	check(h.vida < v0, "armadilha de lanças fere quem fica em cima (%.0f)" % (v0 - h.vida))
 	await shot("tumulo_lancas")
-	# zumbis do corredor
+	# os zumbis foram para a floresta (reorganização): o corredor fica vazio
 	var de := func(b): return p.criaturas.filter(func(x): return x.bando == b)
-	var corr: Array = de.call("corredor")
-	h.vida = h.vida_max; h.spawn(Piramide.INT + Vector3(0, 0.1, -11.5), 0.0); await _fisica(2.0)
-	var tl := await _lutar(h, corr, 45.0)
-	check(corr.all(func(x): return x.estado == "morto"), "vencer os comedores de cadáveres (%.0f s)" % tl)
+	check(p.criaturas.filter(func(x): return x.tipo.begins_with("zumbi")).is_empty(), "nenhum zumbi na pirâmide")
+	var tl := 0.0
 	# salão das múmias: o sacerdote ergue uma múmia derrubada
 	var mum: Array = de.call("mumias")
 	var sac: Criatura = mum.filter(func(x): return x.tipo == "sacerdote")[0]
@@ -1825,3 +1807,86 @@ func _sons() -> void:
 	check(Audio._tocando.filter(func(x): return is_instance_valid(x)).size() <= Audio.MAX_SONS, "no máximo %d efeitos ao mesmo tempo" % Audio.MAX_SONS)
 	main.voltar_menu(); await _fisica(0.3)
 	check(Audio.tocando_musica() != null and Audio.tocando_musica().resource_path.ends_with("the_room_that_isnt_there.mp3"), "voltar ao menu toca o tema")
+
+# ------------------------------------------------------------------ REORGANIZAÇÃO DOS VILÕES (pedido do autor)
+## Vampiro e padre no vilarejo à noite (não de dia); cabana só com assombrações; zumbis e os outros na floresta.
+func _viloes() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.4)
+	check(v.criaturas.is_empty(), "de dia não há vilões no vilarejo")
+	Missoes.estado["floresta"] = "concluida"; Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.8)
+	var tipos: Array = v.criaturas.map(func(c): return c.tipo)
+	check("vampiro" in tipos and "padre" in tipos, "à noite: o padre amaldiçoado e o nobre vampiro (%s)" % str(tipos))
+	check(v.criaturas.all(func(c): return c.estado == "dormindo" and c.is_on_floor()), "os dois esperam parados, no chão")
+	# cantos onde o vampiro reaparece: livres (sem casa, cerca ou carroça)
+	var esp := v.get_world_3d().direct_space_state
+	var livres := 0
+	for pt in v.pontos_bruxa:
+		var q := PhysicsShapeQueryParameters3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.45; cap.height = 1.7
+		q.shape = cap; q.transform = Transform3D(Basis(), (pt as Vector3) + Vector3(0, 1.0, 0)); q.collision_mask = Camadas.MUNDO
+		if esp.intersect_shape(q, 1).is_empty(): livres += 1
+		else: print("  canto ocupado: ", pt, " por ", esp.intersect_shape(q, 1)[0].collider.name)
+	check(livres == v.pontos_bruxa.size(), "cantos de reaparição do vampiro livres (%d de %d)" % [livres, v.pontos_bruxa.size()])
+	var padre: Criatura = v.criaturas.filter(func(c): return c.tipo == "padre")[0]
+	var vamp: Criatura = v.criaturas.filter(func(c): return c.tipo == "vampiro")[0]
+	var h := v.heroi
+	# retratos (câmera fixa, sem interface)
+	var cam := Camera3D.new(); cam.fov = 50; v.add_child(cam); cam.current = true
+	var luz := OmniLight3D.new(); luz.light_color = Color(1.0, 0.75, 0.45); luz.light_energy = 1.6; luz.omni_range = 7.0; v.add_child(luz)
+	v.hud.visible = false
+	for c in [padre, vamp]:
+		var frente := Vector3(sin(c.casa_yaw), 0, cos(c.casa_yaw))
+		cam.global_position = c.global_position + frente * 3.2 + Vector3(0, 1.4, 0); cam.look_at(c.global_position + Vector3(0, 0.95, 0))
+		luz.global_position = cam.global_position + Vector3(0.8, 0.2, 0)
+		await _fisica(0.3); await shot("retrato_%s" % c.tipo)
+	cam.queue_free(); luz.queue_free(); v.hud.visible = true; await _fisica(0.1)
+	h.spawn(padre.global_position + Vector3(0, 0.1, 4.0), PI); await _fisica(0.4)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	check(padre.estado == "luta", "chegar perto da igreja acorda o padre")
+	h.alvo_travado = padre; await _fisica(0.8); await shot("viloes_padre"); h.alvo_travado = null
+	var tl := await _lutar(h, [padre], 60.0)
+	check(padre.estado == "morto", "vencer o padre lutando (%.0f s)" % tl)
+	h.vida = h.vida_max; h.spawn(vamp.global_position + Vector3(-3.5, 0.1, 0), PI / 2); await _fisica(0.5)
+	check(vamp.estado == "luta" and v.barra_chefe.visible, "o vampiro acorda e aparece a barra de vida dele")
+	check(Audio.tocando_musica() != null and Audio.tocando_musica().resource_path.ends_with("chefe.ogg"), "toca a música de luta")
+	h.alvo_travado = vamp; await _fisica(0.6); await shot("viloes_vampiro"); h.alvo_travado = null
+	var m := await _medir("vilarejo à noite: luta com o vampiro")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(m.x <= lim.x and m.y <= lim.y, "desempenho (%s): %d chamadas, %d mil primitivas" % [Settings.quality, m.x, m.y / 1000])
+	var p0 := vamp.global_position; var sumiu := false
+	for k in 60:
+		await _fisica(0.25); h.vida = h.vida_max
+		if vamp.global_position.distance_to(p0) > 4.0: sumiu = true; break
+	check(sumiu, "o vampiro some na fumaça e reaparece em outro canto")
+	# cair: os vilões vivos voltam ao lugar
+	h.invulneravel = 0.0; h.receber_dano(9999.0); await _fisica(3.6)
+	check(vamp.estado == "dormindo" and vamp.global_position.distance_to(vamp.casa) < 0.5, "ao cair, o vampiro volta ao lugar")
+	h.vida = h.vida_max; h.spawn(vamp.global_position + Vector3(-3.5, 0.1, 0), PI / 2); await _fisica(0.4)
+	tl = await _lutar(h, [vamp], 120.0)
+	check(vamp.estado == "morto", "vencer o vampiro lutando (%.0f s)" % tl)
+	await _fisica(0.5)
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.5)
+	check(v.criaturas.is_empty(), "vencidos, não voltam na próxima visita")
+	# floresta: os que vieram da cabana e da pirâmide
+	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
+	var tf: Array = f.criaturas.map(func(c): return c.tipo)
+	check(["zumbi", "zumbi_mulher", "cria", "palhaco", "fada_ma"].all(func(t): return t in tf), "na floresta: zumbis, cria, palhaço e fada sombria")
+	check(tf.count("zumbi") + tf.count("zumbi_mulher") == 6, "6 zumbis na floresta (%d)" % (tf.count("zumbi") + tf.count("zumbi_mulher")))
+	var cruz: Array = f.criaturas.filter(func(c): return c.bando == "cruz")
+	h = f.heroi; h.spawn(Vector3(-36, 0.6, -61), -PI / 2); await _fisica(0.3)
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	check(cruz.all(func(c): return c.estado == "luta"), "perto da cruz, os zumbis saem da terra juntos")
+	await _fisica(2.0); h.alvo_travado = cruz[0]; await _fisica(0.4); await shot("viloes_zumbis_floresta"); h.alvo_travado = null
+	tl = await _lutar(h, cruz, 90.0)
+	check(cruz.all(func(c): return c.estado == "morto"), "vencer os zumbis da cruz (%.0f s)" % tl)
+	for t in ["palhaco", "fada_ma", "cria"]:
+		var cr: Criatura = f.criaturas.filter(func(c): return c.tipo == t)[0]
+		h.vida = h.vida_max; h.spawn(cr.casa + Vector3(0, 0.6, 3.0), 0.0); await _fisica(0.5)
+		if cr.estado == "dormindo": h.spawn(cr.casa + Vector3(0, 0.6, 1.8), 0.0); await _fisica(0.5)
+		check(cr.estado == "luta", "%s acorda na floresta" % cr.nome)
+		if t == "palhaco": await shot("viloes_palhaco_floresta")
+		tl = await _lutar(h, [cr], 45.0)
+		check(cr.estado == "morto", "vencer %s (%.0f s)" % [cr.nome, tl])
+	main.voltar_menu()

@@ -29,6 +29,14 @@ var luta_treino := false
 var chegada := "sul"                     # "sul" (estrada) ou "norte" (volta da floresta)
 var abertura := false                    # Novo jogo: cena de abertura (Prompt 7.1)
 var cena: Cinematica                     # cena tocando agora (abertura, volta ou final)
+var criaturas: Array = []                # vilões da noite (padre amaldiçoado e nobre vampiro)
+var barra_chefe: VBoxContainer
+var _barra_nome: Label
+var _barra_vida: ProgressBar
+## Cantos da praça onde o vampiro reaparece depois de sumir na fumaça (o nome é o mesmo usado pela Bruxa).
+var pontos_bruxa: Array = [Vector3(12.5, 0.1, 9.0), Vector3(9.0, 0.1, -8.0), Vector3(3.0, 0.1, -4.5), Vector3(5.0, 0.1, -2.0), Vector3(-4.5, 0.1, -6.0)]
+## Vilões da noite: [tipo, posição, ângulo]. Padre na porta da igreja; vampiro à espreita na rua do lado leste.
+const VILOES_NOITE := [["padre", Vector3(3.0, 0.0, -12.6), 0.0], ["vampiro", Vector3(12.5, 0.0, 9.0), -1.6]]
 var sino: Node3D                         # sino que balança na cena final
 var placa_trilha: StaticBody3D           # trilha para a floresta (norte)
 var placa_cabana: StaticBody3D           # caminho da cabana, pelo pântano (Bloco 4)
@@ -59,7 +67,10 @@ func _ready() -> void:
 	heroi.morreu.connect(func():
 		if luta_treino: get_tree().create_timer(2.5, false).timeout.connect(_reiniciar_treino)
 		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
-		get_tree().create_timer(3.0, false).timeout.connect(func(): if is_instance_valid(heroi): heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
+		get_tree().create_timer(3.0, false).timeout.connect(func():
+			if not is_instance_valid(heroi): return
+			for cr in criaturas: (cr as Criatura).reiniciar()   # vilões vivos se curam e voltam ao lugar
+			heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
@@ -70,12 +81,45 @@ func _ready() -> void:
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
 	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
 	aplicar_clima(clima)
+	if clima in ["noite", "maldicao"]: _viloes_noite(camada)
 	Audio.trilha({"dia": "vilarejo", "entardecer": "vilarejo", "noite": "floresta", "maldicao": "floresta", "amanhecer": "vilarejo"}.get(clima, "vilarejo"),
 		"vilarejo_" + ("dia" if clima == "amanhecer" else clima))
 	if clima == "amanhecer" and Missoes.de("piramide") == "concluida" and not Missoes.final_visto: _final.call_deferred()
 	elif abertura: _abertura.call_deferred()
 	elif chegada == "norte" and clima in ["entardecer", "noite"] and not Cinematica.vistas.has("volta_" + clima):
 		_volta.call_deferred(clima)
+
+# ------------------------------------------------------------------ VILÕES DA NOITE (reorganização pedida pelo autor)
+func _viloes_noite(camada: CanvasLayer) -> void:
+	for d in VILOES_NOITE:
+		if Missoes.derrotados.has(d[0]): continue   # vencido numa visita anterior: não volta
+		var cr := Criatura.new(d[0], d[1], d[2])
+		cr.heroi = heroi; add_child(cr); criaturas.append(cr)
+		cr.morreu.connect(func(c): Missoes.derrotados[(c as Criatura).tipo] = true)
+	if criaturas.is_empty(): return
+	barra_chefe = VBoxContainer.new(); barra_chefe.visible = false
+	barra_chefe.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); barra_chefe.custom_minimum_size = Vector2(520, 0)
+	barra_chefe.position = Vector2(-260, 78)
+	_barra_nome = Label.new(); _barra_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_barra_nome.add_theme_font_size_override("font_size", 22); _barra_nome.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
+	_barra_nome.add_theme_color_override("font_outline_color", Color.BLACK); _barra_nome.add_theme_constant_override("outline_size", 6)
+	barra_chefe.add_child(_barra_nome)
+	_barra_vida = ProgressBar.new(); _barra_vida.show_percentage = false; _barra_vida.custom_minimum_size = Vector2(520, 14)
+	var fundo := StyleBoxFlat.new(); fundo.bg_color = Color(0.08, 0.06, 0.06, 0.85); fundo.set_border_width_all(1); fundo.border_color = Color(0.5, 0.42, 0.3)
+	var cheio := StyleBoxFlat.new(); cheio.bg_color = Color(0.55, 0.1, 0.08)
+	_barra_vida.add_theme_stylebox_override("background", fundo); _barra_vida.add_theme_stylebox_override("fill", cheio)
+	barra_chefe.add_child(_barra_vida)
+	camada.add_child(barra_chefe)
+
+func _atualizar_barra() -> void:
+	if barra_chefe == null: return
+	var chefe: Criatura = null
+	for c in criaturas:
+		var cr := c as Criatura
+		if cr.dados.get("chefe", false) and cr.estado == "luta": chefe = cr
+	barra_chefe.visible = chefe != null and hud.visible and Cinematica.ativa == null
+	Audio.modo_luta(chefe != null)
+	if chefe: _barra_nome.text = chefe.nome; _barra_vida.max_value = chefe.dados.vida; _barra_vida.value = chefe.vida
 
 # ------------------------------------------------------------------ CENAS (Prompt 7.1)
 func _nome_heroi() -> String:
@@ -668,6 +712,7 @@ func interagir(no: Node3D) -> void:
 
 func _process(_dt: float) -> void:
 	_balancar_sino()
+	_atualizar_barra()
 	# placa da taverna balançando de leve
 	var placa := get_node_or_null("PlacaTaverna")
 	if placa: placa.rotation.z = sin(Time.get_ticks_msec() * 0.0012) * 0.03
