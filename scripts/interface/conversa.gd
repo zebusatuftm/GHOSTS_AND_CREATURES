@@ -29,9 +29,13 @@ var fechou_ms := -100000   # quando fechou (o mesmo E não reabre a conversa)
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	dica = Label.new(); dica.set_anchors_preset(PRESET_CENTER_BOTTOM)
-	dica.offset_top = -190; dica.offset_bottom = -160; dica.offset_left = -300; dica.offset_right = 300
+	dica.offset_top = -190; dica.offset_bottom = -160; dica.offset_left = 0; dica.offset_right = 0; dica.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dica.add_theme_font_size_override("font_size", 22)
+	dica.add_theme_font_size_override("font_size", 20); dica.add_theme_font_override("font", UiTheme.fonte(600))
+	dica.add_theme_color_override("font_color", UiTheme.BRONZE_CLARO)
+	var fundo_dica := StyleBoxFlat.new(); fundo_dica.bg_color = Color(0.03, 0.02, 0.02, 0.72); fundo_dica.border_color = Color(UiTheme.BRONZE, 0.7)
+	fundo_dica.border_width_top = 1; fundo_dica.border_width_bottom = 1; fundo_dica.content_margin_left = 18; fundo_dica.content_margin_right = 18
+	dica.add_theme_stylebox_override("normal", fundo_dica)
 	dica.add_theme_color_override("font_outline_color", Color.BLACK); dica.add_theme_constant_override("outline_size", 6)
 	dica.visible = false; add_child(dica)
 	# caixa de fala

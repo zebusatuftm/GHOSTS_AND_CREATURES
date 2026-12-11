@@ -52,3 +52,7 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 ## Ferramentas (8.2)
 - Versões leves dos moradores (`assets/modelos/lod/`) geradas a partir dos próprios modelos do jogo com Blender e
   PyMeshLab (GPL, só usado como ferramenta; nada dele vai no jogo).
+
+## Fonte do HUD
+- `assets/fontes/Cinzel.ttf` — fonte Cinzel, de Natanael Gama (Google Fonts), licença SIL Open Font License 1.1
+  (texto em `assets/fontes/OFL_Cinzel.txt`). Usada nos nomes, números e avisos do HUD e na barra dos chefes.

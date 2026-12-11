@@ -312,6 +312,19 @@
   Pacote testado fora do projeto (o .pck exportado): `rapido` 16/16, `menu` 18/18, `cenas` 65/65, `viloes` 23/23;
   arquivo .7z conferido (7z t: OK).
 
+- 2026-12-11 — **HUD novo + correções pedidas pelo usuário**: HUD redesenhado por código (`scripts/interface/hud.gd`):
+  medalhão de bronze com o retrato do herói (pisca vermelho ao levar dano), nome em fonte Cinzel (OFL), barra de
+  Vida com moldura dupla, degradê, marcas de 10%, número "72 / 100" e "rastro" do dano que desce devagar (pulsa
+  abaixo de 25%); Fôlego e Óleo finas (fôlego pisca quando cansado); espaços de Poção (×quantidade), Lanterna (acende)
+  e Poder (recarga em fatia com os segundos), cada um com a tecla; alvo travado com 4 cantos girando; ajuda de teclas
+  num painel discreto. Barra dos chefes no mesmo estilo (`scripts/interface/barra_chefe.gd`, nas 4 fases) e aviso
+  "[E] ..." com faixa escura. **Carroça** saiu da porta da Dona Rosa (agora ao lado da casa, a 5,6 m da porta).
+  **Baús das casas**: colisão do tamanho real do baú (antes um quadrado de 1,1 m), baú do quarto encostado na parede
+  e da sala no canto; mesa, bancos e tapete da sala afastados da passagem. **Paredes invisíveis**: a colisão das
+  paredes da igreja continuava ligada dentro das casas e da taverna (todos os interiores ficam no mesmo lugar do
+  mapa) — agora só o interior em que o herói está tem colisão. Novo percurso automático `interiores` (anda até todos
+  os cômodos da taverna, da igreja e das 5 casas, de dia e de noite). Capturas em `docs/capturas/hud/` (suíte `hud`).
+
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
   estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
@@ -350,6 +363,8 @@
   .exe no Explorer fica o do Godot (gravar ícone no .exe exige o rcedit, programa do Windows); sem assinatura digital
   (o Windows pode avisar na primeira vez). O pacote leva todos os recursos do projeto (860 MB).
 - Dificuldade: só muda números (dano, vida, poções, óleo, ritmo dos ataques); chefes não ganham golpes novos.
+- HUD: os ícones (poção, lanterna, estrela do poder) são desenhos simples feitos por código; o poder não tem
+  ícone próprio para cada herói; o Cavaleiro não tem poder, então não mostra o terceiro espaço.
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto).
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 - Floresta: `duende` (pequeno com rabo) e `monstro_5` ficaram de fora (curvados demais para o esqueleto); aranha e

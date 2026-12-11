@@ -5,6 +5,19 @@ const OSSO_ESCURO := Color(0.55, 0.5, 0.42)
 const SANGUE := Color(0.62, 0.08, 0.06)
 const FUNDO := Color(0.03, 0.025, 0.025, 0.88)
 
+const BRONZE := Color(0.72, 0.55, 0.3)
+const BRONZE_CLARO := Color(0.95, 0.82, 0.55)
+const FONTE_TITULO := "res://assets/fontes/Cinzel.ttf"   # Cinzel (SIL OFL), letras de inscrição romana
+static var _fontes := {}
+
+## Fonte dos títulos e números do HUD (Cinzel no peso pedido: 400 normal ... 900 bem forte).
+static func fonte(peso := 600) -> Font:
+	if _fontes.has(peso): return _fontes[peso]
+	var f := FontVariation.new(); f.base_font = load(FONTE_TITULO)
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): peso}
+	_fontes[peso] = f
+	return f
+
 static func criar() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 22

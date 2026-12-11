@@ -61,7 +61,7 @@ var criaturas: Array = []
 var volta := SPAWN
 var barra_chefe: VBoxContainer
 var _barra_nome: Label
-var _barra_vida: ProgressBar
+var _barra_vida: BarraChefe
 var _fogos: Array = []           # luzes das fogueiras e braseiros (tremulam)
 var _cenas := {}
 var _perto: Node3D
@@ -494,10 +494,7 @@ func _barra_do_chefe(camada: CanvasLayer) -> void:
 	_barra_nome.add_theme_font_size_override("font_size", 22); _barra_nome.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
 	_barra_nome.add_theme_color_override("font_outline_color", Color.BLACK); _barra_nome.add_theme_constant_override("outline_size", 6)
 	barra_chefe.add_child(_barra_nome)
-	_barra_vida = ProgressBar.new(); _barra_vida.show_percentage = false; _barra_vida.custom_minimum_size = Vector2(520, 14)
-	var fundo := StyleBoxFlat.new(); fundo.bg_color = Color(0.08, 0.06, 0.06, 0.85); fundo.set_border_width_all(1); fundo.border_color = Color(0.5, 0.42, 0.3)
-	var cheio := StyleBoxFlat.new(); cheio.bg_color = Color(0.6, 0.35, 0.08)
-	_barra_vida.add_theme_stylebox_override("background", fundo); _barra_vida.add_theme_stylebox_override("fill", cheio)
+	_barra_vida = BarraChefe.new(Color(0.6, 0.35, 0.08)); BarraChefe.estilizar_nome(_barra_nome)
 	barra_chefe.add_child(_barra_vida)
 	camada.add_child(barra_chefe)
 

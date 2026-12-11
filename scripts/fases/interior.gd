@@ -131,6 +131,15 @@ func raio_de_sol(pos: Vector3, dir: Vector3) -> void:
 	sp.spot_attenuation = 0.8; sp.shadow_enabled = Settings.quality != "baixo"
 
 ## Ponto de interação (porta de saída, quadro...). Fica no grupo "interagiveis" com o título.
+## Liga/desliga a colisão das paredes CSG (igreja). As outras colisões saem sozinhas quando o interior fica
+## desativado (process_mode), mas a do CSG continua no mundo: como todos os interiores ficam no mesmo lugar, a igreja
+## deixava paredes invisíveis dentro das casas e da taverna.
+func ativar_colisao(sim: bool) -> void:
+	for c in find_children("*", "CSGShape3D", true, false):
+		var cs := c as CSGShape3D
+		if cs.is_root_shape() and (cs.use_collision or cs.has_meta("_colide")):
+			cs.set_meta("_colide", true); cs.use_collision = sim
+
 func marca(pos: Vector3, titulo: String) -> Node3D:
 	var n := Node3D.new(); n.position = pos; n.set_meta("titulo", titulo); add_child(n); n.add_to_group("interagiveis")
 	return n
@@ -789,7 +798,9 @@ func bau(c: Vector3, yaw := 0.0) -> void:
 	for p in [[Vector3(0, 0.27, 0), Vector3(1.1, 0.54, 0.55), madeira], [Vector3(0, 0.58, 0), Vector3(1.14, 0.1, 0.59), madeira],
 			[Vector3(-0.4, 0.3, 0), Vector3(0.05, 0.6, 0.6), ferro], [Vector3(0.4, 0.3, 0), Vector3(0.05, 0.6, 0.6), ferro], [Vector3(0, 0.42, 0.29), Vector3(0.12, 0.14, 0.03), ferro]]:
 		var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = p[1]; mi.mesh = b; mi.material_override = p[2]; mi.position = p[0]; n.add_child(mi)
-	colisao(c + Vector3(0, 0.3, 0), Vector3(1.1, 0.6, 1.1))
+	# colisão do tamanho do baú (antes 1,1 m de fundo: o dobro do baú, atrapalhava passar)
+	var deitado := absf(sin(yaw)) > 0.7
+	colisao(c + Vector3(0, 0.3, 0), Vector3(0.62, 0.6, 1.16) if deitado else Vector3(1.16, 0.6, 0.62))
 
 func _casa() -> void:
 	var W := CASA.x; var H := CASA.y; var D := CASA.z
@@ -842,27 +853,28 @@ func _casa() -> void:
 	var lenha: Array = []
 	for i in 9: lenha.append(Vector3(-W + 0.35, 0.09 + int(i / 3) * 0.16, lz + 1.55 + (i % 3) * 0.17))
 	for p in lenha: cilindro(p, 0.075, 0.6, madeira, true, 0.0)
-	poltrona(Vector3(-W + 2.0, 0, lz + 1.2), -PI / 2 - 0.5, pele)
+	poltrona(Vector3(-W + 1.55, 0, lz + 1.3), -PI / 2 - 0.35, pele)   # encostada (deixa a porta livre)
 	poltrona(Vector3(-W + 2.0, 0, lz - 1.15), -PI / 2 + 0.5, pele)
-	tecido(Vector3(-2.6, 0.012, 2.4), Vector2(2.6, 3.4), Vector3(0, 0, 1), cores[0], cores[1], true)
-	mesa_rustica(Vector3(-2.4, 0, 2.6), Vector2(1.9, 0.85), PI / 2)
-	banco(Vector3(-1.75, 0, 2.6), 1.6, false); banco(Vector3(-3.05, 0, 2.6), 1.6, false)
+	tecido(Vector3(-1.9, 0.012, 2.2), Vector2(2.6, 3.2), Vector3(0, 0, 1), cores[0], cores[1], true)
+	# mesa mais para dentro: corredor de 1,3 m entre a porta e a lareira (teste percurso "interiores")
+	mesa_rustica(Vector3(-1.9, 0, 2.2), Vector2(1.9, 0.85), PI / 2)
+	banco(Vector3(-1.25, 0, 2.2), 1.6, false); banco(Vector3(-2.55, 0, 2.2), 1.6, false)
 	# tabuleiro (xadrez) e velas na mesa
 	var tab := Image.create(8, 8, false, Image.FORMAT_RGB8)
 	for y in 8:
 		for x in 8: tab.set_pixel(x, y, Color(0.85, 0.78, 0.6) if (x + y) % 2 == 0 else Color(0.18, 0.11, 0.07))
 	var mt := StandardMaterial3D.new(); mt.albedo_texture = ImageTexture.create_from_image(tab); mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	var tb := bloco(Vector3(-2.4, 0.84, 2.2), Vector3(0.42, 0.03, 0.42), mt, false, false)
+	var tb := bloco(Vector3(-1.9, 0.84, 1.8), Vector3(0.42, 0.03, 0.42), mt, false, false)
 	var pecas: Array = []
-	for k in 10: pecas.append(Vector3(-2.4 + randf_range(-0.17, 0.17), 0.89, 2.2 + randf_range(-0.17, 0.17)))
+	for k in 10: pecas.append(Vector3(-1.9 + randf_range(-0.17, 0.17), 0.89, 1.8 + randf_range(-0.17, 0.17)))
 	varias(Vector3(0.035, 0.07, 0.035), escura, pecas)
-	velas([Vector3(-2.4, 0.83, 3.1), Vector3(-2.3, 0.83, 3.15)], 0.2)
-	objeto("wooden_bowl_01", Vector3(-2.45, 0.83, 2.8), 0, 1.0, false, true, false)
-	lustre(Vector3(-2.4, 2.25, 2.6), 0.45, H - 0.2)
+	velas([Vector3(-1.9, 0.83, 2.7), Vector3(-1.8, 0.83, 2.75)], 0.2)
+	objeto("wooden_bowl_01", Vector3(-1.95, 0.83, 2.4), 0, 1.0, false, true, false)
+	lustre(Vector3(-1.9, 2.25, 2.2), 0.45, H - 0.2)
 	tecido(Vector3(-2.0, 1.75, -0.1), Vector2(1.3, 1.6), Vector3(0, 0, 1), cores[0].darkened(0.2), cores[1], false)   # tapeçaria
 	objeto("kite_shield", Vector3(0.38, 1.85, 3.6), -90, 0.5, false, true, false)
 	objeto("wooden_axe", Vector3(0.36, 1.5, 4.3), -90, 0.9, false, true, false).rotation.z = 0.6
-	bau(Vector3(-1.4, 0, D - 0.45), PI)
+	bau(Vector3(-0.9, 0, D - 0.36), PI)
 	janela(Vector3(-1.1, 1.6, D - 0.02), Vector3(0, 0, -1))
 	# ================= COZINHA (x 0.5..6, z 0..5)
 	var kz := 3.2
@@ -926,7 +938,7 @@ func _casa() -> void:
 		bloco(mc + Vector3(0, 0.3, 0), Vector3(0.5, 0.6, 0.45), madeira)
 		if s < 0: vela(mc + Vector3(0, 0.6, 0.05), 0.15, true)
 		else: bloco(mc + Vector3(0.05, 0.64, 0), Vector3(0.22, 0.06, 0.16), cor(Color(0.35, 0.12, 0.08)), false, false)   # livro
-	bau(Vector3(bx, 0, bz + 1.5))
+	bau(Vector3(-W + 0.42, 0, bz + 0.85), PI / 2)   # encostado na parede (antes no pé da cama, no meio do quarto)
 	var arm := Vector3(-W + 0.4, 0, -1.4)
 	bloco(arm + Vector3(0, 1.0, 0), Vector3(0.6, 2.0, 1.2), escura)
 	bloco(arm + Vector3(0.31, 1.0, 0), Vector3(0.02, 1.8, 0.03), cor(Color(0.05, 0.03, 0.02)), false, false)
@@ -1028,7 +1040,7 @@ func _casa() -> void:
 				fl.material_override = cor([Color(0.95, 0.8, 0.85), Color(0.95, 0.9, 0.5), Color(0.9, 0.95, 0.95)][k % 3])
 				fl.position = Vector3(bx + cos(TAU * k / 8) * 0.18, 0.74, bz - 0.35 + sin(TAU * k / 8) * 0.18); add_child(fl)
 	# lugares para quem estiver em casa: na poltrona perto do fogo, na mesa da cozinha, na mesa da sala
-	lugares = [[Vector3(-W + 2.2, 0.05, lz - 0.2), -PI / 2], [Vector3(3.0, 0.05, 2.9), 0.0], [Vector3(-2.4, 0.05, 3.8), 0.0]]
+	lugares = [[Vector3(-W + 1.55, 0.05, lz - 0.05), -PI / 2], [Vector3(3.0, 0.05, 2.9), 0.0], [Vector3(-0.7, 0.05, 1.0), -PI / 2]]   # fora dos corredores (porta, quarto e cozinha)
 
 # ------------------------------------------------------------------ AMBIENTE
 func _ambiente() -> void:

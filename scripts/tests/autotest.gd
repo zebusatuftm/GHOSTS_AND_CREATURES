@@ -66,11 +66,12 @@ func _run() -> void:
 		"igreja": await _igreja()
 		"casas": await _casas()
 		"mapa": await _mapa()
+		"hud": await _hud()
 		"dificuldade": await _dificuldade()
 		"rapido": await _rapido()
 		"perfil": await _perfil()
 		"lod": await _lod()
-		"percurso": await _percurso(OS.get_environment("GC_FASES").split(",") if OS.has_environment("GC_FASES") else ["vilarejo", "floresta", "cabana", "piramide"])
+		"percurso": await _percurso(OS.get_environment("GC_FASES").split(",") if OS.has_environment("GC_FASES") else ["vilarejo", "interiores", "floresta", "cabana", "piramide"])
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -2047,6 +2048,51 @@ func _andar_ate(h: Heroi, de: Vector3, yaw: float, seg: float) -> void:
 	h.spawn(de, yaw); await _fisica(0.2)
 	Input.action_press("move_forward"); await _fisica(seg); Input.action_release("move_forward"); await _fisica(0.2)
 
+## HUD novo (pedido do usuário): capturas de tela inteira na porta da Dona Rosa (carroça fora da porta), dentro da
+## casa, com vida baixa e recarga de poder, e numa luta de chefe (alvo travado + barra do chefe).
+func _hud() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.8)
+	var h := v.heroi
+	var pr: Dictionary = Vilarejo.PORTAS.casa_rosa
+	var f: Vector3 = pr.frente
+	check(v.hud != null and v.hud.rotulo_poder != null, "HUD criado")
+	# de frente para a porta da Dona Rosa, de longe (a câmera fica atrás do herói)
+	h.spawn(pr.porta + f * 7.0 + Vector3(0, 0.2, 0), atan2(-f.x, -f.z)); await _fisica(0.8)
+	await shot("hud_porta_rosa_longe")
+	h.spawn(pr.porta + f * 1.3 + Vector3(0, 0.2, 0), atan2(f.x, f.z)); await _fisica(0.6)
+	await shot("hud_porta_rosa")
+	var dmin := 999.0
+	for c in v.find_children("carroca*", "Node3D", true, false): dmin = minf(dmin, (c as Node3D).global_position.distance_to(pr.porta))
+	check(dmin > 4.0, "a carroça não fica na porta da Dona Rosa (a mais perto está a %.1f m)" % dmin)
+	v.interagir(v.get_node("Porta_casa_rosa")); await _fisica(1.2)
+	var it := v.dentro
+	h.spawn(it.to_global(Vector3(-0.6, 0.1, 3.4)), PI * 0.85); await _fisica(0.6)
+	await shot("hud_dentro_casa")
+	h.vida = h.vida_max * 0.2; h.estamina = h.estamina_max * 0.3; h.oleo = h.oleo_max * 0.45; h.pocoes = 1
+	if h.poder != "": h.poder_recarga = 7.0
+	if not h.lanterna_ligada: h.alternar_lanterna()
+	await _fisica(0.4); await shot("hud_vida_baixa")
+	check(h.poder == "" or p_hud_ok(v), "rótulo do poder segue o estado do herói")
+	# luta de chefe: Druida, com alvo travado
+	Missoes.estado["treino"] = "concluida"; Missoes.estado["floresta"] = "ativa"
+	var com_poder: String = HeroisData.LISTA.filter(func(x): return x.has("poder"))[0].id
+	var fl: Floresta = main.iniciar_floresta(com_poder); await _fisica(0.8)
+	var h2: Heroi = fl.heroi
+	var dr: Criatura = fl.druida
+	h2.spawn(Vector3(0, 0.6, -158), 0.0); await _fisica(0.3)
+	if not h2.lanterna_ligada: h2.alternar_lanterna()
+	Input.action_press("move_forward"); await _fisica(2.8); Input.action_release("move_forward")
+	dr.vida = dr.dados.vida * 0.62; h2.alvo_travado = dr; h2.vida = h2.vida_max * 0.7
+	if h2.poder != "": h2.poder_recarga = 6.0
+	await _fisica(0.6)
+	check(fl.barra_chefe.visible, "barra do chefe aparece no topo")
+	await shot("hud_chefe")
+
+func p_hud_ok(v: Vilarejo) -> bool:
+	return v.hud.rotulo_poder.visible
+
 func _casas() -> void:
 	var main := get_parent()
 	Missoes.reiniciar()
@@ -2161,7 +2207,7 @@ func _percorrer(h: Heroi, pontos: Array, nome: String, raio := 1.3) -> Array:
 var _grade: AStarGrid2D
 var _grade_area: Rect2
 var _grade_alt := {}
-func _montar_grade(fase: Node3D, area: Rect2, passo := 0.5) -> void:
+func _montar_grade(fase: Node3D, area: Rect2, passo := 0.5, y_topo := 30.0, y_fundo := -10.0, y_max := INF) -> void:
 	var esp := fase.get_world_3d().direct_space_state
 	_grade = AStarGrid2D.new(); _grade_area = area
 	_grade.region = Rect2i(0, 0, int(area.size.x / passo), int(area.size.y / passo)); _grade.cell_size = Vector2(passo, passo)
@@ -2172,10 +2218,11 @@ func _montar_grade(fase: Node3D, area: Rect2, passo := 0.5) -> void:
 	for gx in _grade.region.size.x:
 		for gz in _grade.region.size.y:
 			var x := area.position.x + (gx + 0.5) * passo; var z := area.position.y + (gz + 0.5) * passo
-			var r := PhysicsRayQueryParameters3D.create(Vector3(x, 30, z), Vector3(x, -10, z), Camadas.MUNDO)
+			var r := PhysicsRayQueryParameters3D.create(Vector3(x, y_topo, z), Vector3(x, y_fundo, z), Camadas.MUNDO)
 			var hit := esp.intersect_ray(r)
 			if hit.is_empty(): _grade.set_point_solid(Vector2i(gx, gz)); continue
 			var y: float = hit.position.y
+			if y > y_max: _grade.set_point_solid(Vector2i(gx, gz)); continue   # tampo de mesa, cama: não é chão
 			_grade_alt[Vector2i(gx, gz)] = y
 			q.transform = Transform3D(Basis(), Vector3(x, y + 0.2 + 0.75, z))   # cápsula de 0,2 m a 1,7 m acima do chão
 			if not esp.intersect_shape(q, 1).is_empty() or hit.normal.y < 0.7: _grade.set_point_solid(Vector2i(gx, gz))
@@ -2186,6 +2233,15 @@ func _montar_grade(fase: Node3D, area: Rect2, passo := 0.5) -> void:
 			if _grade_alt.has(n) and absf(float(_grade_alt[n]) - float(_grade_alt[c])) > 0.25:
 				_grade.set_point_solid(c if float(_grade_alt[c]) > float(_grade_alt[n]) else n)
 
+func _livre_perto(b: Vector2i, raio := 4) -> Vector2i:
+	if not _grade.is_point_solid(b): return b
+	var melhor := b; var md := 99.0
+	for dx in range(-raio, raio + 1):
+		for dz in range(-raio, raio + 1):
+			var c := b + Vector2i(dx, dz)
+			if _grade.is_in_boundsv(c) and not _grade.is_point_solid(c) and Vector2(dx, dz).length() < md: md = Vector2(dx, dz).length(); melhor = c
+	return melhor
+
 func _rota(de: Vector3, ate: Vector3) -> Array:
 	var passo := _grade.cell_size.x
 	var a := Vector2i(int((de.x - _grade_area.position.x) / passo), int((de.z - _grade_area.position.y) / passo))
@@ -2193,13 +2249,8 @@ func _rota(de: Vector3, ate: Vector3) -> Array:
 	for p0 in [a, b]:
 		if not _grade.is_in_boundsv(p0): return []
 	# ponto de chegada dentro de algo (porta, placa): usa a célula livre mais perto
-	if _grade.is_point_solid(b):
-		var melhor := b; var md := 99.0
-		for dx in range(-4, 5):
-			for dz in range(-4, 5):
-				var c := b + Vector2i(dx, dz)
-				if _grade.is_in_boundsv(c) and not _grade.is_point_solid(c) and Vector2(dx, dz).length() < md: md = Vector2(dx, dz).length(); melhor = c
-		b = melhor
+	b = _livre_perto(b)
+	a = _livre_perto(a, 2)   # saída: só se o herói estiver encostado em algo (até 2 células)
 	var cam := _grade.get_id_path(a, b)
 	if cam.is_empty(): return []
 	var pts: Array = []
@@ -2209,6 +2260,48 @@ func _rota(de: Vector3, ate: Vector3) -> Array:
 	var ult: Vector2i = cam[cam.size() - 1]
 	pts.append(Vector3(_grade_area.position.x + (ult.x + 0.5) * passo, 0, _grade_area.position.y + (ult.y + 0.5) * passo))
 	return pts
+
+## Percurso dentro de cada construção: da porta até cada cômodo e de volta (móveis e moradores não podem fechar a
+## passagem). De noite há moradores dentro das casas.
+func _percurso_interiores(clima_i: String) -> void:
+	var main := get_parent()
+	var v2: Vilarejo = main.iniciar_vilarejo("guerreiro_6", clima_i); await _fisica(0.6)
+	_sem_inimigos(v2)
+	for m in v2.moradores.values(): (m as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	var comodos := {"taverna": [Vector3(0, 0, 0), Vector3(-3, 0, -3), Vector3(3, 0, -3)], "igreja": [Vector3(0, 0, 0), Vector3(0, 0, -8.5), Vector3(-5.0, 0, -5.8)]}
+	for id in Vilarejo.PORTAS:
+		if not comodos.has(id): comodos[id] = [Vector3(-3.4, 0, 2.0), Vector3(3.2, 0, 2.5), Vector3(-1.6, 0, -2.5), Vector3(3.2, 0, -2.5)]   # sala, cozinha, quarto, banheiro
+		v2.entrar(id); await _fisica(1.3)
+		var it: Interior = v2.dentro
+		var o := it.global_position
+		_montar_grade(v2, Rect2(o.x - 9, o.z - 14, 18, 28), 0.25, o.y + 1.9, o.y - 1.0, o.y + (0.3 if id.begins_with("casa_") else INF))
+		if OS.has_environment("GC_MAPA_GRADE"):
+			# depuração: vista de cima (sem o teto) + grade de caminho em texto, para sobrepor depois
+			var cam2 := Camera3D.new(); cam2.projection = Camera3D.PROJECTION_ORTHOGONAL; cam2.size = 14.0
+			cam2.near = 0.05; cam2.far = 10.0; v2.add_child(cam2)
+			cam2.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), o + Vector3(0, 2.05, 0))
+			cam2.current = true; v2.hud.visible = false; await _fisica(0.3); await shot("grade_" + id)
+			cam2.queue_free(); v2.heroi.camera.current = true; v2.hud.visible = true
+			var txt := ""
+			for gz in _grade.region.size.y:
+				var ln := ""
+				for gx in _grade.region.size.x: ln += "#" if _grade.is_point_solid(Vector2i(gx, gz)) else "."
+				txt += ln + "\n"
+			if shots_dir != "":
+				var fa := FileAccess.open(shots_dir.path_join("grade_%s.txt" % id), FileAccess.WRITE); fa.store_string(txt); fa.close()
+		var probs2: Array = []; var n2 := 0
+		var pts: Array = []
+		for c in comodos[id]: pts.append(it.to_global(c))
+		pts.append(it.to_global(it.entrada))
+		var de2 := v2.heroi.global_position
+		for alvo in pts:
+			var rota2 := _rota(de2, alvo)
+			if rota2.is_empty(): probs2.append("%s: sem caminho livre até %s" % [id, str((alvo - o).snapped(Vector3.ONE * 0.1))]); continue
+			n2 += rota2.size()
+			probs2.append_array(await _percorrer(v2.heroi, rota2, id, 0.45))
+			de2 = v2.heroi.global_position
+		_relatar_percurso("dentro (%s): %s" % [clima_i, id], probs2, n2)
+		v2.sair(); await _fisica(1.3)
 
 func _relatar_percurso(nome: String, problemas: Array, pontos: int) -> void:
 	for pr in problemas: print("    ", pr)
@@ -2240,6 +2333,8 @@ func _percurso(fases: Array) -> void:
 					probs.append_array(pr)
 					de = v.heroi.global_position
 				_relatar_percurso("vilarejo (rotas pelas ruas até a trilha, as placas e as %d portas)" % Vilarejo.PORTAS.size(), probs, n_pts)
+			"interiores":
+				for clima_i in ["dia", "noite"]: await _percurso_interiores(clima_i)
 			"floresta":
 				var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
 				_sem_inimigos(f)
@@ -2295,6 +2390,8 @@ func _mapa() -> void:
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 74.0; v.add_child(cam)
 	cam.position = Vector3(0, 70, -4); cam.look_at(Vector3(0, 0, -4), Vector3(0, 0, -1)); cam.current = true
 	await _fisica(0.5); await shot("mapa_vilarejo")
+	cam.size = 16.0; cam.position = Vector3(-4, 70, 16); cam.look_at(Vector3(-4, 0, 16), Vector3(0, 0, -1))
+	await _fisica(0.3); await shot("mapa_casa_rosa")
 	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
 	f.heroi.visible = false
 	var cam2 := Camera3D.new(); cam2.projection = Camera3D.PROJECTION_ORTHOGONAL; cam2.size = 24.0; f.add_child(cam2)

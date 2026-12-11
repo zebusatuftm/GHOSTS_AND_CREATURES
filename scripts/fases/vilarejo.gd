@@ -32,7 +32,7 @@ var cena: Cinematica                     # cena tocando agora (abertura, volta o
 var criaturas: Array = []                # vilões da noite (padre amaldiçoado e nobre vampiro)
 var barra_chefe: VBoxContainer
 var _barra_nome: Label
-var _barra_vida: ProgressBar
+var _barra_vida: BarraChefe
 ## Cantos da praça onde o vampiro reaparece depois de sumir na fumaça (o nome é o mesmo usado pela Bruxa).
 var pontos_bruxa: Array = [Vector3(12.5, 0.1, 9.0), Vector3(9.0, 0.1, -8.0), Vector3(3.0, 0.1, -4.5), Vector3(5.0, 0.1, -2.0), Vector3(-4.5, 0.1, -6.0)]
 # ------------------------------------------------------------------ INTERIORES (vilarejo explorável)
@@ -148,6 +148,7 @@ func entrar(id: String) -> void:
 	if it == null:
 		it = Interior.new(id, clima); it.position = INTERIOR_ORIGEM; add_child(it); interiores[id] = it
 	it.visible = true; it.process_mode = Node.PROCESS_MODE_INHERIT
+	it.ativar_colisao(true)
 	if it.saida: it.saida.add_to_group("interagiveis")
 	_escondidos.clear()
 	for c in get_children():
@@ -197,6 +198,7 @@ func _sair_agora() -> void:
 	_posados.clear()
 	if dentro.saida and dentro.saida.is_in_group("interagiveis"): dentro.saida.remove_from_group("interagiveis")
 	dentro.visible = false; dentro.process_mode = Node.PROCESS_MODE_DISABLED
+	dentro.ativar_colisao(false)   # paredes CSG da igreja não podem ficar no mundo (fantasmas nas casas)
 	ambiente.environment = _env_fora
 	dentro = null
 	var f: Vector3 = PORTAS[id].frente
@@ -218,10 +220,7 @@ func _viloes_noite(camada: CanvasLayer) -> void:
 	_barra_nome.add_theme_font_size_override("font_size", 22); _barra_nome.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
 	_barra_nome.add_theme_color_override("font_outline_color", Color.BLACK); _barra_nome.add_theme_constant_override("outline_size", 6)
 	barra_chefe.add_child(_barra_nome)
-	_barra_vida = ProgressBar.new(); _barra_vida.show_percentage = false; _barra_vida.custom_minimum_size = Vector2(520, 14)
-	var fundo := StyleBoxFlat.new(); fundo.bg_color = Color(0.08, 0.06, 0.06, 0.85); fundo.set_border_width_all(1); fundo.border_color = Color(0.5, 0.42, 0.3)
-	var cheio := StyleBoxFlat.new(); cheio.bg_color = Color(0.55, 0.1, 0.08)
-	_barra_vida.add_theme_stylebox_override("background", fundo); _barra_vida.add_theme_stylebox_override("fill", cheio)
+	_barra_vida = BarraChefe.new(Color(0.55, 0.1, 0.08)); BarraChefe.estilizar_nome(_barra_nome)
 	barra_chefe.add_child(_barra_vida)
 	camada.add_child(barra_chefe)
 
@@ -435,7 +434,7 @@ func _construcoes() -> void:
 	# praça
 	colocar("poco", Vector3(3.8, 0, 10.5), 0)
 	colocar("barraca", Vector3(-3.2, 0, 11.4), 125, "caixa")
-	colocar("carroca", Vector3(-4.3, 0, 15.8), 200, "caixa")
+	colocar("carroca", Vector3(-10.0, 0, 12.5), 185, "caixa")   # ao lado da casa da Dona Rosa (antes enfiada na porta dela)
 	colocar("carroca", Vector3(-2.5, 0, -8.5), 80, "caixa")
 	var placa := colocar("placa", Vector3(6.25, 4.7, 13.4), -90, "")
 	placa.name = "PlacaTaverna"
