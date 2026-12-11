@@ -324,6 +324,8 @@
   paredes da igreja continuava ligada dentro das casas e da taverna (todos os interiores ficam no mesmo lugar do
   mapa) — agora só o interior em que o herói está tem colisão. Novo percurso automático `interiores` (anda até todos
   os cômodos da taverna, da igreja e das 5 casas, de dia e de noite). Capturas em `docs/capturas/hud/` (suíte `hud`).
+  Executável refeito com o HUD novo (mesmos 2 volumes .7z); o .pck exportado passou em `rapido` 16/16, `menu` 18/18
+  e `hud` 4/4; 7z t: OK.
 
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
