@@ -30,6 +30,13 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 - `assets/audio/musica/the_room_that_isnt_there.mp3` — "The Room That Isn't There", enviada pelo autor do jogo
   (menu principal e cena final).
 
+## Músicas das fases, ambientes e efeitos sonoros
+- `assets/audio/musica/{vilarejo,floresta,cabana,piramide,chefe}.ogg`, `assets/audio/ambiente/` (8 ambientes) e
+  `assets/audio/sfx/` (52 efeitos) — feitos pelo próprio projeto por síntese de som (`tools/audio/gerar_sons.py`,
+  numpy/scipy, conversão com ffmpeg). Sem gravações de terceiros. Licença: CC0 (domínio público).
+- `assets/audio/sfx/sussurro_*.ogg` — frases ditas pelo Kokoro-82M (Apache 2.0) e transformadas em sussurro pelo
+  projeto (`tools/audio/gerar_sussurros.py`).
+
 ## Vozes
 - `assets/audio/vozes/` — falas geradas pelo projeto com o Kokoro-82M (hexgrad, licença Apache 2.0), versão ONNX
   (kokoro-onnx, thewh1teagle, MIT), vozes pf_dora, pm_alex e pm_santa; fonética pelo espeak-ng.

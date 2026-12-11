@@ -238,6 +238,9 @@ func vivo() -> bool: return estado == "luta" or estado == "voltando"
 func acordar() -> void:
 	if estado != "dormindo": return
 	estado = "luta"; add_to_group("alvos")
+	# Prompt 7.3: grito ao acordar (fantasmas sussurram; zumbis saem da terra rosnando)
+	Audio.sfx("fantasma" if dados.get("flutua", false) else ("rugido_chefe" if dados.get("chefe", false) else "rugido"),
+		global_position + Vector3(0, 1.5, 0), 2.0 if dados.get("chefe", false) else -2.0, 0.15)
 	if dados.get("levanta", false): _subir = 1.0; modelo.visible = true
 	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
 	if dados.get("invencivel", false) or (dados.has("grito") and dados.get("chefe", false)): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
@@ -263,6 +266,7 @@ func receber_dano(n: float, de := Vector3.INF) -> void:
 	if de != Vector3.INF:
 		var k := global_position - de; k.y = 0
 		if k.length() > 0.01: _empurrao = k.normalized() * (3.5 if not firme else 0.6)
+	Audio.sfx("acerto", global_position + Vector3(0, 1.0, 0), -6.0, 0.15)
 	if dados.has("invoca") and not _invocou and vida < dados.vida * 0.5: _invocar()
 	if vida <= 0.0: _morrer()
 
@@ -288,6 +292,7 @@ func lancar_raizes() -> void:
 		var r := Raizes.new(); r.heroi = heroi; get_parent().add_child(r)
 		var y: float = get_parent().altura(pos.x, pos.z) if get_parent().has_method("altura") else pos.y
 		r.global_position = Vector3(pos.x, y, pos.z)
+	Audio.sfx("raizes", heroi.global_position, 0.0)
 
 ## Rainha-aranha / Druida com metade da vida chamam ajuda (duas aranhas / dois duendes).
 func _invocar() -> void:
@@ -311,6 +316,7 @@ func ressuscitar() -> void:
 
 func _morrer() -> void:
 	estado = "morto"; _morto_t = 0.0
+	Audio.sfx("fantasma" if dados.get("flutua", false) else "morte_criatura", global_position + Vector3(0, 1.0, 0), 0.0, 0.15)
 	if dados.get("chefe", false): Events.toast.emit("%s foi derrotado!" % nome, "aviso")
 	if is_in_group("alvos"): remove_from_group("alvos")
 	if atacante == self: atacante = null
@@ -407,7 +413,7 @@ func _physics_process(dt: float) -> void:
 			elif dados.has("teleporta") and _tele_t <= 0.0 and get_parent().get("pontos_bruxa") != null:
 				_teletransportar(); _tele_t = dados.teleporta * (0.7 if _invocou else 1.0)
 			elif _feitico_t <= 0.0 and dist > 2.6:
-				_conjuro = 0.0; anim.play("golpe3", 1.6); _feitico_t = dados.feitico * (0.65 if _invocou else 1.0)
+				_conjuro = 0.0; anim.play("golpe3", 1.6); Audio.sfx("conjuro", global_position + Vector3(0, 1.5, 0), 0.0); _feitico_t = dados.feitico * (0.65 if _invocou else 1.0)
 		if _golpe_t >= 0.0:
 			_golpe_t += dt
 			var f := _golpe_t / dur
@@ -429,6 +435,7 @@ func _physics_process(dt: float) -> void:
 				elif dist > dados.alcance: quer = dir * vel
 				else:
 					atacante = self; _golpe_t = 0.0; _acertou = false
+					Audio.sfx("golpe_ar", global_position + Vector3(0, 1.2, 0), -2.0, 0.2)
 					anim.play("golpe3" if randf() < dados.pesado else "golpe1", dur)
 			else:
 				var lado := Vector3(dir.z, 0, -dir.x) * _lado
@@ -482,6 +489,7 @@ func _lancar_feitico() -> void:
 	var alvo := heroi.global_position + Vector3(0, 1.0, 0)
 	var dir_base := (alvo - origem).normalized()
 	for ang in ([0.0] if not _invocou else [-0.28, 0.0, 0.28]):
+		Audio.sfx("flecha" if dados.has("flecha") else "feitico", origem, 0.0)
 		var f := Feitico.new(); f.heroi = heroi; f.direcao = dir_base.rotated(Vector3.UP, ang); f.flecha = dados.has("flecha"); f.cor = dados.get("cor_magia", f.cor)
 		get_parent().add_child(f); f.global_position = origem
 
@@ -498,6 +506,7 @@ func _teletransportar() -> void:
 	if atacante == self: atacante = null
 
 func _fumaca(pos: Vector3) -> void:
+	Audio.sfx("fumaca", pos, 0.0)
 	var p2 := CPUParticles3D.new(); p2.amount = 18; p2.lifetime = 1.0; p2.one_shot = true; p2.explosiveness = 0.9
 	var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); p2.mesh = q
 	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -28,7 +28,6 @@ func iniciar_vilarejo(heroi: String, clima := "dia", chegada := "sul", abertura 
 	if fase: fase.queue_free()
 	fase = Vilarejo.new(heroi, clima, chegada); fase.abertura = abertura; add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
-	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -37,7 +36,6 @@ func iniciar_floresta(heroi: String) -> Floresta:
 	if fase: fase.queue_free()
 	fase = Floresta.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
-	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -46,7 +44,6 @@ func iniciar_cabana(heroi: String) -> Cabana:
 	if fase: fase.queue_free()
 	fase = Cabana.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
-	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -54,7 +51,6 @@ func iniciar_piramide(heroi: String) -> Piramide:
 	if fase: fase.queue_free()
 	fase = Piramide.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
-	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -62,14 +58,15 @@ func iniciar_piramide(heroi: String) -> Piramide:
 func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()
 	fase = ArenaTreino.new(heroi); add_child(fase)
+	Audio.trilha("", "vilarejo_noite")
 	menus.visible = false; modo = Modo.JOGANDO
-	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
 func voltar_menu() -> void:
 	if fase: fase.queue_free(); fase = null
 	menus.visible = true; menus.mostrar_principal(); modo = Modo.MENU
+	Audio.parar_ambiente(); Audio.musica_fase = ""
 	Audio.tocar_tema()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

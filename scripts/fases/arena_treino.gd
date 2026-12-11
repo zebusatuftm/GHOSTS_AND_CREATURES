@@ -3,6 +3,7 @@ extends Node3D
 ## Arena de treino provisória (Prompt 1.2): pátio de pedra à noite, com muros, pilares, caixotes, rampa,
 ## tochas e bonecos de treino, para testar o controle do herói. Os cenários de verdade começam no Bloco 2.
 
+var piso := "pedra"   # som dos passos (Prompt 7.3)
 var heroi: Heroi
 var hud: Control
 var bonecos: Array = []

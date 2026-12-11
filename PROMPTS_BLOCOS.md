@@ -40,7 +40,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 
 ## Bloco 7 — História, cenas e som
 - **7.1** Cenas (abertura, voltas ao vilarejo, chefes, final). ✅ **7.2** Dublagem local (Kokoro) de todas as falas. ✅
-- **7.3** Músicas, ambiente por fase e efeitos (CC0).
+- **7.3** Músicas, ambiente por fase e efeitos (CC0). ✅ (Bloco 7 completo)
 
 ## Bloco 8 — Acabamento e entrega
 - **8.1** Teste rápido e testes de percurso de todas as fases; dificuldades. **8.2** Otimização final.

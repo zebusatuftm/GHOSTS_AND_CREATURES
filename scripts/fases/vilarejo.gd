@@ -8,6 +8,7 @@ extends Node3D
 const PECAS := "res://assets/cenario/vilarejo/%s.glb"
 const PROPS := "res://assets/props/%s/%s.gltf"
 
+var piso := "pedra"   # som dos passos (Prompt 7.3)
 var heroi: Heroi
 var hud: Control
 var clima := "dia"
@@ -69,6 +70,8 @@ func _ready() -> void:
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
 	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
 	aplicar_clima(clima)
+	Audio.trilha({"dia": "vilarejo", "entardecer": "vilarejo", "noite": "floresta", "maldicao": "floresta", "amanhecer": "vilarejo"}.get(clima, "vilarejo"),
+		"vilarejo_" + ("dia" if clima == "amanhecer" else clima))
 	if clima == "amanhecer" and Missoes.de("piramide") == "concluida" and not Missoes.final_visto: _final.call_deferred()
 	elif abertura: _abertura.call_deferred()
 	elif chegada == "norte" and clima in ["entardecer", "noite"] and not Cinematica.vistas.has("volta_" + clima):
@@ -215,9 +218,13 @@ func _sino() -> void:
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.55, 0.4, 0.18); mat.metallic = 0.85; mat.roughness = 0.35
 	c.material = mat; mi.mesh = c; mi.position.y = -0.55; sino.add_child(mi)
 
+var _sino_lado := 0.0
 func _balancar_sino() -> void:
 	if sino and sino.get_meta("tocando", false):
-		sino.rotation.x = sin(Time.get_ticks_msec() / 1000.0 * 3.2) * 0.55
+		var s := sin(Time.get_ticks_msec() / 1000.0 * 3.2)
+		sino.rotation.x = s * 0.55
+		if signf(s) != signf(_sino_lado) and absf(s) > 0.0: Audio.sfx("sino", Vector3.INF, -4.0, 0.0)   # badalada (Prompt 7.3)
+		_sino_lado = s
 	elif sino: sino.rotation.x = lerpf(sino.rotation.x, 0.0, 0.05)
 
 # ------------------------------------------------------------------ PEÇAS

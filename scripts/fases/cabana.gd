@@ -44,6 +44,7 @@ const CRIATURAS := [
 	["bruxa", Vector3(3.6, PORAO_Y, -6.2), "porao"],
 ]
 ## Cantos do porão onde a Bruxa reaparece depois de sumir na fumaça (Prompt 4.3).
+var piso := "madeira"   # som dos passos (Prompt 7.3)
 var pontos_bruxa := [Vector3(1.0, PORAO_Y, -9.0), Vector3(6.9, PORAO_Y, -9.0), Vector3(1.0, PORAO_Y, 0.9),
 	Vector3(3.6, PORAO_Y, -7.0), Vector3(1.0, PORAO_Y, -5.6)]
 const ANA_POS := Vector3(7.0, PORAO_Y, -9.1)
@@ -77,6 +78,8 @@ func _init(nome_heroi := "guerreiro_6") -> void:
 	heroi = Heroi.new(); heroi.nome_heroi = nome_heroi; heroi.name = "Heroi"
 
 func _ready() -> void:
+	Audio.trilha("cabana", "cabana", [["sussurro", 2.5, 6.0, -4.0], ["sussurro", 2.5, 6.0, -4.0], ["sussurro", 4.0, 9.0, -2.0],
+		["grito", 18.0, 30.0, 8.0]])   # Prompt 7.3: sussurros perto e gritos ao longe
 	seed(9)
 	_ambiente()
 	_exterior()
@@ -151,14 +154,14 @@ func parede(x0: float, z0: float, x1: float, z1: float, vaos: Array, mat: Materi
 # ------------------------------------------------------------------ CASA
 func _casa() -> void:
 	var tabua := Materiais.triplanar("TabuaEscura", 1.8)
-	var piso := Materiais.triplanar("Piso", 2.2)
+	var mat_piso := Materiais.triplanar("Piso", 2.2)
 	var viga := Materiais.triplanar("Madeira", 1.6)
 	# piso (com o vão da escada)
 	var r := BURACO
 	for pc in [[Vector2(-8, -10), Vector2(16, r.position.y + 10)], [Vector2(-8, r.end.y), Vector2(16, 8 - r.end.y)],
 			[Vector2(-8, r.position.y), Vector2(r.position.x + 8, r.size.y)], [Vector2(r.end.x, r.position.y), Vector2(8 - r.end.x, r.size.y)]]:
 		var p0: Vector2 = pc[0]; var tm: Vector2 = pc[1]
-		bloco(Vector3(p0.x + tm.x / 2, -0.15, p0.y + tm.y / 2), Vector3(tm.x, 0.3, tm.y), piso)
+		bloco(Vector3(p0.x + tm.x / 2, -0.15, p0.y + tm.y / 2), Vector3(tm.x, 0.3, tm.y), mat_piso)
 	for p in PAREDES: parede(p[0], p[1], p[2], p[3], p[4], tabua)
 	# oitões (triângulos acima das paredes da frente e do fundo)
 	for z: float in [8.0, -10.0]: _triangulo(z, tabua)
@@ -385,6 +388,7 @@ func _sustos(dt: float) -> void:
 	if not sustos.has("porta") and dentro_da_casa(h) and h.z < 6.0:
 		sustos["porta"] = true; volta = Vector3(-2.5, 0.1, 6.5)
 		var tw := create_tween(); tw.tween_property(porta_frente, "rotation:y", deg_to_rad(360.0), 0.18)
+		Audio.sfx("porta_bate", porta_frente.global_position, 4.0)
 		tw.tween_interval(5.0); tw.tween_property(porta_frente, "rotation:y", deg_to_rad(200.0), 2.5)
 		Events.toast.emit("BAM! A porta bateu atrás de você.", "aviso")
 	if not sustos.has("corredor") and h.x > -3.0 and h.x < -0.5 and h.z < -2.6 and h.z > -9.0:
@@ -407,7 +411,7 @@ func _sustos(dt: float) -> void:
 	if not sustos.has("escada") and h.distance_to(ESCADA) < 2.2:
 		sustos["escada"] = true
 		var tw := create_tween(); tw.tween_property(brasas, "light_energy", 0.0, 0.4)
-		set_meta("brasas_apagadas", true)
+		set_meta("brasas_apagadas", true); Audio.sfx("fumaca", heroi.global_position, 0.0)
 		Events.toast.emit("O fogo da lareira apaga sozinho. Lá embaixo, alguém canta.", "aviso")
 	if not sustos.has("porao") and h.y < PORAO_Y + 1.0:
 		sustos["porao"] = true; volta = Vector3(0.2, 0.1, -4.0)   # volta no alto da escada (de frente para ela)
@@ -445,6 +449,7 @@ func _barra_do_chefe(camada: CanvasLayer) -> void:
 func _atualizar_barra() -> void:
 	var luta := bruxa != null and bruxa.estado == "luta"
 	barra_chefe.visible = luta and hud.visible and Cinematica.ativa == null
+	Audio.modo_luta(luta)
 	if luta: _barra_nome.text = bruxa.nome; _barra_vida.max_value = bruxa.dados.vida; _barra_vida.value = bruxa.vida
 
 ## Bruxa vencida: os bichos do porão se desfazem, a Ana fica livre e aparece a placa de volta.

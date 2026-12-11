@@ -60,6 +60,7 @@ func _run() -> void:
 		"piramide_anubis": await _piramide_anubis()
 		"cenas": await _cenas()
 		"vozes": await _vozes()
+		"sons": await _sons()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1776,3 +1777,51 @@ func _vozes() -> void:
 		c.pular(); await _fisica(1.0)
 	Cinematica.desligada = true
 	main.voltar_menu()
+
+# ------------------------------------------------------------------ SONS (Prompt 7.3)
+func _sons() -> void:
+	var nomes := ["passo_pedra", "passo_terra", "passo_madeira", "passo_areia", "golpe_ar", "acerto", "acerto_metal",
+		"esquiva", "flecha", "faca", "bola_fogo", "explosao", "raio_luz", "poder", "escudo", "pocao", "dano_heroi",
+		"lanterna", "ui_clique", "missao", "rugido", "rugido_chefe", "morte_criatura", "fantasma", "conjuro", "feitico",
+		"porta_bate", "raizes", "lancas", "sino", "fumaca", "sussurro", "grito", "corvo", "coruja", "rajada"]
+	var faltam: Array = []
+	for n in nomes: if Audio._sons_de(n).is_empty(): faltam.append(n)
+	check(faltam.is_empty(), "os %d efeitos usados no jogo carregam (faltam: %s)" % [nomes.size(), str(faltam)])
+	var curtos: Array = []
+	for m in ["vilarejo", "floresta", "cabana", "piramide", "chefe"]:
+		var st: AudioStream = load("res://assets/audio/musica/%s.ogg" % m)
+		if st == null or st.get_length() < 20.0: curtos.append(m)
+	for a in ["vilarejo_dia", "vilarejo_entardecer", "vilarejo_noite", "vilarejo_maldicao", "floresta", "cabana", "piramide_fora", "tumulo"]:
+		var st: AudioStream = load("res://assets/audio/ambiente/%s.ogg" % a)
+		if st == null or st.get_length() < 20.0: curtos.append(a)
+	check(curtos.is_empty(), "5 músicas e 8 ambientes carregam e duram mais de 20 s (%s)" % str(curtos))
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.5)
+	check(Audio.musica_fase == "vilarejo" and Audio._amb.stream.resource_path.ends_with("vilarejo_dia.ogg"), "vilarejo de dia: música do vilarejo e ambiente de dia")
+	var antes := Audio._tocando.size()
+	v.heroi._passos(2.0, 2.0, false)
+	check(Audio._tocando.size() > antes, "andar no vilarejo toca passo na pedra")
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.5)
+	check(Audio._amb.stream.resource_path.ends_with("vilarejo_noite.ogg"), "vilarejo à noite troca o ambiente")
+	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.5)
+	check(Audio.musica_fase == "floresta" and f.piso == "terra", "floresta: música da floresta e passos na terra")
+	var nomes_f: Array = Audio._soltos.map(func(x): return x[0])
+	check("corvo" in nomes_f and "coruja" in nomes_f and "rajada" in nomes_f, "floresta: corvos, corujas e rajadas de vento soltos")
+	Audio.modo_luta(true)
+	check(Audio.tocando_musica().resource_path.ends_with("chefe.ogg"), "luta com chefe troca para a música de luta")
+	Audio.modo_luta(false); await _fisica(0.2)
+	check(Audio.tocando_musica().resource_path.ends_with("floresta.ogg"), "depois da luta volta a música da fase")
+	var c: Cabana = main.iniciar_cabana("guerreiro_6"); await _fisica(0.5)
+	check(Audio.musica_fase == "cabana" and c.piso == "madeira", "cabana: música própria e passos na madeira")
+	var nomes_c: Array = Audio._soltos.map(func(x): return x[0])
+	check("sussurro" in nomes_c and "grito" in nomes_c and Audio._sons_de("sussurro").size() >= 8, "cabana: sussurros (%d frases) e gritos soltos" % Audio._sons_de("sussurro").size())
+	Audio._solto_t = 0.0; var n0 := Audio._tocando.filter(func(x): return is_instance_valid(x)).size(); await _fisica(0.1)
+	check(Audio._tocando.filter(func(x): return is_instance_valid(x)).size() > n0, "um som solto toca em volta do jogador")
+	var p: Piramide = main.iniciar_piramide("guerreiro_6"); await _fisica(0.5)
+	check(Audio.musica_fase == "piramide" and p.piso == "areia", "pirâmide: música própria e passos na areia")
+	for i in 30: Audio.sfx("acerto", Vector3(0, 1, 0))
+	await _fisica(0.05)
+	check(Audio._tocando.filter(func(x): return is_instance_valid(x)).size() <= Audio.MAX_SONS, "no máximo %d efeitos ao mesmo tempo" % Audio.MAX_SONS)
+	main.voltar_menu(); await _fisica(0.3)
+	check(Audio.tocando_musica() != null and Audio.tocando_musica().resource_path.ends_with("the_room_that_isnt_there.mp3"), "voltar ao menu toca o tema")

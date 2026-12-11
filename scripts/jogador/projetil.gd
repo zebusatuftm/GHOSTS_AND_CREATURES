@@ -86,6 +86,7 @@ func _physics_process(dt: float) -> void:
 ## Bola de fogo explode: queima quem está em volta (menos dano) e deixa um clarão.
 func _acabar(atingido: Node) -> void:
 	if tipo == "fogo" and raio_explosao > 0.0:
+		Audio.sfx("explosao", global_position, -2.0)
 		for a in get_tree().get_nodes_in_group("alvos"):
 			if a == atingido or not is_instance_valid(a) or not a.has_method("receber_dano"): continue
 			if (a as Node3D).global_position.distance_to(global_position) < raio_explosao + 0.5:

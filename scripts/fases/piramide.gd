@@ -34,6 +34,7 @@ const CRIATURAS_DENTRO := [
 	["anubis", Vector3(0, 1.3, TRONO_Z + 2.0), "trono"],
 ]
 ## Pontos para onde o Feiticeiro some e reaparece (no salão dele). O nome é o mesmo usado pela Bruxa.
+var piso := "areia"   # som dos passos (Prompt 7.3)
 var pontos_bruxa: Array = [INT + Vector3(-6.5, 0.1, -86.0), INT + Vector3(6.5, 0.1, -86.0), INT + Vector3(-6.5, 0.1, -96.5),
 	INT + Vector3(6.5, 0.1, -96.5), INT + Vector3(0, 0.1, -92.0)]
 var feiticeiro: Criatura
@@ -80,6 +81,7 @@ func _init(nome_heroi := "guerreiro_6") -> void:
 	heroi = Heroi.new(); heroi.nome_heroi = nome_heroi; heroi.name = "Heroi"
 
 func _ready() -> void:
+	Audio.trilha("piramide", "piramide_fora")   # Prompt 7.3
 	seed(21)
 	_ambiente()
 	_deserto()
@@ -260,13 +262,13 @@ func _acampamento() -> void:
 # ------------------------------------------------------------------ TÚMULO (Prompt 5.2)
 func _tumulo() -> void:
 	var parede := Materiais.triplanar("Hieroglifo", 3.0)
-	var piso := Materiais.triplanar("Arenito", 2.2)
+	var mat_piso := Materiais.triplanar("Arenito", 2.2)
 	var teto := Materiais.triplanar("Arenito", 3.0)
 	for i in SALAS.size():
 		var sl: Array = SALAS[i]
 		var z0: float = sl[1]; var z1: float = sl[2]; var w: float = sl[3]; var h: float = sl[4]
 		var zc := (z0 + z1) / 2.0; var comp := z0 - z1
-		bloco(INT + Vector3(0, -0.25, zc), Vector3(w + 0.8, 0.5, comp), piso, true, false)          # piso
+		bloco(INT + Vector3(0, -0.25, zc), Vector3(w + 0.8, 0.5, comp), mat_piso, true, false)          # piso
 		for lado in [-1.0, 1.0]:                                                                   # paredes laterais
 			bloco(INT + Vector3(lado * (w / 2 + 0.3), h / 2, zc), Vector3(0.6, h, comp), parede, true, false)
 		if sl[0] != "trono": bloco(INT + Vector3(0, h + 0.3, zc), Vector3(w + 1.2, 0.6, comp), teto, false, false)
@@ -279,7 +281,7 @@ func _tumulo() -> void:
 			elif ponta == z1 and i == SALAS.size() - 1: bloco(INT + Vector3(0, h / 2, ponta - 0.3), Vector3(w + 1.2, h, 0.6), parede, true, false)
 			elif w > viz_w: _parede_porta(ponta, w, h, parede, viz_w, minf(h, SALAS[i - 1 if ponta == z0 else i + 1][4]))
 	# entrada: escada de pedra que sobe para a luz da lua (só cenário; a volta é pela morte ou pelo fim)
-	for k in 4: bloco(INT + Vector3(0, 0.2 + k * 0.4, 1.2 + k * 0.6), Vector3(3.0, 0.4 + k * 0.8, 0.6), piso, true, false)
+	for k in 4: bloco(INT + Vector3(0, 0.2 + k * 0.4, 1.2 + k * 0.6), Vector3(3.0, 0.4 + k * 0.8, 0.6), mat_piso, true, false)
 	bloco(INT + Vector3(0, 1.7, 0.6), Vector3(3.2, 3.4, 0.2), Materiais.pegar("Escuro"), false, false)
 	# luz: só braseiros (laranja) contra o escuro, como na referência
 	var bras := [[0.0, -4.5, 1.5], [0.0, -14.0, 1.5], [0.0, -21.0, 6.6], [0.0, -36.5, 6.6], [0.0, -28.0, 3.4], [0.0, -44.0, 1.6],
@@ -315,7 +317,7 @@ func _tumulo() -> void:
 	# armadilhas de lanças no piso dos corredores
 	for z in [-9.0, -44.5, -51.0]:
 		for x in [-1.05, 1.05]: _armadilha(INT + Vector3(x, 0, z), 0.0 if z == -44.5 else 1.6)
-	_sala_trono(parede, piso, teto)
+	_sala_trono(parede, mat_piso, teto)
 	# areia acumulada nos cantos
 	var areia := Materiais.triplanar("Areia", 3.0)
 	var rng := RandomNumberGenerator.new(); rng.seed = 9
@@ -460,7 +462,9 @@ func _atualizar_espinhos(dt: float) -> void:
 		var no: Node3D = e[0]; var t := fmod(_t + float(e[2]), CICLO_ESPINHOS)
 		var y := -0.8
 		if t > 1.8 and t < 2.4: y = -0.62 + sin(t * 60.0) * 0.02          # aviso: as pontas aparecem e tremem
-		elif t >= 2.4 and t < 3.3: y = lerpf(-0.62, 0.0, minf(1.0, (t - 2.4) / 0.08))
+		elif t >= 2.4 and t < 3.3:
+			y = lerpf(-0.62, 0.0, minf(1.0, (t - 2.4) / 0.08))
+			if t - dt < 2.4 and heroi and heroi.global_position.distance_to(e[1]) < 25.0: Audio.sfx("lancas", e[1], 0.0)   # Prompt 7.3
 		elif t >= 3.3: y = lerpf(0.0, -0.8, (t - 3.3) / 0.3)
 		no.position.y = (e[1] as Vector3).y + y
 		if t < 2.4: e[3] = false
@@ -506,6 +510,7 @@ func _atualizar_barra() -> void:
 			var d := cr.global_position.distance_to(heroi.global_position)
 			if d < md: md = d; chefe = cr
 	barra_chefe.visible = chefe != null and hud.visible and Cinematica.ativa == null
+	Audio.modo_luta(chefe != null)
 	if chefe: _barra_nome.text = chefe.nome; _barra_vida.max_value = chefe.dados.vida; _barra_vida.value = chefe.vida
 
 # ------------------------------------------------------------------ AMBIENTE
@@ -542,7 +547,7 @@ func _ambiente_dentro() -> void:
 # ------------------------------------------------------------------ JOGO
 ## Entrada: o herói desce para o túmulo (some o deserto, a lua e o acampamento; aparece o túmulo).
 func _entrar() -> void:
-	dentro = true
+	dentro = true; piso = "pedra"; Audio.tocar_ambiente("tumulo")
 	if amb_dentro == null: _ambiente_dentro()
 	ambiente.environment = amb_dentro; lua.visible = false
 	for n in _nos_fora: if n is Node3D and n != heroi: (n as Node3D).visible = false

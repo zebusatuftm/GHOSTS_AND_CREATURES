@@ -275,6 +275,7 @@ func _esquivar(quer: Vector3) -> void:
 	if quer.length() > 0.1: direcao = atan2(_esquiva_dir.x, _esquiva_dir.z)
 	esquiva_t = ESQUIVA_DUR; invulneravel = maxf(invulneravel, ESQUIVA_INVULNERAVEL)
 	anim.play("rolar" if quer.length() > 0.1 else "recuar", ESQUIVA_DUR)
+	Audio.sfx("esquiva", Vector3.INF, -4.0)
 
 func esquivando() -> bool:
 	return esquiva_t > ESQUIVA_DUR - ESQUIVA_INVULNERAVEL
@@ -306,6 +307,7 @@ func _comecar_golpe(i: int) -> void:
 		if ent.length() > 0.2:
 			var q := Basis(Vector3.UP, cam_yaw) * Vector3(ent.x, 0, ent.y); direcao = atan2(q.x, q.z)
 	anim.play(golpes[i][0], golpes[i][1])
+	Audio.sfx("golpe_ar", Vector3.INF, -3.0)
 
 func _atualizar_golpe(dt: float) -> void:
 	var g: Array = golpes[golpe_i]
@@ -333,6 +335,7 @@ func _aplicar_golpe(dano: float, alcance: float) -> void:
 		if dist > 0.3 and rad_to_deg(frente.angle_to(d.normalized())) > 75.0: continue
 		a.receber_dano(dano, global_position); acertou = true
 	if acertou:
+		if ataque in ["espada", "espadao", "katana"] and randf() < 0.35: Audio.sfx("acerto_metal", global_position + frente, -3.0)
 		acertos += 1
 		Settings.rumble(0.3, 0.5, 0.12)
 
@@ -374,6 +377,7 @@ func _disparar(t: Array) -> void:
 	for k in n:   # facas: três em leque (±12°)
 		var giro := deg_to_rad(12.0) * (k - (n - 1) / 2.0)
 		lancar(origem, dir.rotated(Vector3.UP, giro), "flecha" if ataque == "flecha_curta" else ataque, t[3], t[4], t[5])
+	Audio.sfx({"flecha": "flecha", "flecha_curta": "flecha", "faca": "faca", "fogo": "bola_fogo", "luz": "raio_luz"}.get(ataque, "golpe_ar"), Vector3.INF, -3.0)
 
 ## Cria um projétil do herói (tiros e poderes como a chuva de facas).
 func lancar(origem: Vector3, dir: Vector3, tipo: String, dano: float, vel: float, explosao := 0.0) -> ProjetilHeroi:
@@ -387,6 +391,7 @@ func usar_poder() -> bool:
 	golpe_i = -1; tiro_t = -1.0; _proximo_golpe = false
 	if not Poderes.usar(self, poder): return false
 	poder_recarga = Poderes.RECARGA.get(poder, 15.0)
+	Audio.sfx("escudo" if poder == "escudo" else "poder", Vector3.INF, -2.0)
 	FalasHerois.dizer(nome_heroi, "poder", 6.0, 0.7)   # voz do herói (Prompt 7.2)
 	if dash_t <= 0.0: anim.play("golpe3", 0.6)
 	return true
@@ -436,6 +441,7 @@ func receber_dano(n: float, de := Vector3.INF) -> bool:
 	if escudo_t > 0.0: n *= 0.2
 	vida = maxf(0.0, vida - n)
 	invulneravel = 0.5
+	Audio.sfx("dano_heroi", Vector3.INF, -2.0)
 	Settings.rumble(0.4, 0.7, 0.2)
 	if de != Vector3.INF:
 		var k := global_position - de; k.y = 0
@@ -449,6 +455,7 @@ func receber_dano(n: float, de := Vector3.INF) -> bool:
 func curar() -> bool:
 	if pocoes <= 0 or vida >= vida_max or _cura_t > 0.0 or golpe_i >= 0 or esquiva_t > 0.0: return false
 	pocoes -= 1; vida = minf(vida_max, vida + CURA); _cura_t = 0.9
+	Audio.sfx("pocao", Vector3.INF, -3.0)
 	anim.play("collect", 0.9)
 	return true
 
@@ -458,11 +465,22 @@ func _morrer() -> void:
 	anim.set_state("defeat")
 	morreu.emit()
 
+# ------------------------------------------------------------------ SONS (Prompt 7.3)
+var _passo_d := 0.0
+func _passos(dt: float, vel: float, correndo: bool) -> void:
+	if not is_on_floor() or vel < 0.3 or morto: _passo_d = 0.9; return
+	_passo_d += vel * dt
+	if _passo_d >= (1.9 if correndo and vel > 4.5 else 1.35):
+		_passo_d = 0.0
+		var piso = get_parent().get("piso") if get_parent() else null
+		Audio.sfx("passo_" + (str(piso) if piso else "pedra"), Vector3.INF, -6.0 if correndo else -9.0, 0.12)
+
 # ------------------------------------------------------------------ LANTERNA
 func alternar_lanterna() -> void:
 	if not lanterna_ligada and oleo <= 0.0:
 		Events.toast.emit("A lanterna está sem óleo.", "aviso"); return
 	lanterna_ligada = not lanterna_ligada
+	Audio.sfx("lanterna", Vector3.INF, -6.0)
 
 func recarregar_oleo(n: float) -> void:
 	oleo = minf(oleo_max, oleo + n)
@@ -524,6 +542,7 @@ func _animar(dt: float, vel: float, correndo: bool) -> void:
 	elif vel > 0.15 and golpe_i < 0 and esquiva_t <= 0.0 and tiro_t < 0.0 and dash_t <= 0.0: anim.set_state("run" if correndo and vel > 1.2 else "walk")
 	else: anim.set_state("idle")
 	anim.update(dt, vel)
+	_passos(dt, vel, correndo)
 	modelo.rotation.y = direcao
 	# piscando enquanto invulnerável depois de levar dano (não na esquiva)
 	(p.J.body as Node3D).visible = morto or esquiva_t > 0.0 or not (invulneravel > 0.0 and int(invulneravel * 20.0) % 2 == 0)

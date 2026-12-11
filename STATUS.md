@@ -225,33 +225,47 @@
   10 s), ao cair, e nas cenas dos chefes: respondem ao chefe na chegada e comentam a vitória na queda (câmera no
   rosto do herói). Total: 228 falas dubladas (13 min). Teste `vozes` 9/9; cenas 65/65; cabana_bruxa e herois OK.
   Amostra: `docs/audio/amostra_vozes_herois.mp3`.
+- 2026-12-11 — **Prompt 7.3 (Bloco 7 completo)**: músicas, ambientes e efeitos feitos pelo projeto por síntese
+  (`tools/audio/gerar_sons.py`, CC0): 5 músicas em loop (vilarejo, floresta, cabana, pirâmide e luta com chefe),
+  8 ambientes (vilarejo de dia/entardecer/noite/maldição, floresta, cabana, pirâmide, túmulo) e 52 efeitos (passos em
+  pedra/terra/madeira/areia, golpes, acertos, flecha, faca, fogo, explosão, luz, poderes, escudo, poção, dano,
+  lanterna, cliques, missão, rugidos, chefes, fantasma, conjuro, feitiço, raízes, lanças, porta da cabana, lareira,
+  sino do final). Cada fase toca sua música e ambiente; chefes trocam para a música de luta e voltam. Sons 3D de
+  criaturas e armadilhas (mais baixos de longe), no máximo 14 ao mesmo tempo. A pedido do autor, mais terror:
+  vilarejo com dança medieval (ré dórico, 6/8: flauta doce, alaúde, viela com bordão e pandeiro); cabana com música
+  pesada (bordão grave distorcido, tambor enorme, cordas dissonantes, metal raspado), 8 sussurros com palavras
+  ("Saia daqui...", "Não olhe para trás"..., feitos com o Kokoro e transformados em sopro por
+  `tools/audio/gerar_sussurros.py`) bem perto do jogador e gritos de mulher ao longe; floresta com corvos, corujas
+  e rajadas de vento vindos de direções aleatórias. Teste novo `sons` 15/15; amostra `docs/audio/amostra_sons_7.3b.mp3`.
 
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Vozes (7.2): só 3 vozes-base em português (os personagens se diferenciam por tom e velocidade); não deu para
   conferir a pronúncia por reconhecimento de fala aqui (o modelo Whisper não baixa nesta rede) nem ouvir: falta o
-  usuário escutar. Cenas (7.1): sem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
+  usuário escutar. Cenas (7.1): os chefes caídos não têm animação própria de
   queda (usam a de derrota); no final os moradores pulam no lugar (sem dança/aplausos). O Anúbis fica de pé no
   trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
   as estátuas de museu são pequenas e escuras de perto.
 - Climas: o jogo ainda começa sempre de dia (as voltas das fases chegam nos Blocos 3–5, que chamam
   `iniciar_vilarejo(heroi, clima)`); sem lua visível no céu e sem chama nas luzes da noite.
-- Saqueadores: sem sons de golpe; a bandida ajoelhada mostra as foices um pouco tortas.
+- Sons (7.3): todos sintetizados por programa (não são gravações reais); não pude ouvi-los aqui, só medir; falta o
+  usuário escutar e dizer o que trocar. Sem som de passos das criaturas nem de abrir baús/portas comuns.
+- Saqueadores: a bandida ajoelhada mostra as foices um pouco tortas.
 - Cabana: falta sujeira da arte (manchas, sangue, poças, teias grossas); sala maior que a da referência.
 - Moradores: jaula do prisioneiro, ferraria, cemitério e fazenda ainda não existem como cenário (ele fica na pose ao lado).
-- Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar); sem vozes (Bloco 7).
+- Moradores andam por rotas fixas (atravessam caixotes se algo mudar de lugar).
 - Vilarejo: faltam frutas e pano gasto na barraca, luz mais dourada, chão mais escuro, desgaste na igreja.
 - Heróis 6.2: armas novas feitas de caixas (lança, machado, faca); a bolha do Escudo é simples; o Cavaleiro ainda não
   tem poder. Esqueletos: o Mago fica na pose de magia (braços erguidos, como no modelo); o braço do escudo do Templário
   não se mexe; o Caçador segura uma pecinha de pele na mão (é do modelo); capas e túnicas longas esticam um pouco com o
   joelho alto; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
-- Arena de treino é provisória (sai quando o Vilarejo ficar pronto); som de passos/golpes no Bloco 7.
+- Arena de treino é provisória (sai quando o Vilarejo ficar pronto).
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
 - Floresta: `duende` (pequeno com rabo) e `monstro_5` ficaram de fora (curvados demais para o esqueleto); aranha e
   caçador andam com pequenos pedaços soltos nos pés; gigante/troll/rainha/Druida andam por deformação (sem dobrar o
-  joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
+  joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 7: 7.3 músicas, ambiente por fase e efeitos (CC0).
+1. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.

@@ -37,6 +37,7 @@ const CRIATURAS := [["duende", Vector2(3, -44), "trilha"], ["duende", Vector2(6.
 ## Pontos de volta quando o herói cai (o mais adiantado já alcançado): z para alcançar, posição.
 const PONTOS_VOLTA := [[-82.0, Vector3(0, 0.6, -84)], [-104.0, Vector3(1, 0.6, -103)], [-158.0, Vector3(0, 0.6, -158)]]
 
+var piso := "terra"   # som dos passos (Prompt 7.3)
 var heroi: Heroi
 var hud: Control
 var conversa: Conversa
@@ -61,6 +62,8 @@ func _init(nome_heroi := "guerreiro_6") -> void:
 	heroi = Heroi.new(); heroi.nome_heroi = nome_heroi; heroi.name = "Heroi"
 
 func _ready() -> void:
+	Audio.trilha("floresta", "floresta", [["corvo", 15.0, 30.0, 4.0], ["coruja", 15.0, 30.0, 4.0],
+		["rajada", 6.0, 12.0, 0.0], ["rajada", 6.0, 12.0, 0.0]])   # Prompt 7.3
 	seed(7)
 	_ruido.seed = 11; _ruido.frequency = 0.045; _ruido.fractal_octaves = 3
 	_ambiente()
@@ -412,6 +415,7 @@ func _atualizar_barra() -> void:
 			var d := cr.global_position.distance_to(heroi.global_position)
 			if d < md: md = d; chefe = cr
 	barra_chefe.visible = chefe != null and hud.visible and Cinematica.ativa == null
+	Audio.modo_luta(chefe != null and chefe.tipo in ["druida", "troll", "rainha"])
 	if chefe:
 		_barra_nome.text = chefe.nome; _barra_vida.max_value = chefe.dados.vida; _barra_vida.value = chefe.vida
 
