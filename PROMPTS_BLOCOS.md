@@ -48,4 +48,4 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 
 ## Bloco 8 — Acabamento e entrega
 - **8.1** Teste rápido e testes de percurso de todas as fases; dificuldades. ✅ **8.2** Otimização final. ✅
-- **8.3** Executável (.7z em volumes de 380 MB) + LEIAME.
+- **8.3** Executável (.7z em volumes de 380 MB) + LEIAME. ✅ (Bloco 8 completo)

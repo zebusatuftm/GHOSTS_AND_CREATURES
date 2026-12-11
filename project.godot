@@ -7,7 +7,9 @@ config/name="Ghosts and Creatures"
 config/description="Jogo 3D de terror: vilarejo, floresta, cabana e pirâmide."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
-config/version="0.1"
+config/version="1.0"
+config/icon="res://assets/icone/icone.png"
+config/windows_native_icon="res://assets/icone/icone.ico"
 
 [autoload]
 

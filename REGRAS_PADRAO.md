@@ -28,6 +28,8 @@ Todo teste, captura e medição: **10 minutos** (`tools/limite.sh`). Estourou: e
 - **Percurso**: `tools/run_tests.sh percurso` (`GC_FASES=vilarejo,floresta` escolhe as fases): o herói anda sozinho
   pelos caminhos de cada fase (rotas achadas por A* no vilarejo) e acusa onde fica preso.
 - **Dificuldade**: `tools/run_tests.sh dificuldade` confere Fácil/Normal/Difícil.
+- **Executável**: `tools/empacotar.sh` (Windows, `.7z` em volumes de 380 MB em `build/`). Depois de exportar, testar
+  o `.pck` fora do projeto (`godot --main-pack build/GhostsAndCreatures/GhostsAndCreatures.pck -- --autotest=rapido`).
 - **Perfil de desempenho**: `tools/run_tests.sh perfil` mostra o que pesa em cada fase (custo de cada grupo de
   objetos e da sombra do sol). Morador novo: gerar a versão leve com `tools/modelos/lod.py` (ver `lod.gd`) e conferir
   com `tools/run_tests.sh lod <pasta>` (perto × longe).

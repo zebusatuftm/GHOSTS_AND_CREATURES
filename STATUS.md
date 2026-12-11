@@ -305,6 +305,13 @@
   vilarejo dia 651 → 551 mil primitivas, noite 501 → 431 mil, cabana 590 → 562 mil; Médio: vilarejo 680 → 635 mil.
   Todas as fases com folga nos dois presets.
 
+- 2026-12-11 — **Prompt 8.3**: executável para Windows, versão 1.0 — `build/GhostsAndCreatures_v1.0_Windows.7z.001`
+  (380 MB) + `.002` (350 MB), feito por `tools/empacotar.sh` (exporta, junta LEIAME e créditos, comprime). Dentro:
+  `GhostsAndCreatures.exe` + `.pck` (860 MB) + `LEIAME.txt` (como abrir, controles, dificuldades, onde fica o
+  salvamento) + `CREDITOS_ASSETS.txt`. Ícone novo (fantasma e lua, `assets/icone/`) na janela e barra de tarefas.
+  Pacote testado fora do projeto (o .pck exportado): `rapido` 16/16, `menu` 18/18, `cenas` 65/65, `viloes` 23/23;
+  arquivo .7z conferido (7z t: OK).
+
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
   estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
@@ -339,6 +346,9 @@
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
 - Versões leves: guarda e elfa sem versão leve (a redução mudava a forma); heróis e criaturas ainda não têm
   (não pesam tanto nas fases). Medição feita sem placa de vídeo (no Iris Xe real pode variar).
+- Executável: o .exe não pôde ser aberto aqui (sem Windows/Wine), só o .pck pelo Godot do Linux; o ícone do arquivo
+  .exe no Explorer fica o do Godot (gravar ícone no .exe exige o rcedit, programa do Windows); sem assinatura digital
+  (o Windows pode avisar na primeira vez). O pacote leva todos os recursos do projeto (860 MB).
 - Dificuldade: só muda números (dano, vida, poções, óleo, ritmo dos ataques); chefes não ganham golpes novos.
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto).
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
@@ -347,4 +357,5 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 8: 8.3 executável (.7z em volumes de 380 MB) + LEIAME.
+1. Todos os blocos concluídos. Aguardando o teste do executável no notebook do usuário (FPS real no Iris Xe,
+   controle físico) e as respostas pendentes (Bento à noite, falas do padre e do vampiro, moradores na igreja à noite).

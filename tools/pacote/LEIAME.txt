@@ -1,0 +1,49 @@
+GHOSTS AND CREATURES — versão 1.0 (Windows)
+============================================
+
+Jogo 3D de terror: o vilarejo, a floresta, a cabana da bruxa e a pirâmide de Anúbis.
+
+COMO ABRIR
+----------
+1. Baixe TODOS os arquivos GhostsAndCreatures_v1.0_Windows.7z.001, .002, ... para a MESMA pasta.
+2. Instale o 7-Zip (gratuito: 7-zip.org), se ainda não tiver.
+3. Clique com o botão direito no arquivo .7z.001 > 7-Zip > "Extrair aqui" (ele junta as partes sozinho).
+4. Abra a pasta "GhostsAndCreatures" e dê dois cliques em GhostsAndCreatures.exe.
+   Os arquivos GhostsAndCreatures.exe e GhostsAndCreatures.pck têm de ficar juntos na mesma pasta.
+5. Se o Windows mostrar "O Windows protegeu o computador": clique em "Mais informações" > "Executar assim mesmo"
+   (o jogo não tem assinatura digital paga; é normal em jogos independentes).
+
+COMPUTADOR
+----------
+- Windows 10 ou 11 de 64 bits, placa de vídeo com Vulkan (Intel Iris Xe ou melhor).
+- Feito para rodar a 30 quadros por segundo no notebook Intel Core i5 + Iris Xe, preset MÉDIO.
+  Se ficar lento: Opções > Vídeo > preset BAIXO. Com folga: ALTO.
+- F4 troca o limite de quadros por segundo (30 ↔ 60).
+
+CONTROLES (teclado e mouse — dá para trocar em Opções > Controles)
+------------------------------------------------------------------
+  W A S D ........ andar               Mouse ........... câmera
+  Shift .......... correr              Botão esquerdo .. atacar
+  Espaço ......... pular               Botão direito ... travar no inimigo
+  Ctrl ........... esquivar            F ............... poder especial
+  E .............. interagir/conversar Q ............... lanterna
+  R .............. usar cura (poção)   Tab ............. diário de missões
+  Esc ou P ....... pausa / menu
+
+Controle de PS5, PS4 ou Xbox: R2 ataca, X (A) pula, O (B) esquiva, Quadrado (X) interage, Triângulo (Y) cura,
+R1 poder, L1 lanterna, L2 trava no inimigo.
+
+DIFICULDADE (escolhida no menu)
+-------------------------------
+  Fácil ... menos dano, inimigos mais fracos, 5 poções, lanterna dura mais.
+  Normal .. o jogo como foi pensado (3 poções).
+  Difícil . mais dano, inimigos mais fortes, 2 poções, lanterna acaba mais rápido.
+
+SALVAMENTO E CONFIGURAÇÕES
+--------------------------
+Ficam em %APPDATA%\Godot\app_userdata\Ghosts and Creatures\ (apague a pasta para começar do zero).
+
+CRÉDITOS
+--------
+Modelos, texturas, céus e sons de terceiros: todos gratuitos (CC0 ou compatível). Lista completa em
+CREDITOS_ASSETS.txt, nesta mesma pasta. Feito com o motor Godot 4.3 (licença MIT).
