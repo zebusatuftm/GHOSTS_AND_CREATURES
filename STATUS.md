@@ -294,6 +294,17 @@
   75% da vida, 5 poções, óleo dura mais, ataques mais espaçados), Normal (igual a antes), Difícil (dano ×1,4, vida
   ×1,3, 2 poções, óleo ×1,25, ataques mais rápidos). Suíte `dificuldade` 13/13.
 
+- 2026-12-11 — **Prompt 8.2**: otimização final. Diagnóstico (suíte `perfil`: o que pesa em cada fase, desligando
+  um grupo de cada vez): no vilarejo os 21 moradores custavam ~300 mil primitivas (o LOD automático do Godot quase
+  não reduz os modelos do Meshy por causa das costuras de UV). **Versões leves dos moradores** (`tools/modelos/lod.py`,
+  pymeshlab respeitando a textura + pesos do esqueleto copiados do original; ~3–4,5 mil triângulos, mesmo esqueleto e
+  materiais): o Godot troca sozinho a partir de 14 m da câmera (`scripts/personagens/lod.gd`). Cada versão leve passa
+  por uma conferência automática de forma (distância de Hausdorff); guarda e elfa foram recusadas e ficam só com o
+  original. Comparação perto × longe em `docs/capturas/otimizacao/moradores_perto_longe.jpg` (suíte `lod`).
+  **Sombra do sol/lua no Baixo** alcança 60% da distância (Médio/Alto iguais). Resultado (teste rápido, Baixo):
+  vilarejo dia 651 → 551 mil primitivas, noite 501 → 431 mil, cabana 590 → 562 mil; Médio: vilarejo 680 → 635 mil.
+  Todas as fases com folga nos dois presets.
+
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
   estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
@@ -326,6 +337,8 @@
   não se mexe; o Caçador segura uma pecinha de pele na mão (é do modelo); capas e túnicas longas esticam um pouco com o
   joelho alto; resta um fiapo fino na sola de alguns heróis ao correr e uma tira fina na mão do Templário no golpe.
 - Golpes, cambalhota e pulo são animações feitas por código (não do Mixamo); a espada é provisória (caixas).
+- Versões leves: guarda e elfa sem versão leve (a redução mudava a forma); heróis e criaturas ainda não têm
+  (não pesam tanto nas fases). Medição feita sem placa de vídeo (no Iris Xe real pode variar).
 - Dificuldade: só muda números (dano, vida, poções, óleo, ritmo dos ataques); chefes não ganham golpes novos.
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto).
 - O Cavaleiro fica com as pernas um pouco abertas quando parado.
@@ -334,5 +347,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 8: 8.2 otimização final (vilarejo de dia no Baixo está em 651 mil primitivas, perto do limite de 700 mil).
-2. Bloco 8: 8.3 executável (.7z em volumes de 380 MB) + LEIAME.
+1. Bloco 8: 8.3 executável (.7z em volumes de 380 MB) + LEIAME.

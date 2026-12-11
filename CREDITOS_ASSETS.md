@@ -48,3 +48,7 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 ## Vozes
 - `assets/audio/vozes/` — falas geradas pelo projeto com o Kokoro-82M (hexgrad, licença Apache 2.0), versão ONNX
   (kokoro-onnx, thewh1teagle, MIT), vozes pf_dora, pm_alex e pm_santa; fonética pelo espeak-ng.
+
+## Ferramentas (8.2)
+- Versões leves dos moradores (`assets/modelos/lod/`) geradas a partir dos próprios modelos do jogo com Blender e
+  PyMeshLab (GPL, só usado como ferramenta; nada dele vai no jogo).

@@ -51,7 +51,7 @@ func _ambiente() -> void:
 	add_child(env)
 	var lua := DirectionalLight3D.new(); lua.name = "Lua"; lua.rotation_degrees = Vector3(-50, 140, 0)
 	lua.light_color = Color(0.55, 0.62, 0.85); lua.light_energy = 0.28; lua.shadow_enabled = true
-	lua.directional_shadow_max_distance = 40.0
+	lua.directional_shadow_max_distance = Settings.sombra_dist(40.0)
 	add_child(lua)
 
 func _bloco(pos: Vector3, tam: Vector3) -> StaticBody3D:

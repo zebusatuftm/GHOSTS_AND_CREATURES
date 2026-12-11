@@ -354,7 +354,7 @@ func _ambiente() -> void:
 	lua = DirectionalLight3D.new(); lua.name = "Lua"; add_child(lua)
 	lua.look_at_from_position(Vector3.ZERO, -dir_lua)
 	lua.light_color = Color(0.58, 0.68, 0.95); lua.light_energy = 1.1; lua.light_volumetric_fog_energy = 2.5
-	lua.shadow_enabled = true; lua.directional_shadow_max_distance = 32.0; lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	lua.shadow_enabled = true; lua.directional_shadow_max_distance = Settings.sombra_dist(32.0); lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 # ------------------------------------------------------------------ INIMIGOS E SUSTOS (Prompt 4.2)
 func _criaturas() -> void:

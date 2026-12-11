@@ -351,7 +351,7 @@ func _ambiente() -> void:
 	sol = DirectionalLight3D.new(); sol.name = "Lua"; add_child(sol)
 	sol.look_at_from_position(Vector3.ZERO, -lua)
 	sol.light_color = Color(0.72, 0.76, 0.86); sol.light_energy = 0.55
-	sol.shadow_enabled = true; sol.directional_shadow_max_distance = 40.0; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.shadow_enabled = true; sol.directional_shadow_max_distance = Settings.sombra_dist(40.0); sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 ## Neblina baixa que se arrasta (manchas grandes e transparentes ao longo da trilha).
 func _neblina() -> void:

@@ -55,6 +55,7 @@ func _ready() -> void:
 	elif dados.has("pos"): global_position = dados.pos
 	_yaw = deg_to_rad(dados.get("rot", 0.0)); modelo.rotation.y = _yaw
 	_fase = randf() * TAU; _espera = randf_range(0.0, 1.0)
+	Lod.aplicar(modelo, id)   # longe da câmera: versão leve (8.2)
 	_malhas = modelo.find_children("*", "MeshInstance3D", true, false)
 
 func titulo_interacao() -> String: return "Conversar com " + nome

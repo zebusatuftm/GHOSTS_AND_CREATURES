@@ -530,7 +530,7 @@ func _ambiente() -> void:
 	lua = DirectionalLight3D.new(); lua.name = "Lua"; add_child(lua)
 	lua.look_at_from_position(Vector3.ZERO, -dir_lua)
 	lua.light_color = Color(0.6, 0.68, 0.92); lua.light_energy = 0.75
-	lua.shadow_enabled = true; lua.directional_shadow_max_distance = 45.0; lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	lua.shadow_enabled = true; lua.directional_shadow_max_distance = Settings.sombra_dist(45.0); lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 func _ambiente_dentro() -> void:
 	amb_fora = ambiente.environment

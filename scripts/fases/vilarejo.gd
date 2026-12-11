@@ -612,7 +612,7 @@ func _limites_invisiveis() -> void:
 func _ambiente() -> void:
 	ambiente = WorldEnvironment.new(); ambiente.environment = Environment.new(); add_child(ambiente)
 	sol = DirectionalLight3D.new(); sol.name = "Sol"; sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 60.0; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = Settings.sombra_dist(60.0); sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sol)
 
 ## Climas por visita (Prompt 2.4): dia (1ª visita, como a referência) → entardecer (volta da floresta, primeira

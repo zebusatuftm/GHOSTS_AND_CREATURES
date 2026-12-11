@@ -241,6 +241,10 @@ func toggle_fps() -> void:
 func particle_scale() -> float:
 	return {"baixo": 0.35, "medio": 0.6, "alto": 1.0}.get(quality, 0.6)
 
+## Alcance da sombra do sol/lua (8.2): no Baixo as sombras acabam mais perto (menos objetos desenhados duas vezes).
+func sombra_dist(base: float) -> float:
+	return base * {"baixo": 0.6, "medio": 1.0, "alto": 1.0}.get(quality, 1.0)
+
 func set_preset(q: String) -> void:
 	if not PRESETS.has(q): return
 	quality = q; upscale = PRESETS[q].upscale; render_scale = PRESETS[q].scale

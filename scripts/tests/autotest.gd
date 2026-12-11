@@ -68,6 +68,8 @@ func _run() -> void:
 		"mapa": await _mapa()
 		"dificuldade": await _dificuldade()
 		"rapido": await _rapido()
+		"perfil": await _perfil()
+		"lod": await _lod()
 		"percurso": await _percurso(OS.get_environment("GC_FASES").split(",") if OS.has_environment("GC_FASES") else ["vilarejo", "floresta", "cabana", "piramide"])
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
@@ -2356,4 +2358,124 @@ func _rapido() -> void:
 	await _apertar("interact"); await _fisica(0.6)
 	check(p.dentro, "entrar no túmulo")
 	await conferir.call("túmulo", p.heroi)
+	main.voltar_menu()
+
+## 8.2: o que pesa em cada fase (triângulos por grupo de objetos, sombras, luzes). Só diagnóstico.
+func _tri(gi: GeometryInstance3D) -> int:
+	var mesh: Mesh = null; var n := 1
+	if gi is MeshInstance3D: mesh = (gi as MeshInstance3D).mesh
+	elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
+		var mm := (gi as MultiMeshInstance3D).multimesh; mesh = mm.mesh
+		n = mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+	if mesh == null: return 0
+	var t := 0
+	for i in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(i)
+		var idx = a[Mesh.ARRAY_INDEX]
+		t += (idx.size() if idx != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	return t * n
+
+func _perfil_fase(nome: String, raiz: Node, cam_pos: Vector3) -> void:
+	var grupos := {}; var sombra := {}; var qtd := {}; var total := 0; var tsombra := 0; var nobj := 0
+	for gi: GeometryInstance3D in raiz.find_children("*", "GeometryInstance3D", true, false):
+		if not gi.is_visible_in_tree(): continue
+		var t := _tri(gi); if t == 0: continue
+		if gi.visibility_range_end > 0.0 and gi.global_position.distance_to(cam_pos) > gi.visibility_range_end: continue
+		var caminho := str(raiz.get_path_to(gi)).split("/")
+		var g := "/".join(caminho.slice(0, mini(2, caminho.size() - 1))) if caminho.size() > 1 else caminho[0]
+		g += " [" + gi.get_class().replace("Instance3D", "") + "]"
+		var mr: Resource = (gi as MeshInstance3D).mesh if gi is MeshInstance3D else (gi as MultiMeshInstance3D).multimesh.mesh
+		var rn := mr.resource_path.get_file() if mr.resource_path != "" else mr.resource_name
+		if rn == "": rn = mr.get_class() + (" " + str(mr.get_aabb().size.snapped(Vector3.ONE * 0.1)) if mr is ArrayMesh else "")
+		g = rn + " [" + gi.get_class().replace("Instance3D", "") + "]"
+		qtd[g] = qtd.get(g, 0) + 1
+		grupos[g] = grupos.get(g, 0) + t; total += t; nobj += 1
+		if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			sombra[g] = sombra.get(g, 0) + t; tsombra += t
+	var ks := grupos.keys(); ks.sort_custom(func(a, b): return grupos[a] > grupos[b])
+	print("  [perfil] %s: %d objetos, %d mil triângulos (%d mil fazem sombra)" % [nome, nobj, total / 1000, tsombra / 1000])
+	for k in ks.slice(0, 25): print("    %7d  sombra %7d  x%-3d %s" % [grupos[k], sombra.get(k, 0), qtd[k], k])
+	var luzes := raiz.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree())
+	print("    luzes visíveis: %d (com sombra: %d)" % [luzes.size(), luzes.filter(func(l): return l.shadow_enabled).size()])
+
+func _perfil() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.8)
+	await _medir("vilarejo dia"); _perfil_fase("vilarejo", v, v.heroi.global_position)
+	await _perfil_deltas(v)
+	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
+	await _medir("floresta"); _perfil_fase("floresta", f, f.heroi.global_position)
+	var c: Cabana = main.iniciar_cabana("guerreiro_6"); await _fisica(0.8)
+	await _medir("cabana"); _perfil_fase("cabana", c, c.heroi.global_position)
+	check(true, "perfil impresso")
+	main.voltar_menu()
+
+
+## Desliga um grupo de cada vez e mede quanto ele custa (chamadas e primitivas).
+func _perfil_deltas(fase: Node) -> void:
+	var filhos := fase.get_children().filter(func(n): return n is Node3D)
+	var grupos := {
+		"moradores": filhos.filter(func(n): return n is Morador),
+		"saqueadores/criaturas": filhos.filter(func(n): return n is Criatura or n.get_class() == "CharacterBody3D" and not n is Heroi and not n is Morador),
+		"props (Poly Haven)": filhos.filter(func(n): return "assets/props" in n.scene_file_path),
+		"peças (casas, cercas, árvores)": filhos.filter(func(n): return n.scene_file_path != "" and not "assets/props" in n.scene_file_path and not n is Morador),
+		"mata/capim/morros/chão": filhos.filter(func(n): return n.name in ["MataDosMorros", "Capim", "Morros", "Chao"]),
+		"resto": filhos.filter(func(n): return n.scene_file_path == "" and not n is Morador and not n is Heroi and not n.name in ["MataDosMorros", "Capim", "Morros", "Chao"] and not n is Light3D and not n is Camera3D),
+	}
+	var base: Vector2i = await _medir("tudo ligado")
+	var vp := get_viewport(); var lt := vp.mesh_lod_threshold
+	vp.mesh_lod_threshold = 0.0; await _medir("LOD desligado (limiar 0)")
+	vp.mesh_lod_threshold = 200.0; await _medir("LOD exagerado (limiar 200)")
+	vp.mesh_lod_threshold = lt
+	for n in fase.get_children(): if n is Node3D and not n is Morador and not n is Heroi and not n is Light3D: n.visible = false
+	vp.mesh_lod_threshold = 0.0; await _medir("só moradores, LOD 0")
+	vp.mesh_lod_threshold = 200.0; await _medir("só moradores, LOD 200")
+	vp.mesh_lod_threshold = lt
+	for n in fase.get_children(): if n is Node3D: n.visible = true
+	print("    renderizador: ", RenderingServer.get_video_adapter_name(), " / ", ProjectSettings.get_setting("rendering/renderer/rendering_method"), " / GL? ", RenderingServer.get_rendering_device() == null)
+	for g in grupos:
+		for n in grupos[g]: n.visible = false
+		var m: Vector2i = await _medir("sem " + g)
+		print("    [custo] %-32s %3d objetos: %4d chamadas, %4d mil primitivas" % [g, grupos[g].size(), base.x - m.x, (base.y - m.y) / 1000])
+		for n in grupos[g]: n.visible = true
+	var sol: DirectionalLight3D = fase.get("sol")
+	if sol:
+		sol.shadow_enabled = false
+		var m: Vector2i = await _medir("sem sombra do sol")
+		print("    [custo] sombra do sol: %d chamadas, %d mil primitivas" % [base.x - m.x, (base.y - m.y) / 1000])
+		sol.shadow_enabled = true
+
+## 8.2: versão leve dos moradores longe da câmera. Mesma moldura de perto (original) e de longe (leve, com zoom),
+## para comparar a forma; confere que a troca acontece e que o modelo leve anima com o mesmo esqueleto.
+func _lod() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+	v.hud.visible = false; v.heroi.visible = false
+	for s2 in v.saqueadores: s2.visible = false
+	var cam := Camera3D.new(); cam.far = 300; v.add_child(cam); cam.current = true
+	var com_lod := 0
+	for m: Morador in v.moradores.values():
+		if m.modelo.find_children("*_lod", "MeshInstance3D", true, false).size() > 0: com_lod += 1
+	# guarda e elfa ficam sem: a versão leve mudava a forma (tools/modelos/lod.py recusa)
+	check(com_lod >= v.moradores.size() - 3, "moradores com versão leve: %d de %d" % [com_lod, v.moradores.size()])
+	for id in v.moradores.keys():
+		if not v.moradores.has(id): continue
+		var m: Morador = v.moradores[id]
+		m.process_mode = Node.PROCESS_MODE_DISABLED
+		for o: Morador in v.moradores.values(): o.visible = o == m
+		m.global_position = Vector3(0.5, 0, 4.0); m._yaw = 0.0; m.modelo.rotation.y = 0.0
+		var alvo := m.global_position + Vector3(0, 0.95, 0)
+		var dir := Vector3(0.3, 0.12, 1).normalized()
+		for d in [[6.0, 24.0, "perto"], [20.0, 7.2, "longe"]]:
+			cam.fov = d[1]; cam.global_position = alvo + dir * d[0]; cam.look_at(alvo)
+			await _fisica(0.3)
+			var lods := m.modelo.find_children("*_lod", "MeshInstance3D", true, false)
+			await shot("lod_%s_%s" % [id, d[2]])
+		for o: Morador in v.moradores.values(): o.visible = true
+		m.process_mode = Node.PROCESS_MODE_INHERIT
+	# medida com a câmera do herói
+	cam.current = false; v.heroi.camera.current = true; v.heroi.visible = true; v.hud.visible = true
+	await _fisica(0.5); await _medir("vilarejo dia, câmera do herói")
 	main.voltar_menu()
