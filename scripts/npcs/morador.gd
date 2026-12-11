@@ -25,6 +25,7 @@ var _t := 0.0
 var _fase := 0.0
 var _malhas: Array = []
 var _sombra := true
+var sem_sombra := false      # cena final: os do fundo não fazem sombra (economia)
 
 func _init(d: Dictionary) -> void:
 	dados = d; id = d.id; nome = d.nome; name = "Morador_" + id
@@ -95,7 +96,7 @@ func _physics_process(dt: float) -> void:
 	if quer.length() > 0.01: global_position += quer.normalized() * _vel * dt
 	_yaw = lerp_angle(_yaw, alvo_yaw, 1.0 - exp(-5.0 * dt))
 	modelo.rotation.y = _yaw
-	var sombra := dist_cam < LONGE_SOMBRA
+	var sombra := dist_cam < LONGE_SOMBRA and not sem_sombra
 	if sombra != _sombra:
 		_sombra = sombra
 		for mi in _malhas: (mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

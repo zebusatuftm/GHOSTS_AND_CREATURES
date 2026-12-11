@@ -25,3 +25,7 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 - `horus.glb` — "Horus, c. 2000-1570 BCE", artsmia, sketchfab.com/3d-models/839a29d2f176467991d6f5f2ccb6a410
 - `apis.glb` — "Apis Bull, c. 664 BCE - 30 CE", artsmia, sketchfab.com/3d-models/8f3c2abe63754b1cbb0f4010c4215538
 - `tampa_sarcofago.glb` — "Sarcophagus lid", danielpett, sketchfab.com/3d-models/d7fe1122c51941f59b81e96c2be341ed
+
+## Música
+- `assets/audio/musica/the_room_that_isnt_there.mp3` — "The Room That Isn't There", enviada pelo autor do jogo
+  (menu principal e cena final).

@@ -242,6 +242,8 @@ func acordar() -> void:
 	if dados.get("flutua", false): _aparecer = 0.001; modelo.visible = true; collision_layer = Camadas.INIMIGO
 	if dados.get("invencivel", false) or (dados.has("grito") and dados.get("chefe", false)): Events.toast.emit(dados.get("grito", "Lira: Corra! Esse gigante não pode ser vencido!"), "aviso")
 	_espera_ataque = randf_range(0.6, 1.8) if not dados.get("investida", false) else 0.25   # touro já começa investindo
+	if heroi and Cinematica.tem_chegada(tipo) and not Cinematica.vistas.has(tipo):   # Prompt 7.1: cena de chegada do chefe
+		Cinematica.vistas[tipo] = true; Cinematica.chegada_chefe(self, tipo, heroi)
 	if bando != "":
 		for o in get_tree().get_nodes_in_group("criaturas"):
 			if o != self and (o as Criatura).bando == bando: (o as Criatura).acordar()
@@ -314,6 +316,8 @@ func _morrer() -> void:
 	if atacante == self: atacante = null
 	collision_layer = 0
 	anim.one_shot = ""; anim.set_state("defeat")
+	if Cinematica.tem_queda(tipo) and not Cinematica.vistas.has(tipo + "_queda"):   # Prompt 7.1: cena da queda do chefe
+		Cinematica.vistas[tipo + "_queda"] = true; Cinematica.queda_chefe(self, tipo)
 	morreu.emit(self)
 
 func _physics_process(dt: float) -> void:
@@ -327,6 +331,13 @@ func _physics_process(dt: float) -> void:
 			visible = false; set_physics_process(false)
 			if p.has("rig"): (p.rig as Node).set_process(false)
 		anim.update(dt, 0.0)
+		return
+	if Cinematica.ativa != null and estado != "dormindo":   # cena de cinema (Prompt 7.1): parado, só respira e olha o herói
+		_golpe_t = -1.0; _conjuro = -1.0; _carga = -1.0
+		if atacante == self: atacante = null
+		if _mao: _mao.light_energy = 0.0
+		if heroi and estado == "luta": _yaw = lerp_angle(_yaw, atan2(heroi.global_position.x - global_position.x, heroi.global_position.z - global_position.z), dt * 3.0)
+		modelo.rotation.y = _yaw; anim.set_state("idle"); anim.update(dt, 0.0)
 		return
 	var quer := Vector3.ZERO
 	var alvo_yaw := _yaw

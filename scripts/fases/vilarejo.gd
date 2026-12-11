@@ -26,6 +26,9 @@ var saqueadores: Array = []
 var luta_treino := false
 
 var chegada := "sul"                     # "sul" (estrada) ou "norte" (volta da floresta)
+var abertura := false                    # Novo jogo: cena de abertura (Prompt 7.1)
+var cena: Cinematica                     # cena tocando agora (abertura, volta ou final)
+var sino: Node3D                         # sino que balança na cena final
 var placa_trilha: StaticBody3D           # trilha para a floresta (norte)
 var placa_cabana: StaticBody3D           # caminho da cabana, pelo pântano (Bloco 4)
 var placa_deserto: StaticBody3D          # estrada do deserto, até a pirâmide (Bloco 5)
@@ -67,14 +70,155 @@ func _ready() -> void:
 	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
 	aplicar_clima(clima)
 	if clima == "amanhecer" and Missoes.de("piramide") == "concluida" and not Missoes.final_visto: _final.call_deferred()
+	elif abertura: _abertura.call_deferred()
+	elif chegada == "norte" and clima in ["entardecer", "noite"] and not Cinematica.vistas.has("volta_" + clima):
+		_volta.call_deferred(clima)
 
-## Final do jogo (Prompt 5.4): o herói volta da pirâmide e o sol nasce sobre o vilarejo.
+# ------------------------------------------------------------------ CENAS (Prompt 7.1)
+func _nome_heroi() -> String:
+	for d in HeroisData.LISTA:
+		if d.id == heroi.nome_heroi: return d.nome
+	return "O herói"
+
+## Abertura (Novo jogo): a lenda em tela preta, o vilarejo visto do alto e o herói chegando pela estrada do sul.
+func _abertura() -> void:
+	cena = Cinematica.tocar(self, [
+		{"preto": true, "t": 5.0, "texto": "Há séculos, Anúbis, o senhor dos mortos, foi selado no fundo de uma pirâmide, além da floresta."},
+		{"preto": true, "t": 5.5, "texto": "Um feiticeiro que buscava a imortalidade perdeu a cabeça... e, em troca de uma nova vida, virou servo de Anúbis."},
+		{"preto": true, "t": 5.5, "texto": "Quando uma expedição abriu o túmulo por engano, o Feiticeiro sem Cabeça foi libertado. E a maldição começou a se espalhar."},
+		{"de": [Vector3(-3, 34, 52), Vector3(1, 2, -6)], "ate": [Vector3(-1, 22, 38), Vector3(1, 2, -8)], "t": 7.0,
+			"titulo": "GHOSTS AND CREATURES", "sub": "",
+			"texto": "Na beira da floresta, um vilarejo ainda tranquilo não sabe o que está por vir."},
+		{"de": [Vector3(5.5, 3.2, 31.0), Vector3(0.5, 1.3, 22.0)], "ate": [Vector3(3.2, 2.3, 26.8), Vector3(0.5, 1.4, 22.0)], "t": 5.0,
+			"texto": "%s chega pela estrada do sul. Os moradores têm histórias para contar... e pedidos de ajuda." % _nome_heroi()},
+		{"de": [Vector3(1.6, 2.3, 25.6), Vector3(0.6, 2.2, 8.0)], "ate": [Vector3(1.3, 2.0, 24.4), Vector3(0.4, 2.0, 6.0)], "t": 5.0,
+			"texto": "Converse com os moradores e leia o quadro de avisos, ao lado do poço. O Capitão Rodrigo espera logo na entrada."},
+	])
+
+## Volta ao vilarejo (entardecer depois da floresta; noite depois da cabana): o vilarejo mais escuro e quem espera o herói.
+func _volta(qual: String) -> void:
+	Cinematica.vistas["volta_" + qual] = true
+	var lucas: Morador = moradores.get("npc_2"); var ana: Morador = moradores.get("npc_3")
+	var guardados := _guardar_moradores([lucas, ana])
+	var tm: Array = []
+	if qual == "entardecer":
+		tm = [
+			{"de": [Vector3(-14, 21, -58), Vector3(0, 1, 2)], "ate": [Vector3(-7, 13, -47), Vector3(0, 1, 6)], "t": 6.5,
+				"titulo": "ENTARDECER", "sub": "a primeira volta ao vilarejo",
+				"texto": "O Druida caiu. Mas, quando você volta da floresta, o sol já está baixo e a primeira neblina desce dos morros."},
+			{"ao_iniciar": func(): _posar(lucas, Vector3(-1.7, 0, -30.4), PI),
+				"de": [Vector3(-1.1, 1.95, -35.6), Vector3(-1.7, 1.45, -30.4)], "ate": [Vector3(-1.0, 1.9, -35.1), Vector3(-1.7, 1.5, -30.4)], "t": 5.0,
+				"nome": "Lucas", "texto": "Você voltou! A Ana sumiu ontem à tarde... Ela falava de uma mulher de branco na floresta. Por favor, me ajude!"},
+			{"de": [Vector3(5.5, 5.5, -11), Vector3(0, 1, 12)], "ate": [Vector3(4, 4.5, -9), Vector3(0, 1, 16)], "t": 5.0,
+				"texto": "Os moradores trancam as portas mais cedo. Fale com o Lucas e veja o quadro de avisos: há uma cabana além do pântano."}]
+	else:
+		tm = [
+			{"de": [Vector3(12, 23, -60), Vector3(0, 1, 0)], "ate": [Vector3(5, 14, -47), Vector3(0, 1, 5)], "t": 6.5,
+				"titulo": "NOITE", "sub": "a segunda volta ao vilarejo",
+				"texto": "É noite quando você volta da cabana com a Ana. Só as janelas acesas seguram o escuro."},
+			{"ao_iniciar": func():
+					_posar(lucas, Vector3(-1.2, 0, -30.6), -PI / 2); _posar(ana, Vector3(-2.4, 0, -30.6), PI / 2),
+				"de": [Vector3(0.8, 1.7, -33.6), Vector3(-1.8, 1.4, -30.6)], "ate": [Vector3(0.4, 1.7, -33.0), Vector3(-1.8, 1.4, -30.6)], "t": 4.0,
+				"nome": "Lucas", "texto": "Ana! Você está viva! Eu procurei por você a noite inteira..."},
+			{"de": [Vector3(-4.4, 1.6, -32.4), Vector3(-1.4, 1.45, -30.6)], "ate": [Vector3(-4.0, 1.6, -32.0), Vector3(-1.4, 1.45, -30.6)], "t": 5.0,
+				"nome": "Ana", "texto": "A Bruxa falava de um Feiticeiro sem cabeça... e de uma pirâmide no deserto. Ele está juntando poder para acordar alguém."},
+			{"de": [Vector3(7, 2.4, -6), Vector3(2, 12, -15.7)], "ate": [Vector3(5, 2.2, -4.5), Vector3(2, 13.5, -15.7)], "t": 5.5,
+				"texto": "Sir Aurélio, o líder da expedição que abriu o túmulo, conhece o caminho da pirâmide. Ele espera por você no vilarejo."}]
+	cena = Cinematica.tocar(self, tm, func(): _devolver_moradores(guardados))
+
+## Guarda rota, par, posição e visibilidade dos moradores para a cena (e devolve depois).
+func _guardar_moradores(lista: Array) -> Array:
+	var g: Array = []
+	for m in lista:
+		if m == null: continue
+		g.append([m, m._rota, m.par, m.global_position, m._yaw, m.visible, m.process_mode])
+	return g
+
+func _devolver_moradores(g: Array) -> void:
+	for x in g:
+		var m: Morador = x[0]
+		if not is_instance_valid(m): continue
+		m._rota = x[1]; m.par = x[2]; m.visible = x[5]; m.process_mode = x[6]
+		if not x[5]: m.global_position = x[3]
+
+## Põe o morador parado num ponto, virado para `yaw` (visível durante a cena).
+func _posar(m: Morador, pos: Vector3, yaw: float) -> void:
+	if m == null: return
+	m.visible = true; m.process_mode = Node.PROCESS_MODE_INHERIT
+	m._rota = []; m.par = null; m.global_position = pos; m._yaw = yaw; m.modelo.rotation.y = yaw; m._espera = 0.0
+
+## Final do jogo (Prompt 5.4 → 7.1): o sol nasce, o sino toca, os moradores se juntam na praça em volta do herói,
+## três agradecem e os créditos sobem. Música do tema (enviada pelo autor).
 func _final() -> void:
 	Missoes.final_visto = true
-	conversa.falar("Fim", ["O sol nasce sobre o vilarejo pela primeira vez em muito tempo.",
-		"Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. A maldição acabou.",
-		"Os moradores saem das casas. Alguém toca o sino da igreja.",
-		"Obrigado por jogar Ghosts and Creatures!"])
+	if Cinematica.desligada:   # testes antigos: só a conversa
+		conversa.falar("Fim", ["O sol nasce sobre o vilarejo pela primeira vez em muito tempo.",
+			"Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. A maldição acabou.",
+			"Os moradores saem das casas. Alguém toca o sino da igreja.",
+			"Obrigado por jogar Ghosts and Creatures!"])
+		return
+	Audio.tocar_tema(3.0)
+	_sino()
+	var praca := Vector3(1.0, 0.0, 5.0)
+	var todos: Array = moradores.values()
+	var guardados := _guardar_moradores(todos)
+	heroi.spawn(praca + Vector3(0, 0.1, 0), 0.0); heroi.direcao = 0.0   # olhando para o sul (para os moradores)
+	# três que falam na frente; os outros num arco atrás
+	var frente := {"guerreiro_bonito": Vector3(1.0, 0, 8.2), "npc_2": Vector3(2.6, 0, 7.9), "npc_3": Vector3(3.4, 0, 7.6), "npc_monge": Vector3(-0.7, 0, 7.9)}
+	var resto: Array = todos.filter(func(m): return not frente.has(m.id))
+	for id in frente:
+		var m: Morador = moradores.get(id)
+		if m: _posar(m, frente[id], atan2(praca.x - frente[id].x, praca.z - frente[id].z))
+	for k in resto.size():
+		var a: float = lerpf(-1.25, 1.25, k / maxf(1.0, resto.size() - 1.0)) + (0.07 if k % 2 else -0.07)
+		var r := 5.6 if k % 2 == 0 else 6.6
+		var pos := praca + Vector3(sin(a) * r, 0, cos(a) * r)
+		_posar(resto[k], pos, atan2(praca.x - pos.x, praca.z - pos.z)); resto[k].sem_sombra = true
+	var pula := func():
+		for m in todos:
+			if (m as Morador).dados.anda and randf() < 0.75:
+				var tw := create_tween(); tw.tween_interval(randf() * 0.8)
+				for j in 3:
+					tw.tween_property(m.modelo, "position:y", 0.28, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+					tw.tween_property(m.modelo, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+					tw.tween_interval(randf_range(0.2, 0.7))
+	cena = Cinematica.tocar(self, [
+		{"de": [Vector3(0.5, 1.8, 20.0), Vector3(2, 8, -20)], "ate": [Vector3(0.5, 3.5, 16.5), Vector3(2, 12, -20)], "t": 6.5,
+			"titulo": "AMANHECER", "sub": "",
+			"texto": "O sol nasce sobre o vilarejo pela primeira vez em muito tempo."},
+		{"ao_iniciar": func(): if sino: sino.set_meta("tocando", true),
+			"de": [Vector3(3.6, 15.2, -8.8), Vector3(2.0, 13.7, -15.7)], "ate": [Vector3(2.8, 14.9, -10.2), Vector3(2.0, 13.7, -15.7)], "t": 6.0,
+			"texto": "Anúbis voltou a dormir no fundo da pirâmide, e o Feiticeiro sem Cabeça não existe mais. O sino da igreja toca de novo."},
+		{"ao_iniciar": pula, "orbita": [praca + Vector3(0, 0, 2.5), 10.5, 3.6, PI * 0.38, PI * 0.62, 0.9], "t": 6.5,
+			"texto": "Os moradores saem das casas e se juntam na praça. A maldição acabou."},
+		{"de": [praca + Vector3(-0.55, 1.95, -2.0), Vector3(1.0, 1.55, 8.2)], "ate": [praca + Vector3(-0.4, 1.9, -1.6), Vector3(1.0, 1.6, 8.2)], "t": 4.5,
+			"nome": "Sir Aurélio", "texto": "Você fez o que a minha expedição não conseguiu. Este vilarejo deve a vida a você."},
+		{"de": [praca + Vector3(0.4, 1.85, -1.9), Vector3(3.0, 1.45, 7.75)], "ate": [praca + Vector3(0.6, 1.8, -1.5), Vector3(3.0, 1.45, 7.75)], "t": 4.5,
+			"nome": "Ana", "texto": "Vamos nos casar na primavera. E você vai ser o convidado de honra!"},
+		{"de": [praca + Vector3(-1.2, 1.9, -1.9), Vector3(-0.7, 1.5, 7.9)], "ate": [praca + Vector3(-1.0, 1.85, -1.5), Vector3(-0.7, 1.5, 7.9)], "t": 4.5,
+			"nome": "Irmão Bento", "texto": "Enquanto houver quem enfrente o escuro, a luz sempre volta."},
+		{"ao_iniciar": pula, "de": [praca + Vector3(0, 2.0, 10.5), praca + Vector3(0, 1.4, 0)], "ate": [praca + Vector3(0, 21, 27), praca + Vector3(0, 3, -10)], "t": 8.0,
+			"titulo": "FIM", "sub": "Obrigado por jogar Ghosts and Creatures!"},
+		{"creditos": true, "escurecer": 0.7, "de": [praca + Vector3(0, 21, 27), praca + Vector3(0, 3, -10)], "t": 20.0},
+	], func():
+		if sino: sino.set_meta("tocando", false)
+		for m in todos: (m as Morador).sem_sombra = false
+		_devolver_moradores(guardados)
+		Events.toast.emit("O vilarejo é seu. Ande à vontade — [Esc] volta ao menu.", "missao"))
+
+## Sino de bronze na torre da igreja (balança na cena final).
+func _sino() -> void:
+	if sino: return
+	sino = Node3D.new(); sino.name = "Sino"; add_child(sino); sino.position = Vector3(2.0, 14.25, -15.7)
+	var mi := MeshInstance3D.new(); var c := CylinderMesh.new()
+	c.top_radius = 0.2; c.bottom_radius = 0.46; c.height = 0.8; c.radial_segments = 14; c.rings = 1
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.55, 0.4, 0.18); mat.metallic = 0.85; mat.roughness = 0.35
+	c.material = mat; mi.mesh = c; mi.position.y = -0.55; sino.add_child(mi)
+
+func _balancar_sino() -> void:
+	if sino and sino.get_meta("tocando", false):
+		sino.rotation.x = sin(Time.get_ticks_msec() / 1000.0 * 3.2) * 0.55
+	elif sino: sino.rotation.x = lerpf(sino.rotation.x, 0.0, 0.05)
 
 # ------------------------------------------------------------------ PEÇAS
 func _cena(caminho: String) -> PackedScene:
@@ -475,7 +619,7 @@ func _physics_process(_dt: float) -> void:
 	if conversa == null or heroi == null: return
 	hud.visible = not (conversa.caixa.visible or conversa.quadro.visible) and hud.get_meta("mostrar", true)
 	_checar_treino()
-	if conversa.ocupada() or heroi.morto: _perto = null; conversa.mostrar_dica(""); return
+	if conversa.ocupada() or heroi.morto or Cinematica.ativa != null: _perto = null; conversa.mostrar_dica(""); return
 	var melhor: Node3D = null; var md := 2.4
 	for n in get_tree().get_nodes_in_group("interagiveis"):
 		var d := (n as Node3D).global_position.distance_to(heroi.global_position)
@@ -516,6 +660,7 @@ func interagir(no: Node3D) -> void:
 	else: conversa.falar(m.nome, m.falas(clima))
 
 func _process(_dt: float) -> void:
+	_balancar_sino()
 	# placa da taverna balançando de leve
 	var placa := get_node_or_null("PlacaTaverna")
 	if placa: placa.rotation.z = sin(Time.get_ticks_msec() * 0.0012) * 0.03

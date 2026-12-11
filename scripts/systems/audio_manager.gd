@@ -31,9 +31,32 @@ func _process(dt: float) -> void:
 	if not is_equal_approx(_duck, alvo):
 		_duck = move_toward(_duck, alvo, dt * 30.0); apply_volumes()
 
-func play_music(stream: AudioStream) -> void:
-	if stream == null or _music.stream == stream: return
-	_music.stream = stream; _music.play()
+## Música com entrada suave (`fade` segundos). Repete sozinha (loop). Se já está tocando a mesma, não recomeça.
+func play_music(stream: AudioStream, fade := 1.5) -> void:
+	if stream == null: return
+	if _music.stream == stream and _music.playing:
+		_fade_para(0.0, fade); return
+	if "loop" in stream: stream.set("loop", true)
+	_music.stream = stream; _music.volume_db = -40.0; _music.play()
+	_fade_para(0.0, fade)
+
+## Para a música devagar.
+func stop_music(fade := 1.5) -> void:
+	if not _music.playing: return
+	var tw := _fade_para(-40.0, fade)
+	tw.tween_callback(_music.stop)
+
+func tocando_musica() -> AudioStream: return _music.stream if _music.playing else null
+
+var _tw_musica: Tween
+func _fade_para(db: float, t: float) -> Tween:
+	if _tw_musica and _tw_musica.is_valid(): _tw_musica.kill()
+	_tw_musica = create_tween(); _tw_musica.tween_property(_music, "volume_db", db, maxf(0.01, t))
+	return _tw_musica
+
+## Música do menu principal e da cena final (enviada pelo autor do jogo).
+const MUSICA_TEMA := "res://assets/audio/musica/the_room_that_isnt_there.mp3"
+func tocar_tema(fade := 1.5) -> void: play_music(load(MUSICA_TEMA), fade)
 
 func play_voice(stream: AudioStream) -> void:
 	if stream: _voice.stream = stream; _voice.play()

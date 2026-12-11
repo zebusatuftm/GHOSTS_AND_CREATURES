@@ -376,16 +376,18 @@ def igreja():
         p.viga('Pedra', (0.55 * math.cos(a), yp - 0.16, 5.9 + 0.55 * math.sin(a)), (-0.55 * math.cos(a), yp - 0.16, 5.9 - 0.55 * math.sin(a)), 0.06, 0.04)
     # torre do sino sobre a cumeeira, na frente (como na referência)
     T = 3.0; ty = -P / 2 + 1.7; zb = h + 0.2; th = h + 8.0
-    p.caixa('Pedra', (0, ty, (zb + th) / 2), (T, T, th - zb))
+    zf = th - 2.2   # piso do campanário: torre maciça até aqui; em cima, 4 pilares com aberturas de verdade (sino à vista)
+    p.caixa('Pedra', (0, ty, (zb + zf) / 2), (T, T, zf - zb))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.caixa('Pedra', (sx * (T / 2 - 0.35), ty + sy * (T / 2 - 0.35), (zf + th) / 2), (0.7, 0.7, th - zf))
+    p.caixa('Pedra', (0, ty, th - 0.25), (T, T, 0.5))
+    p.caixa('Escuro', (0, ty, zf + 0.02), (T - 0.2, T - 0.2, 0.06))
     p.caixa('Pedra', (0, ty, th - 2.6), (T + 0.3, T + 0.3, 0.22))
     p.caixa('Pedra', (0, ty, th + 0.1), (T + 0.4, T + 0.4, 0.22))
-    for (dx, dy, nx) in ((0, -T / 2, 'y'), (0, T / 2, 'y'), (-T / 2, 0, 'x'), (T / 2, 0, 'x')):   # aberturas do sino
-        for k in (-0.5, 0.5):
-            c = (dx + (k if nx == 'y' else 0.02 * (1 if dx > 0 else -1)), ty + dy + (k if nx == 'x' else 0.02 * (1 if dy > 0 else -1)), th - 1.35)
-            p.caixa('Escuro', c, (0.55, 0.1, 1.5) if nx == 'y' else (0.1, 0.55, 1.5))
     for (dx, dy) in ((0, -T / 2 - 0.02), (0, T / 2 + 0.02), (-T / 2 - 0.02, 0), (T / 2 + 0.02, 0)):   # janelinha estreita abaixo
         p.caixa('Escuro', (dx, ty + dy, th - 4.2), (0.25 if dx == 0 else 0.1, 0.1 if dx == 0 else 0.25, 0.8))
-    p.caixa('Ferro', (0, ty, th - 1.3), (0.7, 0.7, 0.8))   # sino
+    p.caixa('Madeira', (0, ty, th - 0.62), (T - 1.2, 0.18, 0.18))   # viga do sino (o sino é colocado no jogo e balança no final)
     zs = th + 0.2
     base = [(-T / 2 - 0.25, ty - T / 2 - 0.25, zs), (T / 2 + 0.25, ty - T / 2 - 0.25, zs), (T / 2 + 0.25, ty + T / 2 + 0.25, zs), (-T / 2 - 0.25, ty + T / 2 + 0.25, zs)]
     topo = Vector((0, ty, zs + 4.8))

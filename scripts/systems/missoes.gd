@@ -22,7 +22,7 @@ static var estado := {}
 static var final_visto := false   # cena final (vilarejo ao amanhecer depois de vencer Anúbis) já mostrada
 
 static func reiniciar() -> void:
-	estado.clear(); final_visto = false
+	estado.clear(); final_visto = false; Cinematica.vistas.clear()
 	for id in ORDEM: estado[id] = "disponivel"
 	_atualizar()
 

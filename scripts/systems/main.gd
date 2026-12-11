@@ -13,7 +13,8 @@ func _ready() -> void:
 	camada.add_child(escolha)
 	menus.novo_jogo.connect(func(): menus.visible = false; escolha.mostrar())
 	escolha.cancelado.connect(func(): escolha.visible = false; menus.visible = true; menus.mostrar_principal())
-	escolha.escolhido.connect(func(id): escolha.visible = false; Missoes.reiniciar(); iniciar_vilarejo(id))
+	escolha.escolhido.connect(func(id): escolha.visible = false; Missoes.reiniciar(); iniciar_vilarejo(id, "dia", "sul", true))
+	Audio.tocar_tema(2.5)   # música do menu (Bloco 7)
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--autotest="):
@@ -23,10 +24,11 @@ func em_menu() -> bool:
 	return modo != Modo.JOGANDO
 
 ## Fase 1: o herói escolhido chega ao vilarejo.
-func iniciar_vilarejo(heroi: String, clima := "dia", chegada := "sul") -> Vilarejo:
+func iniciar_vilarejo(heroi: String, clima := "dia", chegada := "sul", abertura := false) -> Vilarejo:
 	if fase: fase.queue_free()
-	fase = Vilarejo.new(heroi, clima, chegada); add_child(fase)
+	fase = Vilarejo.new(heroi, clima, chegada); fase.abertura = abertura; add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
+	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -35,6 +37,7 @@ func iniciar_floresta(heroi: String) -> Floresta:
 	if fase: fase.queue_free()
 	fase = Floresta.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
+	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -43,6 +46,7 @@ func iniciar_cabana(heroi: String) -> Cabana:
 	if fase: fase.queue_free()
 	fase = Cabana.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
+	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -50,6 +54,7 @@ func iniciar_piramide(heroi: String) -> Piramide:
 	if fase: fase.queue_free()
 	fase = Piramide.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
+	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
@@ -58,12 +63,14 @@ func iniciar_treino(heroi: String) -> ArenaTreino:
 	if fase: fase.queue_free()
 	fase = ArenaTreino.new(heroi); add_child(fase)
 	menus.visible = false; modo = Modo.JOGANDO
+	Audio.stop_music(2.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	return fase
 
 func voltar_menu() -> void:
 	if fase: fase.queue_free(); fase = null
 	menus.visible = true; menus.mostrar_principal(); modo = Modo.MENU
+	Audio.tocar_tema()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(e: InputEvent) -> void:

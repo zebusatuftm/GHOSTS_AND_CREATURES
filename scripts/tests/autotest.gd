@@ -11,6 +11,7 @@ func _ready() -> void:
 		if a.begins_with("--autotest="): suite = a.substr(11)
 		if a.begins_with("--shots="): shots_dir = a.substr(8)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Cinematica.desligada = suite != "cenas"   # as cenas de cinema só rodam na suíte delas (Prompt 7.1)
 	var lim := float(OS.get_environment("GC_LIMITE")) if OS.has_environment("GC_LIMITE") else 600.0
 	get_tree().create_timer(maxf(30.0, lim - 20.0), true, false, true).timeout.connect(func():
 		print("ERRO: TEMPO LIMITE INTERNO — suíte \"%s\" (verificações: %d, falhas: %d)" % [suite, checks, failures])
@@ -57,6 +58,7 @@ func _run() -> void:
 		"piramide_tumulo": await _piramide_tumulo()
 		"piramide_feiticeiro": await _piramide_feiticeiro()
 		"piramide_anubis": await _piramide_anubis()
+		"cenas": await _cenas()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1590,3 +1592,114 @@ func _herois(lista: Array) -> void:
 		var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
 		check(m.x <= lim.x and m.y <= lim.y, "%s: desempenho (%s) %d chamadas, %d mil primitivas" % [dados.nome, Settings.quality, m.x, m.y / 1000])
 		main.voltar_menu(); await _fisica(0.2)
+
+
+## Cenas de cinema (Prompt 7.1): abertura, voltas ao vilarejo (entardecer e noite), chegada e queda dos 4 chefes e o
+## final com o sino, os moradores e os créditos. Em cada tomada: captura e desempenho; no fim, o controle volta.
+var _pior_cena := Vector2i.ZERO
+func _ver_cena(c: Cinematica, nome: String, pular_no := -1) -> void:
+	check(c != null and Cinematica.ativa == c, "cena \"%s\" começa" % nome)
+	if c == null: return
+	var h = c.fase.get("heroi")
+	check(h == null or h.congelado, "%s: herói parado durante a cena" % nome)
+	var n := c.tomadas.size()
+	for i in n:
+		if not is_instance_valid(c) or c._saindo: break
+		if pular_no == i: c.pular(); break
+		c._t = c._dur * (0.5 if c.tomada().get("creditos", false) else 0.7); c._letras = 9999.0
+		await _fisica(0.25)
+		var m := await _medir("%s %d" % [nome, i + 1])
+		_pior_cena = Vector2i(maxi(_pior_cena.x, m.x), maxi(_pior_cena.y, m.y))
+		await shot("cena_%s_%d" % [nome, i + 1])
+		if i < n - 1: c._proxima()
+		else: c.avancar(); c.avancar()
+	await _fisica(1.2)
+	check(Cinematica.ativa == null, "%s: a cena termina" % nome)
+	if h: check(not h.congelado and h.camera.current, "%s: o controle e a câmera voltam ao herói" % nome)
+
+func _cenas() -> void:
+	var main := get_parent()
+	# 1) abertura (Novo jogo)
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia", "sul", true)
+	await _fisica(0.5)
+	check(v.cena != null, "Novo jogo abre com a cena de abertura")
+	await _ver_cena(v.cena, "abertura")
+	check(v.hud.get_meta("mostrar", true) == true, "o HUD volta depois da abertura")
+	# Esc pula a cena inteira
+	v = main.iniciar_vilarejo("guerreiro_6", "dia", "sul", true); await _fisica(0.5)
+	var ev := InputEventAction.new(); ev.action = "ui_cancel"; ev.pressed = true; Input.parse_input_event(ev)
+	await _fisica(1.2)
+	check(Cinematica.ativa == null and not v.heroi.congelado and main.fase == v, "[Esc] pula a cena (sem voltar ao menu)")
+	# 2) voltas ao vilarejo
+	Missoes.estado["treino"] = "concluida"; Missoes.estado["floresta"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "entardecer", "norte"); await _fisica(0.5)
+	await _ver_cena(v.cena, "volta_entardecer")
+	v = main.iniciar_vilarejo("guerreiro_6", "entardecer", "norte"); await _fisica(0.5)
+	check(Cinematica.ativa == null, "a volta do entardecer só aparece uma vez")
+	Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "noite", "norte"); await _fisica(0.5)
+	await _ver_cena(v.cena, "volta_noite")
+	var lucas: Morador = v.moradores["npc_2"]
+	check(not lucas._rota.is_empty() or lucas.par != null or lucas.dados.has("pos"), "Lucas volta à rota dele depois da cena")
+	# 3) chefes: Druida
+	Missoes.reiniciar(); Missoes.estado["treino"] = "concluida"; Missoes.estado["floresta"] = "ativa"
+	var f: Floresta = main.iniciar_floresta("guerreiro_6"); await _fisica(0.8)
+	var h: Heroi = f.heroi
+	h.spawn(Vector3(0, 0.6, -158), 0.0); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(2.8); Input.action_release("move_forward")
+	var vida0 := h.vida
+	check(f.druida.estado == "luta", "Druida acorda")
+	var c := Cinematica.ativa
+	if c: await _fisica(1.0)
+	check(h.vida == vida0, "durante a cena o chefe não ataca")
+	await _ver_cena(c, "druida")
+	f.druida.receber_dano(99999.0); await _fisica(0.3)
+	await _ver_cena(Cinematica.ativa, "druida_queda")
+	# Bruxa
+	Missoes.reiniciar(); Missoes.estado["floresta"] = "concluida"; Missoes._atualizar(); Missoes.estado["cabana"] = "ativa"
+	var cb: Cabana = main.iniciar_cabana("guerreiro_6"); await _fisica(0.8)
+	cb.heroi.spawn(Vector3(1.2, Cabana.PORAO_Y + 0.2, 0.8), 0.0); await _fisica(0.2)
+	for cr in cb.criaturas:
+		if cr != cb.bruxa: (cr as Criatura).receber_dano(9999.0)
+	cb.sustos["porta"] = true; cb.sustos["corredor"] = true
+	await _fisica(0.3)
+	cb.heroi.spawn(Vector3(1.2, Cabana.PORAO_Y + 0.2, 0.8), 0.0); await _fisica(0.3)
+	if not cb.heroi.lanterna_ligada: cb.heroi.alternar_lanterna()
+	Input.action_press("move_forward"); await _fisica(1.5); Input.action_release("move_forward")
+	check(cb.bruxa.estado == "luta", "Bruxa acorda")
+	await _ver_cena(Cinematica.ativa, "bruxa")
+	cb.bruxa.receber_dano(99999.0); await _fisica(0.3)
+	await _ver_cena(Cinematica.ativa, "bruxa_queda")
+	# Feiticeiro e Anúbis
+	Missoes.reiniciar(); Missoes.estado["piramide"] = "ativa"
+	var p: Piramide = main.iniciar_piramide("guerreiro_6"); await _fisica(0.6)
+	p._entrar(); await _fisica(0.4)
+	for t in ["farao", "cao", "general", "tita", "troll", "rainha", "gigante"]: Cinematica.vistas[t] = true
+	for cr in p.criaturas:
+		if not (cr as Criatura).bando in ["feiticeiro", "trono"]: (cr as Criatura).receber_dano(99999.0)
+	await _fisica(0.3)
+	p.heroi.alternar_lanterna()
+	p.heroi.spawn(Piramide.INT + Vector3(0, 0.1, -80.5), 0.0); await _fisica(0.6)
+	check(p.feiticeiro.estado == "luta", "Feiticeiro acorda")
+	await _ver_cena(Cinematica.ativa, "feiticeiro")
+	p.feiticeiro.receber_dano(99999.0); await _fisica(0.3)
+	await _ver_cena(Cinematica.ativa, "feiticeiro_queda")
+	await _fisica(1.0)
+	p.heroi.spawn(Piramide.INT + Vector3(0, 0.1, -116.0), 0.0); await _fisica(0.6)
+	check(p.anubis.estado == "luta", "Anúbis acorda")
+	await _ver_cena(Cinematica.ativa, "anubis")
+	p.anubis.receber_dano(99999.0); await _fisica(0.3)
+	await _ver_cena(Cinematica.ativa, "anubis_queda")
+	# 4) final
+	check(Missoes.de("piramide") == "concluida", "pirâmide concluída")
+	v = main.iniciar_vilarejo("guerreiro_6", "amanhecer", "norte"); await _fisica(0.6)
+	check(v.cena != null and Missoes.final_visto, "cena final começa")
+	check(v.sino != null, "sino na torre da igreja")
+	check(Audio.tocando_musica() != null, "música do tema toca no final")
+	await _ver_cena(v.cena, "final")
+	check(not v.moradores["npc_2"]._rota.is_empty() or v.moradores["npc_2"].par != null, "moradores voltam às rotas depois do final")
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(_pior_cena.x <= lim.x and _pior_cena.y <= lim.y, "desempenho nas cenas (%s): pior %d chamadas, %d mil primitivas" % [Settings.quality, _pior_cena.x, _pior_cena.y / 1000])
+	main.voltar_menu(); await _fisica(0.3)
+	check(Audio.tocando_musica() != null, "música do tema toca no menu")

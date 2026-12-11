@@ -195,9 +195,24 @@
   362 chamadas / 379 mil) e no Baixo; herois_rig, escolha, controle, treino e menu OK.
   Captura: `docs/capturas/herois/revisao_1a1_herois.jpg` (antes × depois).
 
+- 2026-12-11 — **Prompt 7.1**: cenas de cinema (`scripts/interface/cinematica.gd`): barras pretas, câmera que
+  desliza ou gira, legenda com nome, letreiro grande, narração em tela preta; [E] avança, [Esc] pula; o herói fica
+  parado, o HUD some e as criaturas param durante a cena. **Abertura** (Novo jogo: a lenda de Anúbis e do Feiticeiro,
+  o vilarejo visto do alto, o herói chegando). **Voltas ao vilarejo**: entardecer (neblina, o Lucas pede ajuda) e
+  noite (Lucas e Ana se reencontram, a torre da igreja, Sir Aurélio). **Chefes**: chegada com nome e fala (Druida,
+  Bruxa, Feiticeiro, Anúbis) e letreiro rápido para os mini-chefes (troll, rainha-aranha, gigante, general, titã,
+  faraó, cão); queda dos 4 chefes com a câmera girando. Cada cena aparece uma vez por jogo. **Final**: o sol nasce,
+  o sino balança na torre (o campanário da igreja agora é aberto, com o sino à vista), os moradores se juntam na praça
+  e pulam de alegria, Sir Aurélio, Ana e Irmão Bento agradecem, "FIM" e os créditos sobem; depois o jogador pode andar
+  pelo vilarejo. **Música** "The Room That Isn't There" (enviada pelo autor) no menu principal e no final, com entrada
+  e saída suaves. Teste `cenas` 65/65 no Médio (pior 1.063 chamadas / 931 mil) e no Baixo (654 / 578 mil); menu,
+  escolha, vilarejo, moradores, treino, controle, floresta_druida, floresta_especiais, cabana_bruxa,
+  piramide_feiticeiro e piramide_anubis passaram de novo. Capturas: `docs/capturas/cenas/cenas_7.1.jpg`.
+
 ## PENDENTE
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
-- Final: a cena final é só uma conversa (sem moradores comemorando, sino ou créditos); o Anúbis fica de pé no
+- Cenas (7.1): ainda sem vozes (7.2) nem som do sino/efeitos (7.3); os chefes caídos não têm animação própria de
+  queda (usam a de derrota); no final os moradores pulam no lugar (sem dança/aplausos). O Anúbis fica de pé no
   trono (o modelo não tem pose sentada) e as lutas de chefe da pirâmide podem precisar de ajuste de dificuldade.
 - Pirâmide: sala do trono sem areia na frente, sem lajes no piso e com o chão alaranjado demais (autocrítica 5.2);
   as estátuas de museu são pequenas e escuras de perto.
@@ -220,4 +235,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa. Sem sons (Bloco 7).
 
 ## PRÓXIMOS PASSOS
-1. Bloco 7: 7.1 cenas (abertura, voltas ao vilarejo, chefes, final).
+1. Bloco 7: 7.2 dublagem local (Kokoro) de todas as falas.

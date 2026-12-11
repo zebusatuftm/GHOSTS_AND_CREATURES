@@ -444,7 +444,7 @@ func _barra_do_chefe(camada: CanvasLayer) -> void:
 
 func _atualizar_barra() -> void:
 	var luta := bruxa != null and bruxa.estado == "luta"
-	barra_chefe.visible = luta and hud.visible
+	barra_chefe.visible = luta and hud.visible and Cinematica.ativa == null
 	if luta: _barra_nome.text = bruxa.nome; _barra_vida.max_value = bruxa.dados.vida; _barra_vida.value = bruxa.vida
 
 ## Bruxa vencida: os bichos do porão se desfazem, a Ana fica livre e aparece a placa de volta.
@@ -472,7 +472,7 @@ func _physics_process(dt: float) -> void:
 	if ana: (ana.get_meta("anim") as Object).call("update", dt, 0.0)
 	if heroi == null or heroi.morto: return
 	_sustos(dt)
-	if conversa.ocupada(): conversa.mostrar_dica(""); return
+	if conversa.ocupada() or Cinematica.ativa != null: conversa.mostrar_dica(""); return
 	var perto: Node3D = null
 	for n2 in get_tree().get_nodes_in_group("interagiveis"):
 		if (n2 as Node3D).global_position.distance_to(heroi.global_position) < 2.4: perto = n2

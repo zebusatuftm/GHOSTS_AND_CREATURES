@@ -505,7 +505,7 @@ func _atualizar_barra() -> void:
 		if cr.dados.get("chefe", false) and cr.estado == "luta":
 			var d := cr.global_position.distance_to(heroi.global_position)
 			if d < md: md = d; chefe = cr
-	barra_chefe.visible = chefe != null and hud.visible
+	barra_chefe.visible = chefe != null and hud.visible and Cinematica.ativa == null
 	if chefe: _barra_nome.text = chefe.nome; _barra_vida.max_value = chefe.dados.vida; _barra_vida.value = chefe.vida
 
 # ------------------------------------------------------------------ AMBIENTE
@@ -566,7 +566,7 @@ func _physics_process(dt: float) -> void:
 			var zr: float = heroi.global_position.z - INT.z
 			if zr < float(sl[1]) - 1.5 and volta.z - INT.z > float(sl[1]) - 1.0 and sl[0] != "entrada":
 				volta = INT + Vector3(0, 0.1, float(sl[1]) - 1.0)
-	if conversa.ocupada(): conversa.mostrar_dica(""); return
+	if conversa.ocupada() or Cinematica.ativa != null: conversa.mostrar_dica(""); return
 	var perto: Node3D = null; var md := 2.6
 	for n2 in get_tree().get_nodes_in_group("interagiveis"):
 		var d := (n2 as Node3D).global_position.distance_to(heroi.global_position)
