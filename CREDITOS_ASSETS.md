@@ -17,7 +17,8 @@
   wooden_barrels_01, wooden_table_02, painted_wooden_bench, wooden_display_shelves_01, carved_wooden_plate, wooden_axe
   (interior da taverna; baixados por `tools/cenario/baixar_polyhaven.py`).
 - `assets/audio/ambiente/igreja.ogg` e `igreja_noite.ogg` — sintetizados pelo projeto (órgão, coro, vento; `tools/audio/gerar_interiores.py`, CC0).
-  Vitrais da igreja desenhados por código (`scripts/fases/interior.gd`, CC0).
+- `assets/audio/ambiente/casa.ogg` e `casa_noite.ogg` — sintetizados pelo projeto (`tools/audio/gerar_interiores.py`, CC0).
+  Vitrais da igreja, tapetes e tapeçarias das casas desenhados por código (`scripts/fases/interior.gd`, CC0).
 - `assets/audio/ambiente/taverna.ogg` — gerado pelo projeto (`tools/audio/gerar_interiores.py`) com as falas dos moradores
   (Kokoro, do próprio projeto) abafadas e sobrepostas, lareira e canecas sintetizadas (CC0).
 - Poly Haven (CC0): texturas dense_sand e large_sandstone_blocks_01 (Pirâmide).

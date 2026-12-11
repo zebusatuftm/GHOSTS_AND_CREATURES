@@ -40,14 +40,23 @@ var pontos_bruxa: Array = [Vector3(12.5, 0.1, 9.0), Vector3(9.0, 0.1, -8.0), Vec
 const PORTAS := {
 	"taverna": {"porta": Vector3(6.6, 0.0, 14.75), "frente": Vector3(-1, 0, 0), "titulo": "Entrar na taverna"},
 	"igreja": {"porta": Vector3(2.0, 0.45, -13.75), "frente": Vector3(0, 0, 1), "titulo": "Entrar na igreja"},
+	# casas dos moradores (portas calculadas pelas peças de tools/cenario/vilarejo_pecas.py e pela rotação de cada casa)
+	"casa_rosa": {"porta": Vector3(-4.95, 0.3, 14.83), "frente": Vector3(1, 0, 0), "titulo": "Entrar na casa da Dona Rosa e do Pedro"},
+	"casa_ana": {"porta": Vector3(-7.11, 0.3, 0.89), "frente": Vector3(0.57, 0, 0.82), "titulo": "Entrar na casa do Lucas e da Ana"},
+	"casa_davi": {"porta": Vector3(-6.8, 0.3, 26.92), "frente": Vector3(0.98, 0, -0.17), "titulo": "Entrar na casa do Davi e do Tiago"},
+	"casa_joaquim": {"porta": Vector3(9.14, 0.3, -5.21), "frente": Vector3(-1, 0, -0.09), "titulo": "Entrar na casa do Seu Joaquim"},
+	"casa_henrique": {"porta": Vector3(10.09, 0.3, -14.41), "frente": Vector3(-0.87, 0, 0.5), "titulo": "Entrar na casa do Henrique e da Marta"},
 }
 ## Quem está lá dentro ("dia" = dia, entardecer e amanhecer; "noite" = noite e maldição).
 const DENTRO := {
 	"taverna": {"dia": ["npc_13", "viking"], "noite": ["npc_13", "viking", "npc_10"]},
 	"igreja": {"dia": ["npc_monge", "npc_5", "npc_6"], "noite": ["npc_monge"]},
+	# de dia os moradores estão na rua (a casa fica vazia); à noite, quem não fica na rua está em casa
+	"casa_rosa": {"noite": ["npc_4", "npc_7"]}, "casa_ana": {}, "casa_davi": {"noite": ["npc_12", "npc_11"]},
+	"casa_joaquim": {"noite": ["npc_1"]}, "casa_henrique": {"noite": ["npc_6", "npc_5"]},
 }
 ## Música lá dentro ("" = só o ambiente: na igreja, órgão e coro fazem parte do som ambiente).
-const MUSICA_DENTRO := {"taverna": "vilarejo", "igreja": ""}
+const MUSICA_DENTRO := {"taverna": "vilarejo", "igreja": ""}   # casas: sem música, só o ambiente "casa" (lareira, vento lá fora)
 const INTERIOR_ORIGEM := Vector3(0, 100, 0)   # interiores ficam longe (acima) do vilarejo: abaixo de -30 o herói "cai no vazio"
 var interiores := {}                     # id -> Interior (montado na primeira visita)
 var dentro: Interior = null
@@ -151,14 +160,15 @@ func entrar(id: String) -> void:
 	for i in mini(quem.size(), it.lugares.size()):
 		var m: Morador = moradores.get(quem[i])
 		if m == null: continue
-		_posados.append([m, m._rota, m.par, m.global_position, m._yaw])
+		_posados.append([m, m._rota, m.par, m.global_position, m._yaw, m.visible, m.process_mode])
 		var lg: Array = it.lugares[i]
 		_posar(m, it.to_global(lg[0]), lg[1]); m.add_to_group("interagiveis")
 	_env_fora = ambiente.environment; ambiente.environment = it.ambiente
 	_levar_heroi(it.to_global(it.entrada), it.entrada_yaw)
 	dentro = it
-	var amb := id + ("_noite" if clima in ["noite", "maldicao"] and ResourceLoader.exists("res://assets/audio/ambiente/%s_noite.ogg" % id) else "")
-	Audio.trilha(MUSICA_DENTRO.get(id, "vilarejo"), amb)
+	var base := "casa" if id.begins_with("casa_") else id
+	var amb := base + ("_noite" if clima in ["noite", "maldicao"] and ResourceLoader.exists("res://assets/audio/ambiente/%s_noite.ogg" % base) else "")
+	Audio.trilha(MUSICA_DENTRO.get(id, ""), amb)
 	await _escurecer(false)
 	_trocando = false
 
@@ -182,6 +192,7 @@ func _sair_agora() -> void:
 		var m: Morador = x[0]
 		if not is_instance_valid(m): continue
 		m._rota = x[1]; m.par = x[2]; m.global_position = x[3]; m._yaw = x[4]; m.modelo.rotation.y = x[4]
+		m.visible = x[5]; m.process_mode = x[6]   # quem estava em casa (escondido) volta a ficar escondido
 		if not m.visible and m.is_in_group("interagiveis"): m.remove_from_group("interagiveis")   # estava em casa
 	_posados.clear()
 	if dentro.saida and dentro.saida.is_in_group("interagiveis"): dentro.saida.remove_from_group("interagiveis")

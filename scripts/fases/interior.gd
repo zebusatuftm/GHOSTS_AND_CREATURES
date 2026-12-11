@@ -24,6 +24,8 @@ func _ready() -> void:
 	match tipo:
 		"taverna": _taverna()
 		"igreja": _igreja()
+		_:
+			if tipo.begins_with("casa_"): _casa()
 	_ambiente()
 
 func _process(_dt: float) -> void:
@@ -683,6 +685,350 @@ static func _desloca(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
 	var r := PackedVector2Array()
 	for p in pts: r.append(p + d)
 	return r
+
+# ------------------------------------------------------------------ CASAS DOS MORADORES
+## Casa térrea de 4 cômodos (referência `referencias/interior_casas.jpg`): sala com lareira, poltronas de pele, mesa
+## com tabuleiro e lustre; quarto com cama de dossel, baú, guarda-roupa e lavatório; cozinha com fogão a lenha e
+## caldeirão, forno de pão, prateleiras, mesa de preparo, réstias de alho e ervas; banheiro com tina de madeira
+## fumegante, biombo de treliça, braseiro, toalhas e bacia de cobre. Cada família tem cores e objetos próprios.
+const CASA := Vector3(6.0, 3.0, 5.0)   # meia largura, altura, meia profundidade
+const CASA_PORTA_X := -3.5
+
+## Parede reta (ao longo de x ou de z) com vãos de porta: segmentos, verga em cima e batentes de madeira.
+func parede_vaos(a: Vector3, b: Vector3, vaos: Array, mat: Material, esp := 0.2, larg := 1.15, alt_vao := 2.15) -> void:
+	var em_x := absf(b.x - a.x) > absf(b.z - a.z)
+	var ini := a.x if em_x else a.z; var fim := b.x if em_x else b.z
+	var fixo := a.z if em_x else a.x
+	var H: float = CASA.y
+	var cortes: Array = [ini]
+	for v in vaos: cortes.append(float(v) - larg / 2); cortes.append(float(v) + larg / 2)
+	cortes.append(fim)
+	var madeira := Materiais.triplanar("Madeira", 1.4)
+	for i in range(0, cortes.size(), 2):
+		var c0: float = cortes[i]; var c1: float = cortes[i + 1]
+		if c1 - c0 < 0.02: continue
+		var m := (c0 + c1) / 2.0
+		bloco(Vector3(m, H / 2, fixo) if em_x else Vector3(fixo, H / 2, m), Vector3(c1 - c0, H, esp) if em_x else Vector3(esp, H, c1 - c0), mat)
+	for v in vaos:
+		var cv := float(v)
+		bloco(Vector3(cv, (H + alt_vao) / 2, fixo) if em_x else Vector3(fixo, (H + alt_vao) / 2, cv), Vector3(larg, H - alt_vao, esp) if em_x else Vector3(esp, H - alt_vao, larg), mat, false)
+		for s in [-1.0, 1.0]:   # batentes
+			var p: float = cv + s * (larg / 2 + 0.04)
+			bloco(Vector3(p, alt_vao / 2, fixo) if em_x else Vector3(fixo, alt_vao / 2, p), Vector3(0.1, alt_vao, esp + 0.06) if em_x else Vector3(esp + 0.06, alt_vao, 0.1), madeira, false, false)
+		bloco(Vector3(cv, alt_vao + 0.06, fixo) if em_x else Vector3(fixo, alt_vao + 0.06, cv), Vector3(larg + 0.2, 0.14, esp + 0.08) if em_x else Vector3(esp + 0.08, 0.14, larg + 0.2), madeira, false, false)
+
+## Janela de vidro com grade de chumbo e peitoril (encostada na parede de fora, por dentro).
+func janela(centro: Vector3, normal: Vector3, tam := Vector2(0.9, 1.1)) -> void:
+	var dia := clima in ["dia", "amanhecer", "entardecer"]
+	var vid := cor(Color(0.78, 0.8, 0.7), 0.75) if clima in ["dia", "amanhecer"] else (cor(Color(0.9, 0.55, 0.32), 0.7) if clima == "entardecer" else cor(Color(0.1, 0.13, 0.24), 0.5))
+	var lado := Vector3(normal.z, 0, -normal.x)
+	bloco(centro - normal * 0.04, lado.abs() * tam.x + Vector3(0, tam.y, 0) + normal.abs() * 0.04, vid, false, false)
+	vidraca(centro, normal, tam)
+	bloco(centro + Vector3(0, -tam.y / 2 - 0.1, 0) + normal * 0.06, lado.abs() * (tam.x + 0.3) + Vector3(0, 0.08, 0) + normal.abs() * 0.22, Materiais.triplanar("Madeira", 1.4), false)
+	if dia: raio_de_sol(centro + normal * 0.2, normal + Vector3(0, -0.7, 0) + lado * 0.2)
+
+## Tecido com desenho (tapeçaria ou tapete): losangos e bordas em duas cores, feito por código.
+static func textura_tecido(c1: Color, c2: Color, semente: int) -> ImageTexture:
+	var img := Image.create(48, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 48:
+			var bx := mini(x, 47 - x); var by := mini(y, 63 - y)
+			var c := c1
+			if bx < 4 or by < 4: c = c2.darkened(0.2)
+			elif bx < 6 or by < 6: c = c1.lightened(0.25)
+			else:
+				var u := absf(x - 24.0) / 18.0 + absf(y - 32.0) / 24.0
+				if absf(u - 0.5) < 0.08 or absf(u - 0.85) < 0.06: c = c2
+				elif u < 0.25: c = c2.lightened(0.3)
+				elif (x + y + semente) % 8 == 0 and u > 1.0: c = c1.darkened(0.25)
+			img.set_pixel(x, y, c.darkened(randf() * 0.08))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func tecido(centro: Vector3, tam: Vector2, normal: Vector3, c1: Color, c2: Color, deitado := false) -> void:
+	var m := StandardMaterial3D.new(); m.albedo_texture = textura_tecido(c1, c2, int(centro.x * 10)); m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = tam; mi.mesh = q; mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); mi.position = centro
+	if deitado: mi.rotation = Vector3(-PI / 2, atan2(normal.x, normal.z), 0)
+	else: mi.rotation.y = atan2(normal.x, normal.z)
+
+## Poltrona de madeira com pele por cima (como na referência).
+func poltrona(pos: Vector3, yaw: float, pele: Color) -> void:
+	var n := Node3D.new(); n.position = pos; n.rotation.y = yaw; add_child(n)
+	var madeira := Materiais.triplanar("Madeira", 1.2)
+	var partes := [[Vector3(0, 0.42, 0), Vector3(0.7, 0.1, 0.65), madeira], [Vector3(0, 0.95, 0.3), Vector3(0.7, 1.0, 0.1), madeira],
+		[Vector3(-0.33, 0.62, 0), Vector3(0.08, 0.3, 0.6), madeira], [Vector3(0.33, 0.62, 0), Vector3(0.08, 0.3, 0.6), madeira],
+		[Vector3(0, 0.49, 0.02), Vector3(0.64, 0.06, 0.62), cor(pele)], [Vector3(0, 0.95, 0.24), Vector3(0.66, 0.85, 0.05), cor(pele)]]
+	for k in 4: partes.append([Vector3(-0.3 + (k % 2) * 0.6, 0.2, -0.27 + int(k / 2) * 0.54), Vector3(0.07, 0.4, 0.07), madeira])
+	for p in partes:
+		var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = p[1]; mi.mesh = b; mi.material_override = p[2]; mi.position = p[0]; n.add_child(mi)
+	colisao(pos + Vector3(0, 0.5, 0), Vector3(0.7, 1.0, 0.7))
+
+## Mesa de madeira com tampo grosso e pés em cavalete.
+func mesa_rustica(c: Vector3, tam: Vector2, yaw := 0.0) -> void:
+	var tabua := Materiais.triplanar("Tabua", 1.6); var madeira := Materiais.triplanar("Madeira", 1.4)
+	var n := Node3D.new(); n.position = c; n.rotation.y = yaw; add_child(n)
+	var partes := [[Vector3(0, 0.78, 0), Vector3(tam.x, 0.08, tam.y), tabua], [Vector3(0, 0.22, 0), Vector3(tam.x - 0.5, 0.07, 0.07), madeira]]
+	for s in [-1.0, 1.0]:
+		partes.append([Vector3(s * (tam.x / 2 - 0.25), 0.38, 0), Vector3(0.1, 0.74, tam.y - 0.25), madeira])
+		partes.append([Vector3(s * (tam.x / 2 - 0.25), 0.04, 0), Vector3(0.16, 0.08, tam.y - 0.1), madeira])
+	for p in partes:
+		var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = p[1]; mi.mesh = b; mi.material_override = p[2]; mi.position = p[0]; n.add_child(mi)
+	colisao(c + Vector3(0, 0.42, 0), Vector3(tam.x, 0.84, tam.y) if is_zero_approx(fmod(yaw, PI)) else Vector3(tam.y, 0.84, tam.x))
+
+func banco(c: Vector3, comp: float, em_x := true) -> void:
+	var tabua := Materiais.triplanar("Tabua", 1.6)
+	bloco(c + Vector3(0, 0.44, 0), Vector3(comp, 0.06, 0.32) if em_x else Vector3(0.32, 0.06, comp), tabua, true, false)
+	for s in [-1.0, 1.0]:
+		bloco(c + (Vector3(s * (comp / 2 - 0.15), 0.21, 0) if em_x else Vector3(0, 0.21, s * (comp / 2 - 0.15))), Vector3(0.07, 0.42, 0.26) if em_x else Vector3(0.26, 0.42, 0.07), tabua, false, false)
+
+func bau(c: Vector3, yaw := 0.0) -> void:
+	var madeira := Materiais.triplanar("TabuaEscura", 1.0); var ferro := Materiais.pegar("Ferro")
+	var n := Node3D.new(); n.position = c; n.rotation.y = yaw; add_child(n)
+	for p in [[Vector3(0, 0.27, 0), Vector3(1.1, 0.54, 0.55), madeira], [Vector3(0, 0.58, 0), Vector3(1.14, 0.1, 0.59), madeira],
+			[Vector3(-0.4, 0.3, 0), Vector3(0.05, 0.6, 0.6), ferro], [Vector3(0.4, 0.3, 0), Vector3(0.05, 0.6, 0.6), ferro], [Vector3(0, 0.42, 0.29), Vector3(0.12, 0.14, 0.03), ferro]]:
+		var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = p[1]; mi.mesh = b; mi.material_override = p[2]; mi.position = p[0]; n.add_child(mi)
+	colisao(c + Vector3(0, 0.3, 0), Vector3(1.1, 0.6, 1.1))
+
+func _casa() -> void:
+	var W := CASA.x; var H := CASA.y; var D := CASA.z
+	var rnd := RandomNumberGenerator.new(); rnd.seed = hash(tipo)
+	seed(hash(tipo))
+	var pedra := Materiais.triplanar("Pedra", 2.2)
+	var reboco := (Materiais.triplanar("Reboco", 2.4) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	reboco.albedo_color = Color(0.74, 0.72, 0.68)   # reboco mais cinza e gasto (o original puxa para o laranja)
+	var madeira := Materiais.triplanar("Madeira", 1.4)
+	var escura := Materiais.triplanar("TabuaEscura", 1.6)
+	var piso := Materiais.triplanar("Piso", 2.0)
+	var lajes := (Materiais.triplanar("Arenito", 2.4) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	lajes.albedo_color = Color(0.5, 0.48, 0.45)
+	var fora := pedra if rnd.randi() % 2 == 0 else reboco
+	var paleta := [[Color(0.5, 0.1, 0.07), Color(0.75, 0.55, 0.25)], [Color(0.12, 0.2, 0.38), Color(0.7, 0.6, 0.35)],
+		[Color(0.2, 0.32, 0.15), Color(0.65, 0.5, 0.3)], [Color(0.35, 0.15, 0.3), Color(0.8, 0.65, 0.4)]]
+	var cores: Array = paleta[rnd.randi() % paleta.size()]
+	var pele: Color = [Color(0.62, 0.55, 0.45), Color(0.42, 0.33, 0.25), Color(0.75, 0.72, 0.66)][rnd.randi() % 3]
+	# ---- piso (madeira na sala e no quarto, lajes na cozinha e no banheiro), paredes, teto com vigas
+	bloco(Vector3(-W / 2 + 0.25, -0.15, 0), Vector3(W + 0.5, 0.3, D * 2), piso)
+	bloco(Vector3(W / 2 + 0.25, -0.15, 0), Vector3(W - 0.5, 0.3, D * 2), lajes)
+	parede_vaos(Vector3(-W, 0, D + 0.1), Vector3(W, 0, D + 0.1), [CASA_PORTA_X], fora)
+	bloco(Vector3(0, H / 2, -D - 0.1), Vector3(W * 2, H, 0.2), fora)
+	bloco(Vector3(-W - 0.1, H / 2, 0), Vector3(0.2, H, D * 2), fora)
+	bloco(Vector3(W + 0.1, H / 2, 0), Vector3(0.2, H, D * 2), fora)
+	parede_vaos(Vector3(-W, 0, 0), Vector3(W, 0, 0), [-2.6, 3.6], reboco, 0.16)
+	parede_vaos(Vector3(0.5, 0, 0), Vector3(0.5, 0, D), [2.0], reboco, 0.16)
+	bloco(Vector3(0.5, H / 2, -D / 2), Vector3(0.16, H, D), reboco)
+	bloco(Vector3(0, H + 0.1, 0), Vector3(W * 2 + 0.4, 0.2, D * 2 + 0.4), escura)
+	var vigas: Array = []
+	for k in 8: vigas.append(Vector3(-W + 0.75 + k * 1.5, H - 0.12, 0))
+	varias(Vector3(0.2, 0.24, D * 2), madeira, vigas, true)
+	for p in [Vector2(-W + 0.1, D - 0.1), Vector2(W - 0.1, D - 0.1), Vector2(-W + 0.1, -D + 0.1), Vector2(W - 0.1, -D + 0.1), Vector2(0.5, 0), Vector2(-W + 0.1, 0), Vector2(W - 0.1, 0)]:
+		bloco(Vector3(p.x, H / 2, p.y), Vector3(0.24, H, 0.24), madeira, false)
+	for z in [-D + 0.12, D - 0.12]: bloco(Vector3(0, 0.08, z), Vector3(W * 2, 0.16, 0.06), madeira, false, false)   # rodapé
+	# porta de entrada e saída
+	objeto("porta_velha", Vector3(CASA_PORTA_X, 0, D + 0.15), 180, 0.95, false, false)
+	saida = marca(Vector3(CASA_PORTA_X, 1.0, D - 0.3), "Sair da casa")
+	entrada = Vector3(CASA_PORTA_X, 0.1, D - 1.3); entrada_yaw = 0.0
+	# ================= SALA (x -6..0.5, z 0..5)
+	var lz := 2.6
+	bloco(Vector3(-W + 0.35, 0.75, lz), Vector3(0.7, 1.5, 2.1), pedra)            # lareira: corpo de pedra
+	bloco(Vector3(-W + 0.75, 0.35, lz), Vector3(0.12, 0.7, 1.0), cor(Color(0.03, 0.025, 0.02)), false)   # boca escura
+	bloco(Vector3(-W + 0.4, 2.25, lz), Vector3(0.6, 1.5, 1.6), pedra, false)
+	bloco(Vector3(-W + 0.82, 1.5, lz), Vector3(0.3, 0.12, 2.3), madeira, false)    # consolo
+	bloco(Vector3(-W + 1.1, 0.03, lz), Vector3(0.7, 0.06, 1.6), lajes, false)
+	fogo(Vector3(-W + 0.6, 0.1, lz), 0.6)
+	velas([Vector3(-W + 0.85, 1.56, lz - 0.8), Vector3(-W + 0.85, 1.56, lz - 0.6), Vector3(-W + 0.85, 1.56, lz + 0.7)], 0.16)
+	objeto("jug_01", Vector3(-W + 0.85, 1.56, lz + 0.2), 30, 1.0, false, true, false)
+	var lenha: Array = []
+	for i in 9: lenha.append(Vector3(-W + 0.35, 0.09 + int(i / 3) * 0.16, lz + 1.55 + (i % 3) * 0.17))
+	for p in lenha: cilindro(p, 0.075, 0.6, madeira, true, 0.0)
+	poltrona(Vector3(-W + 2.0, 0, lz + 1.2), -PI / 2 - 0.5, pele)
+	poltrona(Vector3(-W + 2.0, 0, lz - 1.15), -PI / 2 + 0.5, pele)
+	tecido(Vector3(-2.6, 0.012, 2.4), Vector2(2.6, 3.4), Vector3(0, 0, 1), cores[0], cores[1], true)
+	mesa_rustica(Vector3(-2.4, 0, 2.6), Vector2(1.9, 0.85), PI / 2)
+	banco(Vector3(-1.75, 0, 2.6), 1.6, false); banco(Vector3(-3.05, 0, 2.6), 1.6, false)
+	# tabuleiro (xadrez) e velas na mesa
+	var tab := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	for y in 8:
+		for x in 8: tab.set_pixel(x, y, Color(0.85, 0.78, 0.6) if (x + y) % 2 == 0 else Color(0.18, 0.11, 0.07))
+	var mt := StandardMaterial3D.new(); mt.albedo_texture = ImageTexture.create_from_image(tab); mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var tb := bloco(Vector3(-2.4, 0.84, 2.2), Vector3(0.42, 0.03, 0.42), mt, false, false)
+	var pecas: Array = []
+	for k in 10: pecas.append(Vector3(-2.4 + randf_range(-0.17, 0.17), 0.89, 2.2 + randf_range(-0.17, 0.17)))
+	varias(Vector3(0.035, 0.07, 0.035), escura, pecas)
+	velas([Vector3(-2.4, 0.83, 3.1), Vector3(-2.3, 0.83, 3.15)], 0.2)
+	objeto("wooden_bowl_01", Vector3(-2.45, 0.83, 2.8), 0, 1.0, false, true, false)
+	lustre(Vector3(-2.4, 2.25, 2.6), 0.45, H - 0.2)
+	tecido(Vector3(-2.0, 1.75, -0.1), Vector2(1.3, 1.6), Vector3(0, 0, 1), cores[0].darkened(0.2), cores[1], false)   # tapeçaria
+	objeto("kite_shield", Vector3(0.38, 1.85, 3.6), -90, 0.5, false, true, false)
+	objeto("wooden_axe", Vector3(0.36, 1.5, 4.3), -90, 0.9, false, true, false).rotation.z = 0.6
+	bau(Vector3(-1.4, 0, D - 0.45), PI)
+	janela(Vector3(-1.1, 1.6, D - 0.02), Vector3(0, 0, -1))
+	# ================= COZINHA (x 0.5..6, z 0..5)
+	var kz := 3.2
+	bloco(Vector3(W - 0.4, 0.55, kz), Vector3(0.8, 1.1, 2.2), pedra)
+	bloco(Vector3(W - 0.82, 0.4, kz), Vector3(0.1, 0.8, 1.2), cor(Color(0.03, 0.025, 0.02)), false)
+	bloco(Vector3(W - 0.45, 2.1, kz), Vector3(0.7, 1.8, 1.7), pedra, false)
+	bloco(Vector3(W - 0.9, 1.2, kz), Vector3(0.35, 0.12, 2.4), madeira, false)
+	fogo(Vector3(W - 0.55, 0.12, kz), 0.6)
+	var cald := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.26; sm.height = 0.42; cald.mesh = sm
+	cald.material_override = Materiais.pegar("Ferro"); cald.position = Vector3(W - 0.6, 0.5, kz); add_child(cald)
+	cilindro(Vector3(W - 0.6, 0.85, kz), 0.01, 0.6, Materiais.pegar("Ferro"))
+	for p in [Vector3(W - 0.9, 1.27, kz - 0.8), Vector3(W - 0.9, 1.27, kz + 0.7)]: objeto("jug_01", p, randf() * 360, 1.0, false, true, false)
+	# forno de pão (cúpula de tijolo) no canto
+	var tij := Materiais.triplanar("Tijolo", 1.2)
+	bloco(Vector3(W - 0.75, 0.4, 0.85), Vector3(1.3, 0.8, 1.3), tij)
+	var dom := MeshInstance3D.new(); var sd := SphereMesh.new(); sd.radius = 0.62; sd.height = 0.9; sd.is_hemisphere = true; dom.mesh = sd
+	dom.material_override = tij; dom.position = Vector3(W - 0.75, 0.8, 0.85); add_child(dom)
+	bloco(Vector3(W - 1.36, 1.0, 0.85), Vector3(0.06, 0.3, 0.4), cor(Color(0.04, 0.03, 0.02)), false)
+	# prateleiras com pratos, jarras e tigelas
+	for y in [1.35, 1.85]:
+		bloco(Vector3(2.6, y, D - 0.2), Vector3(2.2, 0.05, 0.3), madeira, false)
+		for k in 4:
+			var px := 1.8 + k * 0.52
+			if k % 2 == 0: objeto("carved_wooden_plate", Vector3(px, y + 0.18, D - 0.24), 0, 1.0, false, true, false).rotation.x = -1.3
+			else: objeto("jug_01" if y > 1.5 else "wooden_bowl_01", Vector3(px, y + 0.03, D - 0.22), randf() * 360, 1.0, false, true, false)
+	mesa_rustica(Vector3(3.0, 0, 2.0), Vector2(1.6, 0.8))
+	var legumes: Array = [[Color(0.85, 0.45, 0.1), 0.06], [Color(0.7, 0.1, 0.08), 0.05], [Color(0.3, 0.55, 0.15), 0.07], [Color(0.9, 0.82, 0.6), 0.04]]
+	for k in 9:
+		var lg: Array = legumes[k % legumes.size()]
+		var bola := MeshInstance3D.new(); var sb := SphereMesh.new(); sb.radius = lg[1]; sb.height = lg[1] * 2; sb.radial_segments = 8; sb.rings = 4
+		bola.mesh = sb; bola.material_override = cor(lg[0], 0.0, 0.6); bola.position = Vector3(2.5 + randf_range(0, 0.6), 0.83 + float(lg[1]), 1.8 + randf_range(-0.2, 0.25)); add_child(bola)
+	for k in 2:
+		var pao := MeshInstance3D.new(); var cp := CapsuleMesh.new(); cp.radius = 0.08; cp.height = 0.32; pao.mesh = cp
+		pao.material_override = cor(Color(0.62, 0.38, 0.16)); pao.position = Vector3(3.5, 0.9, 1.9 + k * 0.2); pao.rotation.z = PI / 2; add_child(pao)
+	bloco(Vector3(3.3, 0.83, 2.25), Vector3(0.5, 0.04, 0.3), madeira, false, false)   # tábua de cortar
+	bloco(Vector3(3.35, 0.86, 2.25), Vector3(0.26, 0.01, 0.03), Materiais.pegar("Ferro"), false, false)   # faca
+	for k in 4:
+		pendurado(Vector3(1.6 + k * 0.45, H - 0.25, 1.0), 0.3 if k % 2 == 0 else 0.22, 0.06, Color(0.9, 0.88, 0.78) if k % 2 == 0 else Color(0.3, 0.42, 0.18))
+	objeto("wine_barrel_01", Vector3(1.2, 0, 4.3), 0, 0.85, true)
+	objeto("wooden_crate_01", Vector3(2.0, 0, 4.4), 15, 0.8, true, true, false)
+	for k in 3:   # sacos de farinha/grãos
+		var saco := MeshInstance3D.new(); var cs := CapsuleMesh.new(); cs.radius = 0.2; cs.height = 0.6; saco.mesh = cs
+		saco.material_override = cor(Color(0.68, 0.6, 0.46)); saco.position = Vector3(1.05 + k * 0.4, 0.3, 3.4); saco.scale = Vector3(1, 1, 0.8); add_child(saco)
+	objeto("wicker_basket_01", Vector3(4.4, 0, 0.6), 0, 1.0, false, true, false)
+	janela(Vector3(4.6, 1.6, D - 0.02), Vector3(0, 0, -1))
+	luz(Vector3(3.0, 2.4, 2.0), Color(1.0, 0.68, 0.38), 0.6, 4.5)
+	# ================= QUARTO (x -6..0.5, z -5..0)
+	var bx := -3.6; var bz := -D + 1.15
+	var cama := [[Vector3(bx, 0.35, bz), Vector3(1.6, 0.25, 2.1), escura], [Vector3(bx, 0.55, bz + 0.05), Vector3(1.5, 0.18, 1.95), cor(Color(0.86, 0.83, 0.76))],
+		[Vector3(bx, 0.65, bz + 0.45), Vector3(1.55, 0.06, 1.2), cor(cores[0].darkened(0.1))], [Vector3(bx, 0.7, bz + 0.65), Vector3(1.4, 0.05, 0.7), cor(pele)],
+		[Vector3(bx - 0.35, 0.7, bz - 0.75), Vector3(0.6, 0.15, 0.35), cor(Color(0.92, 0.9, 0.84))], [Vector3(bx + 0.35, 0.7, bz - 0.75), Vector3(0.6, 0.15, 0.35), cor(Color(0.92, 0.9, 0.84))],
+		[Vector3(bx, 1.1, bz - 1.02), Vector3(1.6, 1.0, 0.08), escura]]
+	for c in cama: bloco(c[0], c[1], c[2], false, true)
+	for sx in [-0.78, 0.78]:
+		for sz in [-1.02, 1.02]: bloco(Vector3(bx + sx, 1.1, bz + sz), Vector3(0.1, 2.2, 0.1), escura, false)
+	for sz in [-1.02, 1.02]: bloco(Vector3(bx, 2.17, bz + sz), Vector3(1.66, 0.12, 0.08), escura, false, false)
+	for sx in [-0.78, 0.78]: bloco(Vector3(bx + sx, 2.17, bz), Vector3(0.08, 0.12, 2.1), escura, false, false)
+	colisao(Vector3(bx, 0.4, bz), Vector3(1.7, 0.8, 2.15))
+	for s in [-1.0, 1.0]:
+		var mc := Vector3(bx + s * 1.25, 0, -D + 0.4)
+		bloco(mc + Vector3(0, 0.3, 0), Vector3(0.5, 0.6, 0.45), madeira)
+		if s < 0: vela(mc + Vector3(0, 0.6, 0.05), 0.15, true)
+		else: bloco(mc + Vector3(0.05, 0.64, 0), Vector3(0.22, 0.06, 0.16), cor(Color(0.35, 0.12, 0.08)), false, false)   # livro
+	bau(Vector3(bx, 0, bz + 1.5))
+	var arm := Vector3(-W + 0.4, 0, -1.4)
+	bloco(arm + Vector3(0, 1.0, 0), Vector3(0.6, 2.0, 1.2), escura)
+	bloco(arm + Vector3(0.31, 1.0, 0), Vector3(0.02, 1.8, 0.03), cor(Color(0.05, 0.03, 0.02)), false, false)
+	bloco(arm + Vector3(0.31, 1.1, -0.1), Vector3(0.03, 0.1, 0.03), Materiais.pegar("Ferro"), false, false)
+	bloco(arm + Vector3(0.31, 1.1, 0.1), Vector3(0.03, 0.1, 0.03), Materiais.pegar("Ferro"), false, false)
+	var lav := Vector3(0.1, 0, -3.6)   # lavatório com jarra e bacia, espelho em cima
+	bloco(lav + Vector3(0, 0.4, 0), Vector3(0.5, 0.8, 0.9), madeira)
+	objeto("wooden_bowl_01", lav + Vector3(0, 0.81, 0.1), 0, 1.3, false, true, false)
+	objeto("jug_01", lav + Vector3(0.0, 0.81, -0.3), 90, 1.0, false, true, false)
+	bloco(lav + Vector3(0.15, 1.55, 0), Vector3(0.04, 0.7, 0.5), madeira, false, false)
+	bloco(lav + Vector3(0.12, 1.55, 0), Vector3(0.02, 0.6, 0.4), cor(Color(0.55, 0.6, 0.62), 0.0, 0.05), false, false)
+	tecido(Vector3(-2.0, 0.012, -2.6), Vector2(1.4, 2.0), Vector3(0, 0, 1), cores[1].darkened(0.3), cores[0], true)
+	tecido(Vector3(-W + 0.12, 1.7, -3.6), Vector2(1.0, 1.3), Vector3(1, 0, 0), cores[0], cores[1])
+	janela(Vector3(-W - 0.0 + 0.02, 1.6, -2.2), Vector3(1, 0, 0))
+	# ================= BANHEIRO (x 0.5..6, z -5..0)
+	var tc := Vector3(3.8, 0, -3.3)
+	var tina := cilindro(tc + Vector3(0, 0.38, 0), 0.75, 0.76, Materiais.triplanar("TabuaEscura", 0.8)); tina.scale = Vector3(1.35, 1, 1)
+	(tina.mesh as CylinderMesh).radial_segments = 20; tina.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for y in [0.15, 0.6]:
+		var aro := cilindro(tc + Vector3(0, y, 0), 0.765, 0.06, Materiais.pegar("Ferro")); aro.scale = Vector3(1.35, 1, 1)
+		(aro.mesh as CylinderMesh).radial_segments = 20
+	var agua := cilindro(tc + Vector3(0, 0.66, 0), 0.7, 0.02, cor(Color(0.28, 0.24, 0.16), 0.0, 0.05)); agua.scale = Vector3(1.35, 1, 1)
+	(agua.mesh as CylinderMesh).radial_segments = 20
+	colisao(tc + Vector3(0, 0.4, 0), Vector3(2.0, 0.8, 1.5))
+	var vapor := CPUParticles3D.new(); vapor.position = tc + Vector3(0, 0.7, 0); vapor.amount = 14; vapor.lifetime = 3.0
+	var qv := QuadMesh.new(); qv.size = Vector2(0.6, 0.6); vapor.mesh = qv
+	var mv := StandardMaterial3D.new(); mv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mv.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mv.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mv.vertex_color_use_as_albedo = true
+	var gv := GradientTexture2D.new(); gv.fill = GradientTexture2D.FILL_RADIAL; gv.fill_from = Vector2(0.5, 0.5); gv.fill_to = Vector2(0.5, 0.0)
+	gv.gradient = Gradient.new(); gv.gradient.set_color(0, Color(1, 1, 1, 1)); gv.gradient.set_color(1, Color(1, 1, 1, 0)); mv.albedo_texture = gv; qv.material = mv
+	vapor.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; vapor.emission_box_extents = Vector3(0.8, 0.02, 0.5)
+	vapor.direction = Vector3.UP; vapor.spread = 15.0; vapor.gravity = Vector3(0, 0.15, 0); vapor.initial_velocity_min = 0.1; vapor.initial_velocity_max = 0.25
+	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.3, 1.0]); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(0.9, 0.88, 0.85, 0.14), Color(1, 1, 1, 0)])
+	vapor.color_ramp = gr; vapor.scale_amount_min = 0.8; vapor.scale_amount_max = 1.6; vapor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(vapor)
+	var estrado: Array = []
+	for k in 5: estrado.append(Vector3(3.8 - 0.4 + k * 0.2, 0.03, -2.05))
+	varias(Vector3(0.12, 0.05, 0.55), madeira, estrado)
+	objeto("wooden_bucket_01", Vector3(2.4, 0, -4.4), 0, 1.0, true, true, false)
+	objeto("wooden_bucket_01", Vector3(5.4, 0, -1.9), 40, 0.8, false, true, false)
+	# biombo de treliça entre a porta e a tina
+	var tre := Vector3(5.05, 0, -3.3)
+	for s in [-1.0, 1.0]: bloco(tre + Vector3(0, 0.9, s * 0.65), Vector3(0.06, 1.8, 0.06), escura, false)
+	bloco(tre + Vector3(0, 1.8, 0), Vector3(0.06, 0.06, 1.36), escura, false, false)
+	var grade: Array = []
+	for k in 6: grade.append(tre + Vector3(0, 0.95, -0.55 + k * 0.22))
+	varias(Vector3(0.03, 1.6, 0.025), escura, grade)
+	var grade_h: Array = []
+	for k in 7: grade_h.append(tre + Vector3(0, 0.25 + k * 0.23, 0))
+	varias(Vector3(0.03, 0.025, 1.3), escura, grade_h)
+	colisao(tre + Vector3(0, 0.9, 0), Vector3(0.1, 1.8, 1.36))
+	# braseiro com pedras quentes
+	var br := Vector3(5.3, 0, -0.8)
+	for k in 3: bloco(br + Vector3(cos(TAU * k / 3) * 0.2, 0.25, sin(TAU * k / 3) * 0.2), Vector3(0.04, 0.5, 0.04), Materiais.pegar("Ferro"), false, false)
+	var bacia := cilindro(br + Vector3(0, 0.55, 0), 0.32, 0.16, Materiais.pegar("Ferro")); (bacia.mesh as CylinderMesh).bottom_radius = 0.2
+	var pedras: Array = []
+	for k in 8: pedras.append(br + Vector3(randf_range(-0.18, 0.18), 0.66, randf_range(-0.18, 0.18)))
+	varias(Vector3(0.09, 0.07, 0.09), cor(Color(0.9, 0.35, 0.1), 2.5), pedras)
+	luz(br + Vector3(0, 0.9, 0), Color(1.0, 0.5, 0.2), 1.4, 4.0, false, true)
+	# banco com toalhas, lavatório com bacia de cobre, espelho e lanterna
+	bloco(Vector3(W - 0.35, 0.4, -3.2), Vector3(0.45, 0.06, 1.4), madeira, true, false)
+	for s in [-1.0, 1.0]: bloco(Vector3(W - 0.35, 0.2, -3.2 + s * 0.6), Vector3(0.4, 0.4, 0.06), madeira, false, false)
+	for k in 3: bloco(Vector3(W - 0.35, 0.47 + k * 0.06, -3.4 + (k % 2) * 0.05), Vector3(0.34, 0.06, 0.4), cor(Color(0.88, 0.85, 0.78).darkened(k * 0.06)), false, false)
+	var lv := Vector3(1.2, 0, -4.55)
+	bloco(lv + Vector3(0, 0.42, 0), Vector3(1.0, 0.06, 0.6), madeira)
+	for s in [-1.0, 1.0]: bloco(lv + Vector3(s * 0.42, 0.2, 0), Vector3(0.06, 0.4, 0.5), madeira, false, false)
+	var cobre := cor(Color(0.72, 0.4, 0.22), 0.0, 0.35); cobre.metallic = 0.85
+	var bc := cilindro(lv + Vector3(-0.1, 0.52, 0), 0.26, 0.14, cobre); (bc.mesh as CylinderMesh).bottom_radius = 0.16
+	objeto("jug_01", lv + Vector3(0.3, 0.45, 0.05), 200, 1.0, false, true, false)
+	bloco(lv + Vector3(0, 1.5, -0.37), Vector3(0.6, 0.75, 0.04), madeira, false, false)
+	bloco(lv + Vector3(0, 1.5, -0.34), Vector3(0.5, 0.65, 0.02), cor(Color(0.55, 0.6, 0.62), 0.0, 0.05), false, false)
+	for k in 4: pendurado(Vector3(2.0 + k * 0.4, H - 0.25, -0.6), 0.28, 0.06, Color(0.3, 0.42, 0.18).lightened(k * 0.05))
+	objeto("wooden_lantern_01", Vector3(W - 0.3, 1.8, -1.2), 0, 1.0, false, true, false)
+	luz(Vector3(W - 0.5, 2.0, -1.2), Color(1.0, 0.62, 0.3), 0.9, 4.5, false, true)
+	tecido(Vector3(4.0, 0.012, -1.2), Vector2(1.3, 0.8), Vector3(0, 0, 1), Color(0.55, 0.45, 0.3), Color(0.35, 0.25, 0.15), true)
+	# ---- o que é de cada família
+	match tipo:
+		"casa_rosa":   # padeiros: pães por toda a cozinha
+			for k in 6:
+				var p2 := MeshInstance3D.new(); var cp2 := CapsuleMesh.new(); cp2.radius = 0.09; cp2.height = 0.3; p2.mesh = cp2
+				p2.material_override = cor(Color(0.6, 0.36, 0.15)); p2.position = Vector3(2.4 + (k % 3) * 0.3, 1.43 if k < 3 else 1.93, D - 0.35); p2.rotation.z = PI / 2; add_child(p2)
+		"casa_joaquim":   # moleiro: sacos de farinha empilhados
+			for k in 5:
+				var sc := MeshInstance3D.new(); var cs2 := CapsuleMesh.new(); cs2.radius = 0.22; cs2.height = 0.65; sc.mesh = cs2
+				sc.material_override = cor(Color(0.88, 0.85, 0.78)); sc.position = Vector3(-1.0 + (k % 3) * 0.45, 0.3 + int(k / 3) * 0.38, -0.6); sc.rotation.z = PI / 2; add_child(sc)
+		"casa_davi":   # fazendeiros: cestos, ferramentas
+			objeto("wicker_basket_01", Vector3(-0.6, 0, 4.4), 30, 1.0, false, true, false)
+			objeto("wooden_ladder", Vector3(-W + 0.3, 0, 0.6), 90, 0.7, false, true, false)
+		"casa_henrique":   # vizinhos do cemitério: cruzes e velas por todo lado (medo)
+			for p in [Vector3(-W + 0.12, 2.0, 4.2), Vector3(-1.0, 2.0, D - 0.12), Vector3(-W + 0.12, 2.0, -1.5)]:
+				bloco(p, Vector3(0.05, 0.5, 0.05), madeira, false, false); bloco(p + Vector3(0, 0.1, 0), Vector3(0.05, 0.05, 0.3) if absf(p.x) > 5 else Vector3(0.3, 0.05, 0.05), madeira, false, false)
+			var chao: Array = []
+			for k in 8: chao.append(Vector3(-W + 1.0 + randf_range(0, 0.6), 0.0, -0.4 - randf_range(0, 0.3)))
+			velas(chao, 0.18)
+		"casa_ana":   # noiva: grinalda de flores e vestido em cima da cama
+			bloco(Vector3(bx, 0.7, bz + 0.2), Vector3(0.6, 0.04, 1.0), cor(Color(0.95, 0.93, 0.88)), false, false)
+			for k in 8:
+				var fl := MeshInstance3D.new(); var sf := SphereMesh.new(); sf.radius = 0.04; sf.height = 0.08; sf.radial_segments = 6; sf.rings = 3; fl.mesh = sf
+				fl.material_override = cor([Color(0.95, 0.8, 0.85), Color(0.95, 0.9, 0.5), Color(0.9, 0.95, 0.95)][k % 3])
+				fl.position = Vector3(bx + cos(TAU * k / 8) * 0.18, 0.74, bz - 0.35 + sin(TAU * k / 8) * 0.18); add_child(fl)
+	# lugares para quem estiver em casa: na poltrona perto do fogo, na mesa da cozinha, na mesa da sala
+	lugares = [[Vector3(-W + 2.2, 0.05, lz - 0.2), -PI / 2], [Vector3(3.0, 0.05, 2.9), 0.0], [Vector3(-2.4, 0.05, 3.8), 0.0]]
 
 # ------------------------------------------------------------------ AMBIENTE
 func _ambiente() -> void:

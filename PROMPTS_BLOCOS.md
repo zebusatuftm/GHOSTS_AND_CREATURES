@@ -44,7 +44,7 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 
 ## Bloco V — Vilarejo explorável (pedido do usuário, antes do Bloco 8)
 - **V.1** Portas que levam para dentro + Taverna (balcão, lareira, mezanino, moradores lá dentro). ✅
-- **V.2** Igreja por dentro (nave, bancos, altar, vitrais). ✅ **V.3** Casas dos moradores (sala, quarto, cozinha, banheiro).
+- **V.2** Igreja por dentro (nave, bancos, altar, vitrais). ✅ **V.3** Casas dos moradores (sala, quarto, cozinha, banheiro). ✅ (Bloco V completo)
 
 ## Bloco 8 — Acabamento e entrega
 - **8.1** Teste rápido e testes de percurso de todas as fases; dificuldades. **8.2** Otimização final.

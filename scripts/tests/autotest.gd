@@ -64,6 +64,7 @@ func _run() -> void:
 		"viloes": await _viloes()
 		"interiores": await _interiores()
 		"igreja": await _igreja()
+		"casas": await _casas()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -2033,4 +2034,79 @@ func _igreja() -> void:
 	await _fisica(0.3); await shot("igreja_noite")
 	var mn := await _medir("igreja_noite")
 	check(mn.x <= lim.x and mn.y <= lim.y, "desempenho à noite: %d chamadas, %d mil primitivas" % [mn.x, mn.y / 1000])
+	main.voltar_menu()
+
+## V.3: casas dos moradores (5 casas): porta, entrar, passar por todos os cômodos, sair; à noite os donos estão em casa.
+func _andar_ate(h: Heroi, de: Vector3, yaw: float, seg: float) -> void:
+	h.spawn(de, yaw); await _fisica(0.2)
+	Input.action_press("move_forward"); await _fisica(seg); Input.action_release("move_forward"); await _fisica(0.2)
+
+func _casas() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+	var h := v.heroi
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	var pior := Vector2i.ZERO
+	for id in ["casa_rosa", "casa_ana", "casa_davi", "casa_joaquim", "casa_henrique"]:
+		var pt: Dictionary = Vilarejo.PORTAS[id]
+		var f: Vector3 = pt.frente
+		h.spawn(pt.porta + f * 1.3 + Vector3(0, 0.2, 0), atan2(f.x, f.z)); await _fisica(0.5)
+		var porta: Node3D = v.get_node("Porta_" + id)
+		var ok_porta := v._perto == porta
+		v.interagir(porta); await _fisica(1.2)
+		var it := v.dentro
+		var dentro_ok: bool = it != null and it.tipo == id and h.global_position.distance_to(it.to_global(it.entrada)) < 1.0 and h.is_on_floor()
+		# passar pelos vãos: sala -> quarto, sala -> cozinha, cozinha -> banheiro
+		await _andar_ate(h, it.to_global(Vector3(-2.6, 0.1, 1.0)), 0.0, 1.0)
+		var quarto := it.to_local(h.global_position).z < -0.4
+		await _andar_ate(h, it.to_global(Vector3(-0.6, 0.1, 2.0)), -PI / 2, 1.0)
+		var cozinha := it.to_local(h.global_position).x > 1.0
+		await _andar_ate(h, it.to_global(Vector3(3.6, 0.1, 1.0)), 0.0, 1.0)
+		var banheiro := it.to_local(h.global_position).z < -0.4
+		var mm := await _medir(id + ": câmera do herói")
+		pior = Vector2i(maxi(pior.x, mm.x), maxi(pior.y, mm.y))
+		check(ok_porta and dentro_ok and quarto and cozinha and banheiro, "%s: porta (%s), entra (%s), quarto/cozinha/banheiro (%s/%s/%s)" % [id, ok_porta, dentro_ok, quarto, cozinha, banheiro])
+		h.spawn(it.to_global(it.entrada), PI); await _fisica(0.3)
+		v.interagir(it.saida); await _fisica(1.2)
+		check(v.dentro == null and h.global_position.distance_to(pt.porta) < 2.2 and not it.visible, "%s: sair volta para a rua" % id)
+	# vistas dos 4 cômodos (casa da Dona Rosa, de dia)
+	var pr: Dictionary = Vilarejo.PORTAS.casa_rosa
+	h.spawn(pr.porta + pr.frente * 1.3 + Vector3(0, 0.2, 0), atan2(pr.frente.x, pr.frente.z)); await _fisica(0.4)
+	await shot("casa_porta_fora")
+	v.interagir(v.get_node("Porta_casa_rosa")); await _fisica(1.2)
+	var it2 := v.dentro
+	await _fisica(0.3); await shot("casa_heroi")
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(it2.to_global(Vector3(-2.6, 0.1, -1.5)), 0.0)
+	var cam := Camera3D.new(); cam.fov = 70; it2.add_child(cam); cam.current = true
+	var vistas := [["casa_sala", Vector3(0.1, 1.7, 4.6), Vector3(-5.5, 0.9, 1.6)], ["casa_quarto", Vector3(0.0, 1.7, -0.6), Vector3(-4.6, 0.9, -4.2)],
+		["casa_cozinha", Vector3(0.9, 1.7, 0.5), Vector3(5.5, 0.8, 4.0)], ["casa_banheiro", Vector3(1.0, 1.7, -0.4), Vector3(5.0, 0.5, -4.2)]]
+	for vs in vistas:
+		cam.position = vs[1]; cam.look_at(it2.to_global(vs[2]))
+		await _fisica(0.3); await shot(vs[0])
+		var m2 := await _medir(vs[0])
+		pior = Vector2i(maxi(pior.x, m2.x), maxi(pior.y, m2.y))
+	cam.queue_free(); v.hud.set_meta("mostrar", true); h.visible = true
+	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho nas casas (%s): pior %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	h.spawn(it2.to_global(it2.entrada), PI); await _fisica(0.3); v.interagir(it2.saida); await _fisica(1.2)
+	# à noite: os donos estão em casa; ao sair, voltam a ficar "em casa" (escondidos na rua)
+	Missoes.estado["floresta"] = "concluida"; Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.6)
+	h = v.heroi
+	var rosa: Morador = v.moradores["npc_4"]
+	check(not rosa.visible, "à noite a Dona Rosa não está na rua")
+	h.spawn(pr.porta + pr.frente * 1.3 + Vector3(0, 0.2, 0), atan2(pr.frente.x, pr.frente.z)); await _fisica(0.3)
+	v.interagir(v.get_node("Porta_casa_rosa")); await _fisica(1.2)
+	var it3 := v.dentro
+	check(it3 != null and rosa.visible and v.moradores["npc_7"].visible and rosa.global_position.distance_to(h.global_position) < 8.0, "à noite a Dona Rosa e o Pedro estão em casa")
+	var pedro: Morador = v.moradores["npc_7"]
+	h.spawn(pedro.global_position + Vector3(0, 0.05, 1.0), 0.0); await _fisica(0.3)
+	check(v._perto == pedro, "dá para conversar com o Pedro na cozinha (%s)" % (v._titulo(v._perto) if v._perto else "nada"))
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(it3.to_global(Vector3(-2.6, 0.1, -1.5)), 0.0)
+	var cam2 := Camera3D.new(); cam2.fov = 70; it3.add_child(cam2); cam2.current = true
+	cam2.position = Vector3(0.1, 1.7, 4.6); cam2.look_at(it3.to_global(Vector3(-5.5, 0.9, 1.6)))
+	await _fisica(0.3); await shot("casa_noite")
+	cam2.queue_free(); v.hud.set_meta("mostrar", true); h.visible = true
+	h.spawn(it3.to_global(it3.entrada), PI); await _fisica(0.3); v.interagir(it3.saida); await _fisica(1.2)
+	check(v.dentro == null and not rosa.visible, "saindo, a Dona Rosa continua em casa (não aparece na rua)")
 	main.voltar_menu()

@@ -2,6 +2,7 @@
 Taverna: murmúrio de gente conversando, lareira crepitando, canecas e risadas.
 Igreja (dia): órgão e coro distantes num salão de pedra com muito eco. Igreja (noite): silêncio pesado, vento nos
 vitrais, rangidos, o órgão desafinado e sussurros.
+Casas: lareira crepitando, vento abafado lá fora, tábuas rangendo (de noite: mais vento, coruja abafada).
 
 O murmúrio é feito com as próprias falas dos moradores (assets/audio/vozes, geradas pelo projeto com Kokoro, CC0):
 várias falas sobrepostas, abafadas e com eco, para não se entender nenhuma palavra.
@@ -130,8 +131,29 @@ def igreja_noite():
     g.salvar(g.laco(g.norm(g.estereo(x, 0.5), 0.5)), 'ambiente', 'igreja_noite')
 
 
+def casa():
+    semente(51)
+    print('ambiente das casas (dia):')
+    D2 = 40.0
+    x = g.crepitar(D2) * 0.7 + g.filtro(g.vento(D2, 0.6, 500), 'low', 380) * 0.6   # lareira e o vento abafado lá fora
+    for k in range(4): g.mix(x, g.rangido(1.6) * 0.1, rng.uniform(2, D2 - 3))
+    for k in range(3): g.mix(x, g.filtro(g.passaros(4.0, 3), 'low', 1800) * 0.25, rng.uniform(1, D2 - 5))
+    g.salvar(g.laco(g.norm(g.estereo(x, 0.3), 0.7)), 'ambiente', 'casa')
+
+
+def casa_noite():
+    semente(53)
+    print('ambiente das casas (noite):')
+    D2 = 40.0
+    x = g.crepitar(D2) * 0.5 + g.filtro(g.vento(D2, 1.2, 450), 'low', 420) * 0.8
+    for k in range(6): g.mix(x, g.rangido(1.6) * 0.18, rng.uniform(2, D2 - 3))
+    for k in range(2): g.mix(x, g.filtro(g.coruja_pio(), 'low', 900) * 0.18, rng.uniform(2, D2 - 5))
+    for k in range(2): g.mix(x, g.filtro(g.rajada(5.0), 'low', 500) * 0.3, rng.uniform(1, D2 - 7))
+    g.salvar(g.laco(g.norm(g.estereo(x, 0.3), 0.45)), 'ambiente', 'casa_noite')
+
+
 def main():
-    alvo = sys.argv[1:] or ['taverna', 'igreja', 'igreja_noite']
+    alvo = sys.argv[1:] or ['taverna', 'igreja', 'igreja_noite', 'casa', 'casa_noite']
     for nome in alvo: globals()[nome]()
 
 

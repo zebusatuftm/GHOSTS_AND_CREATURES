@@ -271,7 +271,25 @@
   `vilarejo`, `moradores`, `treino`, `viloes`, `sons` e `cenas` OK. Capturas em `docs/capturas/interiores/`
   (`igreja_resumo.jpg`); amostra do som em `docs/audio/amostra_igreja.mp3`.
 
+- 2026-12-11 — **V.3 (casas dos moradores) — Bloco V completo**: 5 casas com porta e interior de 4 cômodos pela
+  referência `referencias/interior_casas.jpg`: **sala** (lareira com fogo, poltronas com pele, mesa com tabuleiro,
+  velas e lustre, tapete e tapeçaria desenhados por código, baú, escudo e machado), **quarto** (cama de dossel,
+  baú no pé, criados-mudos com vela e livro, guarda-roupa, lavatório com jarra, bacia e espelho, janela de vitral),
+  **cozinha** (fogão a lenha com caldeirão, forno de pão de tijolo, prateleiras com pratos, pães e jarras, mesa de
+  preparo com legumes, alho e ervas pendurados, barril, sacos) e **banheiro** (tina de madeira com vapor, biombo
+  de treliça, braseiro com pedras quentes, toalhas, bacia de cobre, espelho, lanterna). Cada família tem cores
+  próprias e algo seu: pães (Dona Rosa e Pedro), sacos de farinha (Seu Joaquim), escada e cestos (Davi e Tiago),
+  cruzes e velas no chão (Henrique e Marta, que têm medo do cemitério), grinalda e vestido na cama (Lucas e Ana).
+  De dia as casas ficam vazias (os donos estão na rua); à noite, quem já "ia para casa" está lá dentro e conversa.
+  Som ambiente novo: lareira, vento abafado e tábuas rangendo (noite: mais vento e coruja).
+  Teste `casas` 15/15 OK (as 5 casas: porta, entrar, passar por todos os vãos, sair; noite) — Médio: pior 222
+  chamadas, 75 mil primitivas; demais testes do vilarejo, `viloes`, `sons` e `cenas` OK.
+  Capturas `docs/capturas/interiores/casas_resumo.jpg`; amostra `docs/audio/amostra_casas.mp3`.
+
 ## PENDENTE
+- Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
+  estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
+  (6) continuam fechadas.
 - Igreja (V.2): os arcos são mais redondos que os da referência e a abóbada não tem as nervuras em X; sem estátuas
   de santos; os vitrais são desenhos simples (losangos e uma figura); a pedra ainda puxa para o marrom.
 - Taverna (V.1): as portas do andar de cima são só enfeite; os raios de sol pelas janelas quase não aparecem;
@@ -307,5 +325,4 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. V.3: casas dos moradores por dentro (`referencias/interior_casas.jpg`).
-2. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
+1. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
