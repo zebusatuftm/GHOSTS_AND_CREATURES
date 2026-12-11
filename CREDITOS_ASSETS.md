@@ -13,6 +13,11 @@
 - `assets/cenario/floresta/` — peças geradas pelo projeto em Blender (`tools/cenario/floresta_pecas.py`).
 - Poly Haven (CC0): texturas dark_wooden_planks e wood_floor_worn (Cabana).
 - `assets/cenario/cabana/` — peças geradas pelo projeto em Blender (`tools/cenario/cabana_pecas.py`); `assets/texturas/teia/teia.png` desenhada pelo projeto (CC0).
+- Poly Haven (CC0): modelos lantern_chandelier_01, wine_bottles_01, jug_01, wooden_bowl_01, kite_shield,
+  wooden_barrels_01, wooden_table_02, painted_wooden_bench, wooden_display_shelves_01, carved_wooden_plate, wooden_axe
+  (interior da taverna; baixados por `tools/cenario/baixar_polyhaven.py`).
+- `assets/audio/ambiente/taverna.ogg` — gerado pelo projeto (`tools/audio/gerar_taverna.py`) com as falas dos moradores
+  (Kokoro, do próprio projeto) abafadas e sobrepostas, lareira e canecas sintetizadas (CC0).
 - Poly Haven (CC0): texturas dense_sand e large_sandstone_blocks_01 (Pirâmide).
 - `assets/cenario/piramide/` — peças geradas pelo projeto em Blender (`tools/cenario/piramide_pecas.py`); `assets/texturas/hieroglifos/hieroglifos.png` desenhada pelo projeto (CC0).
 

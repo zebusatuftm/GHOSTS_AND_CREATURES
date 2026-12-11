@@ -42,6 +42,10 @@ cedo** (herói andando no vilarejo) e depois crescer fase por fase.
 - **7.1** Cenas (abertura, voltas ao vilarejo, chefes, final). ✅ **7.2** Dublagem local (Kokoro) de todas as falas. ✅
 - **7.3** Músicas, ambiente por fase e efeitos (CC0). ✅ (Bloco 7 completo)
 
+## Bloco V — Vilarejo explorável (pedido do usuário, antes do Bloco 8)
+- **V.1** Portas que levam para dentro + Taverna (balcão, lareira, mezanino, moradores lá dentro). ✅
+- **V.2** Igreja por dentro (nave, bancos, altar, vitrais). **V.3** Casas dos moradores (sala, quarto, cozinha, banheiro).
+
 ## Bloco 8 — Acabamento e entrega
 - **8.1** Teste rápido e testes de percurso de todas as fases; dificuldades. **8.2** Otimização final.
 - **8.3** Executável (.7z em volumes de 380 MB) + LEIAME.

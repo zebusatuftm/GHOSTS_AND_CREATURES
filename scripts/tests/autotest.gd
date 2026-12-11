@@ -62,6 +62,7 @@ func _run() -> void:
 		"vozes": await _vozes()
 		"sons": await _sons()
 		"viloes": await _viloes()
+		"interiores": await _interiores()
 		_: check(false, "suíte desconhecida: " + suite)
 	print("RESULTADO: %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -1889,4 +1890,77 @@ func _viloes() -> void:
 		if t == "palhaco": await shot("viloes_palhaco_floresta")
 		tl = await _lutar(h, [cr], 45.0)
 		check(cr.estado == "morto", "vencer %s (%.0f s)" % [cr.nome, tl])
+	main.voltar_menu()
+
+# ------------------------------------------------------------------ VILAREJO EXPLORÁVEL (interiores)
+func _interiores() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.6)
+	var h := v.heroi
+	var porta: Node3D = v.get_node("Porta_taverna")
+	var f: Vector3 = Vilarejo.PORTAS.taverna.frente
+	h.spawn(Vilarejo.PORTAS.taverna.porta + f * 1.3 + Vector3(0, 0.1, 0), atan2(f.x, f.z)); await _fisica(0.4)
+	check(v._perto == porta, "na frente da taverna aparece [E] Entrar na taverna (%s)" % (v._titulo(v._perto) if v._perto else "nada"))
+	var clara: Morador = v.moradores["npc_13"]
+	var clara_fora := clara.global_position
+	h.vida = 55.0
+	v.interagir(porta); await _fisica(1.2)
+	var it := v.dentro
+	check(it != null and it.tipo == "taverna" and h.global_position.distance_to(it.to_global(it.entrada)) < 1.0, "entrar: o herói aparece dentro da taverna")
+	check(absf(h.vida - 55.0) < 0.1, "entrar não cura nem muda a vida (%.0f)" % h.vida)
+	var casa: Node3D = v.find_children("*", "Node3D", false, false).filter(func(n): return n is MeshInstance3D or n.name.begins_with("casa") or n.scene_file_path.contains("casa_"))[0]
+	check(not v.get_node("Lua").visible if v.has_node("Lua") else not casa.visible, "lá dentro, o vilarejo fica escondido")
+	check(clara.visible and clara.global_position.distance_to(it.to_global(it.lugares[0][0])) < 0.3, "Dona Clara está atrás do balcão")
+	check(v.moradores["viking"].visible and v.moradores["viking"].global_position.distance_to(h.global_position) < 15.0, "Ragnar bebe numa mesa")
+	await _fisica(0.5); await shot("taverna_heroi")
+	var m0 := await _medir("taverna: câmera do herói")
+	# vistas da taverna (câmera fixa, sem interface)
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(it.to_global(Vector3(0, 0.1, 0)), 0.0)   # longe das portas: sem dica na tela
+	var cam := Camera3D.new(); cam.fov = 62; it.add_child(cam); cam.current = true
+	var vistas := [["taverna_geral", Vector3(5.6, 1.8, 5.4), Vector3(-2.0, 2.6, -4.0)], ["taverna_balcao", Vector3(1.0, 1.7, 1.2), Vector3(-2.0, 1.4, -5.0)],
+		["taverna_lareira", Vector3(1.0, 1.8, 2.5), Vector3(6.5, 1.2, -0.8)], ["taverna_mezanino", Vector3(-5.6, 4.9, -1.5), Vector3(3.0, 1.0, 3.0)],
+		["taverna_entrada", Vector3(-3.0, 4.6, -4.6), Vector3(4.5, 1.2, 5.0)]]
+	var pior := m0
+	for vs in vistas:
+		cam.position = vs[1]; cam.look_at(it.to_global(vs[2]))
+		await _fisica(0.3); await shot(vs[0])
+		var mm := await _medir(vs[0])
+		pior = Vector2i(maxi(pior.x, mm.x), maxi(pior.y, mm.y))
+	cam.queue_free(); v.hud.set_meta("mostrar", true); h.visible = true
+	var lim := Vector2i(1400, 700000) if Settings.quality == "baixo" else Vector2i(1500, 1000000)
+	check(pior.x <= lim.x and pior.y <= lim.y, "desempenho na taverna (%s): pior %d chamadas, %d mil primitivas" % [Settings.quality, pior.x, pior.y / 1000])
+	# conversar com a Dona Clara lá dentro
+	h.spawn(clara.global_position + Vector3(0, 0.05, 1.6), 0.0); await _fisica(0.4)
+	check(v._perto == clara, "dá para falar com a Dona Clara no balcão")
+	v.interagir(clara); await _fisica(0.3)
+	check(v.conversa.caixa.visible, "conversa com a Dona Clara abre")
+	await _conversar_ate_fim(v); await _fisica(0.2)
+	# subir a escada até o mezanino
+	h.spawn(it.to_global(Vector3(-Interior.TAV.x + 0.75, 0.1, 5.6)), 0.0); await _fisica(0.3)
+	Input.action_press("move_forward"); await _fisica(3.5); Input.action_release("move_forward"); await _fisica(0.3)
+	var y_rel := h.global_position.y - it.global_position.y
+	check(y_rel > 2.9, "subir a escada até o mezanino (altura %.1f m)" % y_rel)
+	# sair pela porta
+	h.spawn(it.to_global(it.entrada), PI); await _fisica(0.3)
+	check(v._perto == it.saida, "perto da porta aparece [E] Sair da taverna")
+	h.vida = 55.0
+	v.interagir(it.saida); await _fisica(1.2)
+	check(v.dentro == null and h.global_position.distance_to(Vilarejo.PORTAS.taverna.porta) < 2.0, "sair: o herói volta para a rua, na porta da taverna")
+	check(absf(h.vida - 55.0) < 0.1 and v.ambiente.environment != it.ambiente and not it.visible, "o vilarejo volta como estava")
+	await _fisica(0.4)
+	check(clara.global_position.distance_to(clara_fora) < 3.0, "Dona Clara volta para a rua (%.1f m)" % clara.global_position.distance_to(clara_fora))
+	await shot("taverna_saida")
+	# à noite: o coveiro também está lá
+	Missoes.estado["floresta"] = "concluida"; Missoes.estado["cabana"] = "concluida"; Missoes._atualizar()
+	v = main.iniciar_vilarejo("guerreiro_6", "noite"); await _fisica(0.6)
+	h = v.heroi
+	h.spawn(Vilarejo.PORTAS.taverna.porta + f * 1.3 + Vector3(0, 0.1, 0), atan2(f.x, f.z)); await _fisica(0.3)
+	v.interagir(v.get_node("Porta_taverna")); await _fisica(1.2)
+	check(v.dentro != null and v.moradores["npc_10"].global_position.distance_to(h.global_position) < 15.0, "à noite, o coveiro Gaspar também está na taverna")
+	check(v.criaturas.all(func(c): return c.process_mode == Node.PROCESS_MODE_DISABLED), "os vilões da noite ficam parados lá fora")
+	v.hud.set_meta("mostrar", false); h.visible = false; h.spawn(v.dentro.to_global(Vector3(0, 0.1, 0)), 0.0)
+	var cam2 := Camera3D.new(); cam2.fov = 62; v.dentro.add_child(cam2); cam2.current = true
+	cam2.position = Vector3(5.6, 1.8, 5.4); cam2.look_at(v.dentro.to_global(Vector3(-2.0, 2.6, -4.0)))
+	await _fisica(0.3); await shot("taverna_noite")
 	main.voltar_menu()

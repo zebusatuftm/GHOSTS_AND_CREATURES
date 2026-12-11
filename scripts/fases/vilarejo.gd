@@ -35,6 +35,24 @@ var _barra_nome: Label
 var _barra_vida: ProgressBar
 ## Cantos da praça onde o vampiro reaparece depois de sumir na fumaça (o nome é o mesmo usado pela Bruxa).
 var pontos_bruxa: Array = [Vector3(12.5, 0.1, 9.0), Vector3(9.0, 0.1, -8.0), Vector3(3.0, 0.1, -4.5), Vector3(5.0, 0.1, -2.0), Vector3(-4.5, 0.1, -6.0)]
+# ------------------------------------------------------------------ INTERIORES (vilarejo explorável)
+## Portas que dão para dentro: posição da porta (chão), para onde ela olha (rua) e o título da interação.
+const PORTAS := {
+	"taverna": {"porta": Vector3(6.6, 0.0, 14.75), "frente": Vector3(-1, 0, 0), "titulo": "Entrar na taverna"},
+}
+## Quem está lá dentro ("dia" = dia, entardecer e amanhecer; "noite" = noite e maldição).
+const DENTRO := {
+	"taverna": {"dia": ["npc_13", "viking"], "noite": ["npc_13", "viking", "npc_10"]},
+}
+const INTERIOR_ORIGEM := Vector3(0, 100, 0)   # interiores ficam longe (acima) do vilarejo: abaixo de -30 o herói "cai no vazio"
+var interiores := {}                     # id -> Interior (montado na primeira visita)
+var dentro: Interior = null
+var _escondidos: Array = []
+var _posados: Array = []
+var _env_fora: Environment
+var _fade: ColorRect
+var _trocando := false
+
 ## Vilões da noite: [tipo, posição, ângulo]. Padre na porta da igreja; vampiro à espreita na rua do lado leste.
 const VILOES_NOITE := [["padre", Vector3(3.0, 0.0, -12.6), 0.0], ["vampiro", Vector3(12.5, 0.0, 9.0), -1.6]]
 var sino: Node3D                         # sino que balança na cena final
@@ -69,9 +87,12 @@ func _ready() -> void:
 		Events.toast.emit("Você caiu... voltando em 3 segundos.", "aviso")
 		get_tree().create_timer(3.0, false).timeout.connect(func():
 			if not is_instance_valid(heroi): return
+			if dentro: _sair_agora()
 			for cr in criaturas: (cr as Criatura).reiniciar()   # vilões vivos se curam e voltam ao lugar
 			heroi.spawn(Vector3(0.5, 0.1, 22), 0.0)))
 	var camada := CanvasLayer.new(); camada.name = "Interface"; add_child(camada)
+	_fade = ColorRect.new(); _fade.color = Color.BLACK; _fade.modulate.a = 0.0; _fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT); camada.add_child(_fade)
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	_moradores()
@@ -80,14 +101,91 @@ func _ready() -> void:
 	placa_trilha = _placa_trilha(Vector3(-0.6, 0, -37.5))
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
 	placa_deserto = _placa_trilha(Vector3(3.6, 0, -37.2), "Estrada do deserto", 140.0)
+	for id in PORTAS:   # portas que dão para dentro (vilarejo explorável)
+		var pt := Node3D.new(); pt.position = PORTAS[id].porta + Vector3(0, 1.0, 0); pt.name = "Porta_" + id
+		pt.set_meta("titulo", PORTAS[id].titulo); pt.set_meta("porta", id); add_child(pt); pt.add_to_group("interagiveis")
 	aplicar_clima(clima)
 	if clima in ["noite", "maldicao"]: _viloes_noite(camada)
-	Audio.trilha({"dia": "vilarejo", "entardecer": "vilarejo", "noite": "floresta", "maldicao": "floresta", "amanhecer": "vilarejo"}.get(clima, "vilarejo"),
-		"vilarejo_" + ("dia" if clima == "amanhecer" else clima))
+	_trilha_fora()
 	if clima == "amanhecer" and Missoes.de("piramide") == "concluida" and not Missoes.final_visto: _final.call_deferred()
 	elif abertura: _abertura.call_deferred()
 	elif chegada == "norte" and clima in ["entardecer", "noite"] and not Cinematica.vistas.has("volta_" + clima):
 		_volta.call_deferred(clima)
+
+func _trilha_fora() -> void:
+	Audio.trilha({"dia": "vilarejo", "entardecer": "vilarejo", "noite": "floresta", "maldicao": "floresta", "amanhecer": "vilarejo"}.get(clima, "vilarejo"),
+		"vilarejo_" + ("dia" if clima == "amanhecer" else clima))
+
+func _escurecer(ligado: bool, t := 0.35) -> void:
+	var tw := create_tween(); tw.tween_property(_fade, "modulate:a", 1.0 if ligado else 0.0, t)
+	await tw.finished
+
+## Leva o herói sem mexer na vida e no fôlego (spawn enche os dois).
+func _levar_heroi(pos: Vector3, yaw: float) -> void:
+	var v0 := heroi.vida; var e0 := heroi.estamina
+	heroi.spawn(pos, yaw); heroi.vida = v0; heroi.estamina = e0
+
+## Entra numa construção: a tela escurece, o vilarejo some (e para), o interior aparece com quem estiver lá dentro.
+func entrar(id: String) -> void:
+	if _trocando or dentro or not PORTAS.has(id): return
+	if luta_treino: Events.toast.emit("Agora não: termine a luta de treino.", "aviso"); return
+	_trocando = true
+	await _escurecer(true)
+	var it: Interior = interiores.get(id)
+	if it == null:
+		it = Interior.new(id, clima); it.position = INTERIOR_ORIGEM; add_child(it); interiores[id] = it
+	it.visible = true; it.process_mode = Node.PROCESS_MODE_INHERIT
+	if it.saida: it.saida.add_to_group("interagiveis")
+	_escondidos.clear()
+	for c in get_children():
+		if c is Node3D and c != heroi and c != it:
+			_escondidos.append([c, (c as Node3D).visible, c.process_mode])
+			(c as Node3D).visible = false; c.process_mode = Node.PROCESS_MODE_DISABLED
+			if c.is_in_group("interagiveis"): c.remove_from_group("interagiveis"); c.set_meta("_era_interagivel", true)
+	_posados.clear()
+	var quem: Array = DENTRO.get(id, {}).get("noite" if clima in ["noite", "maldicao"] else "dia", [])
+	for i in mini(quem.size(), it.lugares.size()):
+		var m: Morador = moradores.get(quem[i])
+		if m == null: continue
+		_posados.append([m, m._rota, m.par, m.global_position, m._yaw])
+		var lg: Array = it.lugares[i]
+		_posar(m, it.to_global(lg[0]), lg[1]); m.add_to_group("interagiveis")
+	_env_fora = ambiente.environment; ambiente.environment = it.ambiente
+	_levar_heroi(it.to_global(it.entrada), it.entrada_yaw)
+	dentro = it
+	Audio.trilha("vilarejo", id)
+	await _escurecer(false)
+	_trocando = false
+
+func sair() -> void:
+	if _trocando or dentro == null: return
+	_trocando = true
+	await _escurecer(true)
+	_sair_agora()
+	await _escurecer(false)
+	_trocando = false
+
+func _sair_agora() -> void:
+	var id := String(dentro.tipo)
+	for x in _escondidos:
+		var c: Node3D = x[0]
+		if not is_instance_valid(c): continue
+		c.visible = x[1]; c.process_mode = x[2]
+		if c.get_meta("_era_interagivel", false): c.add_to_group("interagiveis"); c.remove_meta("_era_interagivel")
+	_escondidos.clear()
+	for x in _posados:
+		var m: Morador = x[0]
+		if not is_instance_valid(m): continue
+		m._rota = x[1]; m.par = x[2]; m.global_position = x[3]; m._yaw = x[4]; m.modelo.rotation.y = x[4]
+		if not m.visible and m.is_in_group("interagiveis"): m.remove_from_group("interagiveis")   # estava em casa
+	_posados.clear()
+	if dentro.saida and dentro.saida.is_in_group("interagiveis"): dentro.saida.remove_from_group("interagiveis")
+	dentro.visible = false; dentro.process_mode = Node.PROCESS_MODE_DISABLED
+	ambiente.environment = _env_fora
+	dentro = null
+	var f: Vector3 = PORTAS[id].frente
+	_levar_heroi(PORTAS[id].porta + f * 1.3 + Vector3(0, 0.1, 0), atan2(-f.x, -f.z))
+	_trilha_fora()
 
 # ------------------------------------------------------------------ VILÕES DA NOITE (reorganização pedida pelo autor)
 func _viloes_noite(camada: CanvasLayer) -> void:
@@ -674,12 +772,15 @@ func _physics_process(_dt: float) -> void:
 	var melhor: Node3D = null; var md := 2.4
 	for n in get_tree().get_nodes_in_group("interagiveis"):
 		var d := (n as Node3D).global_position.distance_to(heroi.global_position)
+		if n.has_meta("porta") or (dentro and n == dentro.saida): d -= 0.9   # portas têm preferência sobre quem passa perto
 		if d < md: md = d; melhor = n
 	_perto = melhor
 	conversa.mostrar_dica(_titulo(melhor) if melhor else "")
 	if melhor and Input.is_action_just_pressed("interact"): interagir(melhor)
 
 func interagir(no: Node3D) -> void:
+	if no.has_meta("porta"): entrar(String(no.get_meta("porta"))); return
+	if dentro and no == dentro.saida: sair(); return
 	if no == quadro: conversa.abrir_quadro(); return
 	if no == placa_trilha:
 		if Missoes.de("floresta") in ["ativa", "concluida"]:

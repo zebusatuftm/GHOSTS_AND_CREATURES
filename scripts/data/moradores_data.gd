@@ -40,7 +40,7 @@ const LISTA := [
 			"Quando a expedição abriu o túmulo, acordou os dois. A maldição se espalha a partir da floresta.",
 			"Se o capitão confiar em você, volte aqui. Precisarei de alguém corajoso para ir até o Druida."]}},
 	{"id": "npc_13", "nome": "Dona Clara", "papel": "dona da taverna", "anda": true,
-		"rota": [Vector3(6.0, 0, 14.6), Vector3(6.0, 0, 19.0), Vector3(4.6, 0, 20.6)], "escala": 0.94,
+		"rota": [Vector3(5.4, 0, 16.8), Vector3(6.0, 0, 19.0), Vector3(4.6, 0, 20.6)], "escala": 0.94,
 		"falas": {"dia": [
 			"Bem-vindo à Taverna do Poço! Sopa quente cura qualquer cansaço.",
 			"Meu marido, o Gaspar, é o coveiro. Anda trabalhando demais lá no cemitério, atrás da igreja.",

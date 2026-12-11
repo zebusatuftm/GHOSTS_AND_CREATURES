@@ -245,7 +245,21 @@
   atualizados; todos passam. Na cena "VENCIDO" de um chefe, os ajudantes que caíram com ele somem na hora (a cena da
   Bruxa passava do limite do Baixo: 747 → 447 mil primitivas).
 
+- 2026-12-11 — **V.1 (vilarejo explorável)**: a taverna tem porta ("[E] Entrar na taverna") e interior próprio
+  (`scripts/fases/interior.gd`), montado pela referência `referencias/interior_taverna.jpg`: salão alto de pedra com
+  tesouras de madeira no telhado, mezanino em L com guarda-corpo e escada que dá para subir, balcão com prateleiras
+  e garrafas, barris, presuntos e ervas pendurados, lareira com fogo que tremula, 3 mesas compridas com bancos,
+  mesa redonda, 2 lustres de velas, estandartes, escudos, quadro de avisos, janelas com grade de chumbo e luz do dia.
+  Dona Clara fica atrás do balcão e Ragnar numa mesa (à noite o coveiro Gaspar também). Entrar/sair com tela preta;
+  o vilarejo lá fora fica escondido e parado (não pesa), os vilões da noite também; vida e fôlego não mudam.
+  Som ambiente novo (murmúrio abafado, lareira, canecas, risadas). 11 props CC0 do Poly Haven.
+  Ajuste pequeno: a rota da Dona Clara começava em cima da porta, agora começa 2 m ao lado.
+  Teste `interiores` 16/16 OK (Médio: pior 403 chamadas, 203 mil primitivas); `vilarejo`, `moradores`, `treino`,
+  `sons` e `viloes` OK. Capturas em `docs/capturas/interiores/`; amostra do som em `docs/audio/amostra_taverna.mp3`.
+
 ## PENDENTE
+- Taverna (V.1): as portas do andar de cima são só enfeite; os raios de sol pelas janelas quase não aparecem;
+  a lareira é menor que a da referência; os moradores lá dentro ficam parados (sem animação de beber/servir).
 - Heróis à distância usam as animações de golpe para atirar (não há animação de puxar o arco nem de conjurar).
 - Vozes (7.2): só 3 vozes-base em português (os personagens se diferenciam por tom e velocidade); não deu para
   conferir a pronúncia por reconhecimento de fala aqui (o modelo Whisper não baixa nesta rede) nem ouvir: falta o
@@ -277,4 +291,6 @@
   joelho de verdade). Missão "ferreiro" (ferro antigo na floresta) ainda sem os itens no mapa.
 
 ## PRÓXIMOS PASSOS
-1. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
+1. V.2: igreja por dentro (referência `referencias/interior_igreja.jpg`).
+2. V.3: casas dos moradores por dentro (`referencias/interior_casas.jpg`).
+3. Bloco 8: 8.1 teste rápido e testes de percurso de todas as fases; dificuldades.
