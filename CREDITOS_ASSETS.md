@@ -56,3 +56,7 @@ Reduzidas para 12 mil faces (16 mil a tampa) e altura de 1 m pelo projeto; ficam
 ## Fonte do HUD
 - `assets/fontes/Cinzel.ttf` — fonte Cinzel, de Natanael Gama (Google Fonts), licença SIL Open Font License 1.1
   (texto em `assets/fontes/OFL_Cinzel.txt`). Usada nos nomes, números e avisos do HUD e na barra dos chefes.
+
+## Baú das Almas (ponto de salvamento)
+- `assets/modelos/bau_almas/bau_almas.glb` — "Treasure Chest", Poly Haven (polyhaven.com/a/treasure_chest), licença
+  CC0. Reduzido de 103 mil para 12 mil triângulos pelo projeto (Blender); as almas e o brilho azul são efeitos do jogo.

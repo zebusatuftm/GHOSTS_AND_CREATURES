@@ -130,7 +130,7 @@ func _ready() -> void:
 	braco_cam.collision_mask = Camadas.MUNDO | Camadas.CAMERA
 	var esf := SphereShape3D.new(); esf.radius = 0.25; braco_cam.shape = esf
 	braco_cam.add_excluded_object(get_rid())
-	braco_cam.position = Vector3(0.55, 0, 0)   # câmera um pouco à direita do ombro
+	braco_cam.position = Vector3(OMBRO, 0, 0)   # câmera um pouco à direita do ombro (encolhe junto de paredes)
 	cam_pitch_no.add_child(braco_cam)
 	camera = Camera3D.new(); camera.fov = 65.0; camera.far = 250.0; braco_cam.add_child(camera)
 	camera.current = true
@@ -532,9 +532,29 @@ func _entrada_camera(dt: float) -> void:
 
 func _atualizar_camera(dt: float) -> void:
 	var alvo := global_position + Vector3(0, 1.6, 0)
-	cam_base.global_position = cam_base.global_position.lerp(alvo, 1.0 - exp(-14.0 * dt))
+	var base := cam_base.global_position.lerp(alvo, 1.0 - exp(-14.0 * dt))
 	cam_base.rotation = Vector3(0, cam_yaw, 0)
 	cam_pitch_no.rotation = Vector3(cam_pitch, 0, 0)
+	# A base da câmera segue com atraso: não deixa ela ficar do outro lado de uma parede (ex.: ao passar por uma porta).
+	base = alvo + (base - alvo) * _livre(alvo, base)
+	cam_base.global_position = base
+	# O braço sai do ombro direito (0,55 m). Com o ombro encostado numa parede, esse ponto ficaria do outro lado e a
+	# câmera atravessaria; então o ombro se aproxima do centro até onde há espaço.
+	var lado := cam_base.global_basis.x.normalized() * OMBRO
+	braco_cam.position.x = OMBRO * _livre(base, base + lado)
+
+const OMBRO := 0.55
+var _esfera_cam: SphereShape3D
+
+## Fração livre (0..1) do caminho de `de` até `ate` para uma esfera do tamanho da câmera (para antes de encostar).
+func _livre(de: Vector3, ate: Vector3) -> float:
+	if de.distance_squared_to(ate) < 0.0001: return 1.0
+	if _esfera_cam == null: _esfera_cam = SphereShape3D.new(); _esfera_cam.radius = 0.28
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _esfera_cam
+	q.transform = Transform3D(Basis(), de); q.motion = ate - de
+	q.collision_mask = Camadas.MUNDO | Camadas.CAMERA; q.exclude = [get_rid()]
+	var r := get_world_3d().direct_space_state.cast_motion(q)
+	return clampf(r[0], 0.0, 1.0)
 
 # ------------------------------------------------------------------ ANIMAÇÃO
 func _animar(dt: float, vel: float, correndo: bool) -> void:

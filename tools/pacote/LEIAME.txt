@@ -39,9 +39,17 @@ DIFICULDADE (escolhida no menu)
   Normal .. o jogo como foi pensado (3 poções).
   Difícil . mais dano, inimigos mais fortes, 2 poções, lanterna acaba mais rápido.
 
-SALVAMENTO E CONFIGURAÇÕES
---------------------------
-Ficam em %APPDATA%\Godot\app_userdata\Ghosts and Creatures\ (apague a pasta para começar do zero).
+SALVAR O JOGO
+-------------
+O jogo NÃO salva sozinho. Cada fase (vilarejo, floresta, cabana e pirâmide) tem um BAÚ DAS ALMAS, um baú
+antigo com almas azuladas em volta. Chegue perto e aperte E para abri-lo: o jogo é salvo ali.
+No menu, "Continuar" leva você de volta à frente do último baú aberto, com as missões e poções daquele momento.
+Há um único jogo salvo: abrir um baú substitui o anterior.
+
+ONDE FICAM O JOGO SALVO E AS CONFIGURAÇÕES
+-----------------------------------------
+Em %APPDATA%\Godot\app_userdata\Ghosts and Creatures\ (save.json = jogo salvo; settings.cfg = configurações).
+Apague a pasta para começar do zero.
 
 CRÉDITOS
 --------

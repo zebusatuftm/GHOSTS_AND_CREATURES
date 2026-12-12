@@ -67,6 +67,7 @@ var brasas: OmniLight3D
 var _cenas := {}
 var _panos: Array = []          # névoa clara atrás das janelas: só aparece com a câmera dentro da casa
 var _perto: Node3D
+var bau: BauAlmas                 # Baú das Almas (salvar o jogo), no quintal
 var _t := 0.0
 
 func _init(nome_heroi := "guerreiro_6") -> void:
@@ -91,6 +92,7 @@ func _ready() -> void:
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	_barra_do_chefe(camada)
 	placa_volta = _placa(Vector3(0.4, 0, 20.0), 200.0, "Voltar ao vilarejo")
+	bau = BauAlmas.new("cabana"); bau.position = Vector3(-5.4, 0, 17.2); bau.rotation.y = PI / 2; add_child(bau)
 	Events.toast.emit("A cabana abandonada. Dizem que a Bruxa canta no porão.", "aviso")
 
 # ------------------------------------------------------------------ PEÇAS
@@ -480,6 +482,7 @@ func _physics_process(dt: float) -> void:
 	_perto = perto
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
 	_atualizar_barra()
+	if perto == bau and Input.is_action_just_pressed("interact"): bau.abrir(heroi); return
 	if perto == ana and Input.is_action_just_pressed("interact"):
 		conversa.falar("Ana", ["Você... você me achou! A Bruxa me levou da floresta, disse que eu seria a noiva dela no túmulo.",
 			"Ela falava de um Feiticeiro sem cabeça... e de uma pirâmide no deserto. O mal vem de lá.",

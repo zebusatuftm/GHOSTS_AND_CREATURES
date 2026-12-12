@@ -65,6 +65,7 @@ var _barra_vida: BarraChefe
 var _fogos: Array = []           # luzes das fogueiras e braseiros (tremulam)
 var _cenas := {}
 var _perto: Node3D
+var bau: BauAlmas                 # Baú das Almas (salvar o jogo), na chegada ao deserto
 var _t := 0.0
 var dentro := false              # herói dentro do túmulo (Prompt 5.2)
 var _nos_fora: Array = []        # o que só aparece do lado de fora (some ao entrar: economia de desenho)
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_deserto()
 	_piramide()
 	_acampamento()
+	bau = BauAlmas.new("piramide"); bau.position = Vector3(-3.2, 0, 41.0); bau.rotation.y = PI / 2; add_child(bau)
 	_nos_fora = get_children().filter(func(n): return n != ambiente)
 	_tumulo()
 	_nos_dentro = get_children().filter(func(n): return n != ambiente and not n in _nos_fora)
@@ -575,7 +577,8 @@ func _physics_process(dt: float) -> void:
 	_perto = perto
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
 	if perto == null or not Input.is_action_just_pressed("interact"): return
-	if perto == portal_entrada: _entrar()
+	if perto == bau: bau.abrir(heroi)
+	elif perto == portal_entrada: _entrar()
 	elif perto == placa_volta or (placa_fim != null and perto == placa_fim):
 		var main := get_parent()
 		if main and main.has_method("iniciar_vilarejo"): main.iniciar_vilarejo.call_deferred(heroi.nome_heroi, Missoes.clima_vilarejo(), "norte")

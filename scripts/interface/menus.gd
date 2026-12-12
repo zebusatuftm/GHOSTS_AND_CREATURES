@@ -46,17 +46,40 @@ func _menu_principal() -> void:
 	titulo.add_theme_constant_override("shadow_offset_y", 3); titulo.add_theme_constant_override("line_spacing", -12)
 	principal.add_child(titulo)
 	var esp := Control.new(); esp.custom_minimum_size.y = 30; principal.add_child(esp)
-	for par in [["Novo jogo", func(): novo_jogo.emit()], ["Continuar", func(): continuar.emit()],
+	for par in [["Novo jogo", _pedir_novo_jogo], ["Continuar", func(): continuar.emit()],
 			["Configurações", mostrar_config], ["Sair", func(): get_tree().quit()]]:
 		var b := Button.new(); b.text = par[0]; b.name = par[0]; b.custom_minimum_size = Vector2(320, 52)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.pressed.connect(par[1]); principal.add_child(b)
-	principal.get_node("Continuar").disabled = not FileAccess.file_exists("user://save.cfg")
 	var dica := Label.new(); dica.text = "F4: 30/60 FPS"; dica.modulate = Color(1, 1, 1, 0.45)
 	dica.add_theme_font_size_override("font_size", 16); principal.add_child(dica)
 
 func mostrar_principal() -> void:
 	principal.visible = true; config.visible = false
-	principal.get_node("Novo jogo").grab_focus.call_deferred()
+	if _confirmar: _confirmar.visible = false
+	var cont: Button = principal.get_node("Continuar")
+	cont.disabled = not Salvamento.existe()
+	cont.text = "Continuar" if cont.disabled else "Continuar   (%s)" % Salvamento.resumo()
+	(principal.get_node("Continuar") if not cont.disabled else principal.get_node("Novo jogo")).grab_focus.call_deferred()
+
+## Novo jogo com um jogo salvo: avisa que o salvo será trocado quando abrir um Baú das Almas.
+var _confirmar: PanelContainer
+func _pedir_novo_jogo() -> void:
+	if not Salvamento.existe(): novo_jogo.emit(); return
+	if _confirmar == null:
+		var centro := CenterContainer.new(); centro.set_anchors_and_offsets_preset(PRESET_FULL_RECT); centro.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(centro)
+		_confirmar = PanelContainer.new(); _confirmar.name = "ConfirmarNovo"; _confirmar.custom_minimum_size = Vector2(620, 0); centro.add_child(_confirmar)
+		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 18); _confirmar.add_child(v)
+		var l := Label.new(); l.name = "Texto"; l.autowrap_mode = TextServer.AUTOWRAP_WORD; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 24); v.add_child(h)
+		var sim := Button.new(); sim.name = "Sim"; sim.text = "Começar novo jogo"; sim.custom_minimum_size = Vector2(240, 48); h.add_child(sim)
+		var nao := Button.new(); nao.name = "Nao"; nao.text = "Voltar"; nao.custom_minimum_size = Vector2(160, 48); h.add_child(nao)
+		sim.pressed.connect(func(): _confirmar.visible = false; principal.visible = true; novo_jogo.emit())
+		nao.pressed.connect(mostrar_principal)
+	(_confirmar.find_child("Texto", true, false) as Label).text = "Você tem um jogo salvo (%s).\nO novo jogo só vai substituí-lo quando você abrir um Baú das Almas." % Salvamento.resumo()
+	principal.visible = false; _confirmar.visible = true
+	(_confirmar.find_child("Nao", true, false) as Button).grab_focus.call_deferred()
 
 func mostrar_config() -> void:
 	principal.visible = false; config.visible = true; _atualizar_teclas()

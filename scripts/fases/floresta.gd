@@ -52,6 +52,7 @@ var _alturas := PackedFloat32Array()
 var _ruido := FastNoiseLite.new()
 var _cenas := {}
 var _perto: Node3D
+var bau: BauAlmas                 # Baú das Almas (salvar o jogo), na entrada da trilha
 var criaturas: Array = []
 var volta := SPAWN
 var fada: Fada
@@ -86,6 +87,7 @@ func _ready() -> void:
 	hud = load("res://scripts/interface/hud.gd").new(); hud.heroi = heroi; camada.add_child(hud)
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	placa_volta = _placa(Vector3(2.2, 0, 11.5), 200.0, "Voltar ao vilarejo")
+	bau = BauAlmas.new("floresta"); bau.position = Vector3(-3.2, altura(-3.2, 10.0), 10.0); bau.rotation.y = PI / 2; add_child(bau)
 	_barra_do_chefe(camada)
 	Events.toast.emit("A floresta amaldiçoada. Uma luz verde vem ao seu encontro: Lira, a fada.", "aviso")
 
@@ -488,6 +490,7 @@ func _physics_process(_dt: float) -> void:
 		perto = fada
 	_perto = perto
 	conversa.mostrar_dica(String(perto.get_meta("titulo", "")) if perto else "")
+	if perto == bau and Input.is_action_just_pressed("interact"): bau.abrir(heroi); return
 	if perto == fada and Input.is_action_just_pressed("interact"):
 		conversa.falar("Lira, a fada", dica(heroi.global_position)); return
 	if (perto == placa_volta or (placa_fim and perto == placa_fim)) and Input.is_action_just_pressed("interact"):

@@ -327,6 +327,22 @@
   Executável refeito com o HUD novo (mesmos 2 volumes .7z); o .pck exportado passou em `rapido` 16/16, `menu` 18/18
   e `hud` 4/4; 7z t: OK.
 
+- 2026-12-12 — **Baú das Almas (salvar o jogo) + câmera junto de paredes** (pedidos do usuário). Antes o jogo **não
+  tinha salvamento** (o botão Continuar nunca funcionava; só as configurações eram guardadas). Agora há um **Baú das
+  Almas** em cada fase (vilarejo, ao lado do quadro de avisos; floresta, na entrada da trilha; cabana, no quintal;
+  pirâmide, na chegada ao deserto): baú antigo (Poly Haven, CC0, reduzido para 12 mil triângulos) com almas azuis em
+  volta e luz fria que pulsa; ao abrir [E], a tampa levanta, sai um brilho azul de dentro e o jogo é salvo
+  (`scripts/fases/bau_almas.gd`, `scripts/systems/salvamento.gd`, arquivo `user://save.json`). **Só salva assim, nada
+  automático.** Guarda herói, missões, vilões vencidos, cenas vistas e poções. "Continuar" (mostra a fase e a hora do
+  jogo salvo) abre a fase do último baú com o herói na frente dele; "Novo jogo" com jogo salvo pede confirmação.
+  **Câmera:** o braço da câmera saía do ombro direito (0,55 m); com esse ombro encostado na parede, o ponto de
+  partida ficava do outro lado e a câmera atravessava. Agora o ombro se aproxima do centro quando há parede, e a base
+  da câmera (que segue com atraso) não passa para o outro lado de paredes. Teste novo `camera` (herói encostado em
+  paredes de casa, taverna, igreja e vilarejo, 8 direções × 2 alturas): de 84 posições ruins em 2.304 (3,6%) para 15
+  (0,7%); as que sobram são pilares ou batentes de porta passando na frente, não a câmera atravessando parede.
+  Teste novo `salvar` 24/24 (salvar em cada fase, fechar, continuar e conferir). LEIAME explica o baú.
+  Capturas em `docs/capturas/salvar/`. Regressões (18 suítes, incluindo percurso completo): 0 falhas.
+
 ## PENDENTE
 - Casas (V.3): as 5 casas têm a mesma planta (muda cor e objetos); por dentro são maiores que por fora; de dia
   estão vazias; os sacos da cozinha são lisos demais; o espelho é só um vidro cinza; as outras casas do vilarejo
@@ -365,6 +381,10 @@
   .exe no Explorer fica o do Godot (gravar ícone no .exe exige o rcedit, programa do Windows); sem assinatura digital
   (o Windows pode avisar na primeira vez). O pacote leva todos os recursos do projeto (860 MB).
 - Dificuldade: só muda números (dano, vida, poções, óleo, ritmo dos ataques); chefes não ganham golpes novos.
+- Salvamento: um único jogo salvo; ao continuar, a fase recomeça da frente do baú (inimigos já vencidos naquela
+  fase voltam, como já acontecia ao voltar para uma fase). As almas do baú ficam claras demais de dia.
+- Câmera: pilares e batentes ainda podem passar na frente do herói por um instante (a câmera não atravessa,
+  mas o herói fica coberto).
 - HUD: os ícones (poção, lanterna, estrela do poder) são desenhos simples feitos por código; o poder não tem
   ícone próprio para cada herói; o Cavaleiro não tem poder, então não mostra o terceiro espaço.
 - Arena de treino é provisória (sai quando o Vilarejo ficar pronto).

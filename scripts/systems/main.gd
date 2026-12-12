@@ -13,12 +13,35 @@ func _ready() -> void:
 	camada.add_child(escolha)
 	menus.novo_jogo.connect(func(): menus.visible = false; escolha.mostrar())
 	escolha.cancelado.connect(func(): escolha.visible = false; menus.visible = true; menus.mostrar_principal())
+	menus.continuar.connect(continuar_jogo)
 	escolha.escolhido.connect(func(id): escolha.visible = false; Missoes.reiniciar(); iniciar_vilarejo(id, "dia", "sul", true))
 	Audio.tocar_tema(2.5)   # música do menu (Bloco 7)
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--autotest="):
 			var t: Node = load("res://scripts/tests/autotest.gd").new(); t.args = args; add_child(t)
+
+## "Continuar": lê o jogo salvo, põe o progresso de volta e abre a fase do último Baú das Almas aberto,
+## com o herói na frente dele.
+func continuar_jogo() -> bool:
+	var d := Salvamento.ler()
+	if d.is_empty(): return false
+	Salvamento.restaurar(d)
+	var h := String(d.heroi)
+	var f: Node3D
+	match String(d.fase):
+		"floresta": f = iniciar_floresta(h)
+		"cabana": f = iniciar_cabana(h)
+		"piramide": f = iniciar_piramide(h)
+		_: f = iniciar_vilarejo(h, Missoes.clima_vilarejo())
+	var b: BauAlmas = f.get("bau")
+	var heroi: Heroi = f.get("heroi")
+	if b and heroi:
+		heroi.spawn(b.ponto_frente(), b.yaw_frente())
+		if "volta" in f: f.set("volta", b.ponto_frente())
+	if heroi and d.has("pocoes"): heroi.pocoes = int(d.pocoes)
+	Events.toast.emit("Jogo carregado.", "aviso")
+	return true
 
 func em_menu() -> bool:
 	return modo != Modo.JOGANDO

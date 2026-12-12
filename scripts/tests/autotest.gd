@@ -67,6 +67,8 @@ func _run() -> void:
 		"casas": await _casas()
 		"mapa": await _mapa()
 		"hud": await _hud()
+		"salvar": await _salvar()
+		"camera": await _camera_paredes()
 		"dificuldade": await _dificuldade()
 		"rapido": await _rapido()
 		"perfil": await _perfil()
@@ -2092,6 +2094,160 @@ func _hud() -> void:
 
 func p_hud_ok(v: Vilarejo) -> bool:
 	return v.hud.rotulo_poder.visible
+
+## Baú das Almas (pedido do usuário): só salva ao abrir o baú (um por fase); "Continuar" volta na frente do último
+## baú aberto, com missões, cenas vistas e poções daquele momento. Nada é salvo sozinho.
+func _salvar() -> void:
+	var main := get_parent()
+	Salvamento.apagar()
+	main.voltar_menu(); await get_tree().process_frame
+	check(main.menus.principal.get_node("Continuar").disabled, "sem jogo salvo, o Continuar fica desativado")
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.8)
+	check(v.bau != null, "o vilarejo tem um Baú das Almas")
+	await _fisica(3.0)
+	check(not Salvamento.existe(), "andar pelo vilarejo não salva nada sozinho")
+	var h := v.heroi
+	h.spawn(v.bau.ponto_frente(), v.bau.yaw_frente()); await _fisica(0.5)
+	check(v._perto == v.bau and v._titulo(v.bau).contains("Baú das Almas"), "perto do baú aparece \"Abrir o Baú das Almas\" (perto: %s)" % (v._perto.name if v._perto else "ninguém"))
+	await shot("bau_vilarejo")
+	await _foto_bau(v.bau, "bau_vilarejo_perto")
+	Input.action_press("interact"); await _fisica(0.1); Input.action_release("interact"); await _fisica(0.4)
+	check(Salvamento.existe() and Salvamento.ler().get("fase") == "vilarejo", "abrir o baú [E] salva o jogo (fase: vilarejo)")
+	await _foto_bau(v.bau, "bau_vilarejo_aberto", false)
+	# progresso + salvar em cada uma das outras fases, e continuar de cada uma
+	Missoes.concluir("treino"); Missoes.aceitar("floresta")
+	var fases := [["floresta", func(): return main.iniciar_floresta("guerreiro_6")], ["cabana", func(): return main.iniciar_cabana("guerreiro_6")],
+		["piramide", func(): return main.iniciar_piramide("guerreiro_6")]]
+	for par in fases:
+		var f: Node3D = par[1].call(); await _fisica(0.8)
+		var b: BauAlmas = f.get("bau")
+		var hf: Heroi = f.get("heroi")
+		check(b != null, "%s: tem um Baú das Almas" % par[0])
+		if b == null: continue
+		hf.spawn(b.ponto_frente(), b.yaw_frente()); await _fisica(0.5)
+		check(f.get("_perto") == b, "%s: o herói consegue chegar e interagir com o baú" % par[0])
+		await shot("bau_" + par[0]); await _foto_bau(b, "bau_%s_perto" % par[0])
+		hf.pocoes = 1
+		check(b.abrir(hf) and Salvamento.ler().get("fase") == par[0], "%s: abrir o baú salva" % par[0])
+		await _foto_bau(b, "bau_%s_aberto" % par[0], false)
+		# simula fechar o jogo: zera o progresso da memória, volta ao menu e usa o Continuar
+		Missoes.reiniciar(); Cinematica.vistas.clear()
+		main.voltar_menu(); await get_tree().process_frame
+		var cont: Button = main.menus.principal.get_node("Continuar")
+		check(not cont.disabled and cont.text.contains(par[0].capitalize().replace("Piramide", "Pirâmide")), "%s: no menu, Continuar fica ativo (\"%s\")" % [par[0], cont.text])
+		cont.pressed.emit(); await _fisica(1.0)
+		var f2: Node3D = main.fase
+		var h2: Heroi = f2.get("heroi")
+		var b2: BauAlmas = f2.get("bau")
+		check(f2.name.to_lower().begins_with(par[0].substr(0, 4)) and h2.global_position.distance_to(b2.ponto_frente()) < 0.8,
+			"%s: Continuar abre a fase certa com o herói na frente do baú (%s, %.1f m)" % [par[0], f2.name, h2.global_position.distance_to(b2.ponto_frente())])
+		check(Missoes.de("treino") == "concluida" and Missoes.de("floresta") == "ativa" and h2.pocoes == 1,
+			"%s: progresso e poções voltam como estavam (treino %s, floresta %s, poções %d)" % [par[0], Missoes.de("treino"), Missoes.de("floresta"), h2.pocoes])
+	# Novo jogo com jogo salvo pede confirmação (e não apaga o salvo)
+	main.voltar_menu(); await get_tree().process_frame
+	main.menus.principal.get_node("Novo jogo").pressed.emit(); await get_tree().process_frame
+	var conf: Control = main.menus.get("_confirmar")
+	check(conf != null and conf.visible and Salvamento.existe(), "Novo jogo com jogo salvo pede confirmação (o salvo continua lá)")
+	await shot("menu_confirmar_novo")
+	main.menus.mostrar_principal(); await get_tree().process_frame
+	await shot("menu_continuar")
+	Salvamento.apagar()
+
+## Foto de perto do baú (câmera própria de lado, sem o HUD). esperar=false: tira logo (tampa aberta).
+func _foto_bau(b: BauAlmas, nome: String, esperar := true) -> void:
+	if shots_dir == "": return
+	var cam := Camera3D.new(); cam.fov = 55.0; b.get_parent().add_child(cam)
+	cam.global_position = b.global_position + b.global_basis.z * 2.4 + b.global_basis.x * 1.3 + Vector3(0, 1.35, 0)
+	cam.look_at(b.global_position + Vector3(0, 0.45, 0)); cam.current = true
+	var hud: Control = b.get_parent().get("hud")
+	if hud: hud.visible = false
+	await _fisica(0.5 if esperar else 0.35)
+	await shot(nome)
+	cam.queue_free()
+	if hud: hud.visible = true
+
+## Câmera x paredes (pedido do usuário): coloca o herói em muitos pontos encostados nas paredes (casas, taverna,
+## igreja, vilarejo, cabana), gira a câmera em 8 direções e 2 alturas e confere se ela ficou dentro de uma parede ou
+## do outro lado dela (vendo através). GC_CAM_FOTOS=1 salva fotos dos piores casos.
+func _camera_paredes() -> void:
+	var main := get_parent()
+	Missoes.reiniciar()
+	var v: Vilarejo = main.iniciar_vilarejo("guerreiro_6", "dia"); await _fisica(0.8)
+	var h := v.heroi
+	var lugares := []
+	for id in ["casa_rosa", "taverna", "igreja"]: lugares.append(["interior", id])
+	lugares.append(["vilarejo", ""])
+	var total_ruins := 0; var total := 0
+	for lg in lugares:
+		var area: Rect2; var y0: float
+		if lg[0] == "interior":
+			var pt: Dictionary = Vilarejo.PORTAS[lg[1]]
+			h.spawn(pt.porta + (pt.frente as Vector3) * 1.3 + Vector3(0, 0.2, 0), 0.0); await _fisica(0.3)
+			v.entrar(lg[1]); await _fisica(1.3)
+			var o := v.dentro.to_global(Vector3.ZERO)
+			area = Rect2(o.x - 9, o.z - 14, 18, 28); y0 = o.y
+		else:
+			area = Rect2(-14, -6, 24, 30); y0 = 0.0
+		var pontos := _pontos_parede(v, area, y0, 36)
+		var ruins := 0; var n := 0; var fotos := 0
+		for pnt in pontos:
+			for yi in 8:
+				for pitch in [-0.95, 0.3]:
+					h.global_position = pnt; h.velocity = Vector3.ZERO
+					h.cam_yaw = yi * TAU / 8.0; h.cam_pitch = pitch; h._ajustar_camera_ja()
+					await get_tree().physics_frame; await get_tree().physics_frame; await get_tree().physics_frame
+					n += 1
+					var r := _cam_ruim(h)
+					if r != "":
+						ruins += 1
+						if OS.has_environment("GC_CAM_FOTOS") and fotos < 4:
+							fotos += 1; print("    ruim (%s) em %s yaw %d pitch %.2f" % [r, pnt, yi, pitch]); await shot("cam_%s_%d" % [lg[1] if lg[1] != "" else "vilarejo", fotos])
+		print("  câmera em %s: %d de %d posições ruins (%d pontos)" % [lg[1] if lg[1] != "" else "vilarejo", ruins, n, pontos.size()])
+		total_ruins += ruins; total += n
+		if lg[0] == "interior":
+			h.spawn(v.dentro.to_global(v.dentro.entrada), PI); await _fisica(0.3)
+			v.interagir(v.dentro.saida); await _fisica(1.3)
+	check(total > 0 and total_ruins * 100 <= total, "câmera não entra nem atravessa paredes (%d de %d posições ruins; tolerância 1%%)" % [total_ruins, total])
+
+## Pontos onde o herói cabe e há parede a menos de ~0,9 m (os casos difíceis para a câmera).
+func _pontos_parede(fase: Node3D, area: Rect2, y0: float, maximo: int) -> Array:
+	var esp := fase.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new(); q.collision_mask = Camadas.MUNDO
+	var cabe := SphereShape3D.new(); cabe.radius = 0.42
+	var perto := SphereShape3D.new(); perto.radius = 0.95
+	var achados := []
+	var x := area.position.x
+	while x < area.end.x:
+		var z := area.position.y
+		while z < area.end.y:
+			var chao := esp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y0 + 2.2, z), Vector3(x, y0 - 0.6, z), Camadas.MUNDO))
+			if not chao.is_empty() and absf(chao.position.y - y0) < 0.35:
+				var base: Vector3 = chao.position
+				q.shape = cabe; q.transform = Transform3D(Basis(), base + Vector3(0, 0.95, 0))
+				if esp.intersect_shape(q, 1).is_empty():
+					q.shape = perto; q.transform = Transform3D(Basis(), base + Vector3(0, 1.3, 0))
+					if not esp.intersect_shape(q, 1).is_empty(): achados.append(base + Vector3(0, 0.05, 0))
+			z += 0.7
+		x += 0.7
+	# espalha: pega no máximo `maximo` pontos, distribuídos
+	if achados.size() <= maximo: return achados
+	var res := []; var passo := float(achados.size()) / maximo
+	for i in maximo: res.append(achados[int(i * passo)])
+	return res
+
+## "" se a câmera está boa; "dentro" se está enfiada numa parede; "atrás" se há parede entre ela e o herói.
+func _cam_ruim(h: Heroi) -> String:
+	var esp := h.get_world_3d().direct_space_state
+	var c := h.camera.global_position
+	var q := PhysicsShapeQueryParameters3D.new(); q.collision_mask = Camadas.MUNDO
+	var s := SphereShape3D.new(); s.radius = 0.07; q.shape = s; q.transform = Transform3D(Basis(), c); q.exclude = [h.get_rid()]
+	if not esp.intersect_shape(q, 1).is_empty(): return "dentro"
+	var cabeca := h.global_position + Vector3(0, 1.6, 0)
+	var rq := PhysicsRayQueryParameters3D.create(cabeca, c, Camadas.MUNDO, [h.get_rid()])
+	rq.hit_from_inside = false
+	if not esp.intersect_ray(rq).is_empty(): return "atrás"
+	return ""
 
 func _casas() -> void:
 	var main := get_parent()

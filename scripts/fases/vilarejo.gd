@@ -19,6 +19,7 @@ var _cenas := {}
 var limites := Rect2(-30, -42, 60, 78)   # área andável (x, z)
 var conversa: Conversa
 var moradores := {}                      # id -> Morador
+var bau: BauAlmas                        # Baú das Almas (salvar o jogo), ao lado do quadro de avisos
 var quadro: StaticBody3D                 # quadro de avisos (missões)
 var _perto: Node3D                       # com quem dá para interagir agora
 const CAMPO_TREINO := Vector3(17, 0, 27)   # campo de treino (a sudeste, depois da taverna)
@@ -110,6 +111,7 @@ func _ready() -> void:
 	conversa = Conversa.new(); conversa.heroi = heroi; camada.add_child(conversa)
 	_moradores()
 	_quadro_avisos(Vector3(6.55, 0, 4.6), -90)
+	bau = BauAlmas.new("vilarejo"); bau.position = Vector3(6.5, 0, 2.3); bau.rotation.y = -PI / 2; add_child(bau)
 	_campo_treino()
 	placa_trilha = _placa_trilha(Vector3(-0.6, 0, -37.5))
 	placa_cabana = _placa_trilha(Vector3(-5.2, 0, -36.8), "Caminho da cabana", 200.0)
@@ -797,6 +799,7 @@ func interagir(no: Node3D) -> void:
 	if no.has_meta("porta"): entrar(String(no.get_meta("porta"))); return
 	if dentro and no == dentro.saida: sair(); return
 	if no == quadro: conversa.abrir_quadro(); return
+	if no == bau: bau.abrir(heroi); return
 	if no == placa_trilha:
 		if Missoes.de("floresta") in ["ativa", "concluida"]:
 			var main := get_parent()
